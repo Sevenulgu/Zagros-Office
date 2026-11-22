@@ -139,7 +139,7 @@ const SheetUI=(()=>{
    const fx=action('Infoga funktion',()=>SheetCommands.create(api).formula());fx.setAttribute('aria-label','Infoga funktion');fx.title='Infoga funktion';fx.textContent='ƒx';fx.disabled=val.readOnly;formula.append(addr,cancel,ok,fx,val);view.append(formula);
    const scroll=node('div',undefined,'grid-scroll');scroll.id='suiteScroll';const table=node('table');table.id='suiteGrid';table.setAttribute('aria-label',s.name);table.classList.toggle('no-grid',s.gridlines===false);table.style.zoom=(s.zoom||100)/100;
    function showSelection(){
-     addr.value=start===end?start:start+':'+end;PapyraSuite.updateStatus();
+     addr.value=start===end?start:start+':'+end;PapyraSuite.updateStatus();OfficeStudio.selection(start,end);
      if(document.activeElement!==val)val.value=raw(sheet().cells[start]);
      val.readOnly=SheetCommands.viewing||readOnly(sheet(),start);fx.disabled=val.readOnly;
    }
@@ -162,6 +162,7 @@ const SheetUI=(()=>{
      Edit.form('Nytt kalkylblad',[['Bladnamn',name]],v=>{v=v.trim();if(!v||/[\\/:?*\[\]]/.test(v)||model().sheets.some(s=>s.name.toLowerCase()===v.toLowerCase()))throw Error('Välj ett unikt, giltigt bladnamn.');const b=model();index=b.sheets.length;start=end='A1';kind=anchor=null;top=left=1;PapyraSuite.commit({...b,sheets:[...b.sheets,{name:v,path:'xl/worksheets/papyra-'+uid()+'.xml',cells:{},added:true,merges:[],reserved:[]}]})},'Skapa')},'plus');addSheet.setAttribute('aria-label','Lägg till blad');addSheet.disabled=SheetCommands.viewing||model().structureLocked;bar.append(addSheet);bar.append(action('Föregående 32 rader',()=>nav(-32,0,false),'arrow-up'),action('Nästa 32 rader',()=>nav(32,0,false),'arrow-down'),action('Föregående 12 kolumner',()=>nav(0,-12,false),'chevron-left'),action('Nästa 12 kolumner',()=>nav(0,12,false),'chevron-right'));
    for(const b of [...bar.children].slice(-4)){b.title=b.textContent;b.setAttribute('aria-label',b.textContent);b.classList.add('grid-page')}
    view.append(bar);
+   OfficeStudio.sheetPanel(api,bar,addSheet);
  }
  function printView(host){const s=sheet(),keys=Object.keys(s.cells).filter(k=>raw(s.cells[k])!==''||s.cells[k].fmt);
    for(const ink of s.ink||[])keys.push(ink.key);

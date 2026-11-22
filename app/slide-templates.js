@@ -2,6 +2,7 @@
 const SlideTemplates = (() => {
   const palette = (label,bg,ink,accent,surface,heading='Aptos') => ({label,bg,ink,accent,surface,heading});
   const themes = {
+    glod:palette('Kvällsglöd','#6f292e','#fff7ef','#ffb494','#a34546','Arial'),
     plommon:palette('Plommon','#34243e','#ffffff','#f1d6af','#4a3456'),
     skog:palette('Skog','#173f37','#ffffff','#b6eacf','#215547'),
     papper:palette('Ljust papper','#faf7f2','#372c3c','#635470','#eae3eb'),
@@ -28,6 +29,12 @@ const SlideTemplates = (() => {
   };
   // Each template contains a cover, classroom activity, follow-up and closing prompt.
   const catalog = {
+    projektvy:{name:'Projektöversikt',theme:'glod',cover:'projection',label:'Projektöversikt',title:'FRÅN IDÉ TILL RESULTAT',intro:'En gemensam riktning för projektets nästa steg.',
+      pages:[
+        ['pair','Mål och syfte','Mål','Vad ska vi åstadkomma tillsammans?','Syfte','Vilket behov möter projektet?'],
+        ['steps','Så går vi vidare','Bestäm den första milstolpen.','Fördela arbetet i gruppen.','Följ upp resultatet.'],
+        ['focus','Nästa beslut','Vad behöver vi besluta i dag?','Skriv beslutet och vem som följer upp.']]},
+
     begrepp:{name:'Begreppsverkstad',theme:'atlas',cover:'split',label:'Samhällskunskap',title:'Vad är makt?',intro:'Undersök ett begrepp med exempel från vardagen.',
       pages:[
         ['pair','Två sorters makt','Formell makt','Vem får fatta beslut enligt reglerna?','Informell makt','Vem påverkar vad andra tycker eller gör?'],
@@ -162,6 +169,23 @@ const SlideTemplates = (() => {
           box('label',label,7,8,72,10,18);
           for(let i=0;i<3;i++)box('line','',80+i*4,13,2.4,16+i*7,1);
           break;
+        case 'projection': {
+          function graphic(name,x,y,w,h,fill){
+            const o=PapyraDeck.box(objects.length+2,'',x,y,w,h,1);
+            Object.assign(o,{name,fill});objects.push(o);
+          }
+          graphic('Korallfält',81,0,19,100,'#c45243');
+          graphic('Ljus kant',96,0,4,100,'#e17154');
+          graphic('Projektionsduk',54,25,38,49,'#302c39');
+          graphic('Bildyta',56,29,34,39,'#9b4845');
+          graphic('Projektorstativ',72,74,2.5,7,'#302c39');
+          graphic('Fot',66,80,14,1.7,'#302c39');
+          graphic('Diagramlinje',59,62,27,0.8,'#f6b19a');
+          for(const [i,h] of [8,13,18,25].entries())graphic('Diagramstapel '+(i+1),60+i*6.6,62-h,4.4,h,['#ed947b','#f8b194','#ffc5a0','#ffe0b9'][i]);
+          box('title',title,6,27,47,37,48);box('body',intro,6,67,45,20,24);
+          box('label',label,6,10,45,10,16);
+          break;
+        }
         case 'chart':
           box('title',title,7,29,60,34,49);box('body',intro,7,66,58,23,25);
           box('label',label,7,10,75,10,18);

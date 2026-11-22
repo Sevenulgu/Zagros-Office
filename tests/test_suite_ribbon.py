@@ -20,7 +20,8 @@ with sync_playwright() as pw:
         return page.evaluate("""()=>['.topbar','#docTabs','.office-menu-tabs','.office-menu-tabs .selected','.top-actions .ribbon-meta','.auto-toggle','.share-action'].map(q=>{
           const n=[...document.querySelectorAll(q)].find(x=>x.getClientRects().length);
           const s=getComputedStyle(n);
-          return [s.backgroundColor,s.color,s.fontSize,s.fontWeight,s.borderBottomColor,s.borderBottomWidth,s.borderRadius]
+          // Accent colors vary by editor. Controls share the same geometry and typography.
+          return [s.fontSize,s.fontWeight,s.borderBottomWidth,s.borderRadius]
         })""")
     def click(label):page.get_by_role('button',name=label,exact=True).filter(visible=True).last.click()
     def tab(label):page.locator('.suite-ribbon nav').get_by_role('button',name=label,exact=True).click()

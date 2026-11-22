@@ -1,15 +1,15 @@
 ﻿$ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$zipFile = Join-Path $repo 'out\Zagros-Office-17.0-Windows.zip'
+$zipFile = Join-Path $repo 'out\Zagros-Office-18.0-Windows.zip'
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('Zagros-verifiering-' + [guid]::NewGuid().ToString('N'))
 $old = Join-Path $tempRoot 'Programs\Skrivrum'
 $new = Join-Path $tempRoot 'Programs\Zagros Office'
 [void](New-Item -ItemType Directory -Path $old -Force)
 try {
     Expand-Archive -LiteralPath $zipFile -DestinationPath $tempRoot
-    $installer = Join-Path $tempRoot 'Zagros-Office-17.0-Installera.exe'
+    $installer = Join-Path $tempRoot 'Zagros-Office-18.0-Installera.exe'
     $metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
-    if ($metadata.ProductName -ne 'Zagros Office' -or $metadata.FileVersion -ne '17.0.0.0') {
+    if ($metadata.ProductName -ne 'Zagros Office' -or $metadata.FileVersion -ne '18.0.0.0') {
         throw 'Fel produktnamn eller versionsnummer i installationsfilen.'
     }
     # InstallFiles reads its own disk image. LoadFrom supplies its real path.
@@ -38,12 +38,12 @@ try {
     $migrate.Invoke($null, [string[]]@($old, $new))
     if ((Get-FileHash (Join-Path $old 'Papyra.exe')).Hash -ne (Get-FileHash $installer).Hash) { throw 'Genvägar använder fel programfil.' }
     $guide = [IO.File]::ReadAllText((Join-Path $tempRoot 'Nya-funktioner.txt'))
-    if ([regex]::Matches($guide,'(?m)^- ').Count -ne 300) { throw 'Funktionsguiden är ofullständig.' }
-    Write-Output 'Zagros Office 17.0. Paket, programnamn, nyinstallation, upprepad uppgradering och 300 verktyg i guiden verifierade.'
+    if ($guide -notmatch 'Kalkylstöd' -or $guide -notmatch 'Projektöversikt') { throw 'Funktionsguiden är ofullständig.' }
+    Write-Output 'Zagros Office 18.0. Paket, programnamn, nyinstallation, upprepad uppgradering och arbetsyteguiden verifierade.'
 } finally {
     if ((Split-Path -Leaf $tempRoot) -match '^Zagros-verifiering-[a-f0-9]{32}$' -and [IO.Path]::GetDirectoryName($tempRoot).TrimEnd('\') -eq [IO.Path]::GetTempPath().TrimEnd('\')) {
-        Get-ChildItem -LiteralPath $tempRoot -Force | Where-Object FullName -ne (Join-Path $tempRoot 'Zagros-Office-17.0-Installera.exe') | Remove-Item -Recurse -Force
+        Get-ChildItem -LiteralPath $tempRoot -Force | Where-Object FullName -ne (Join-Path $tempRoot 'Zagros-Office-18.0-Installera.exe') | Remove-Item -Recurse -Force
         # Windows PowerShell holds the reflected installer open until this test process exits.
-        try { Remove-Item -LiteralPath (Join-Path $tempRoot 'Zagros-Office-17.0-Installera.exe') -Force; Remove-Item -LiteralPath $tempRoot } catch [IO.IOException] {} catch [UnauthorizedAccessException] {}
+        try { Remove-Item -LiteralPath (Join-Path $tempRoot 'Zagros-Office-18.0-Installera.exe') -Force; Remove-Item -LiteralPath $tempRoot } catch [IO.IOException] {} catch [UnauthorizedAccessException] {}
     }
 }

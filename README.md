@@ -4,7 +4,15 @@ Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för te
 
 Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Sevenulgu/Zagros-Office).
 
-## Version 17.0
+## Version 18.0
+
+Skriv, Kalkyl och Presentera har en gemensam mörk arbetsyta. Öppna dokumentöversikten i Skriv, följ markeringen i Kalkyl eller skriv talaranteckningar under bilden i Presentera. Mallarna **Budget och prognos** och **Projektöversikt** ingår.
+
+[Läs om arbetsytan och mallarna](docs/Nyheter-18.0.md).
+
+Skärmbilder från version 18.0: [Skriv](docs/Skriv-18.png), [Kalkyl](docs/Kalkyl-18.png) och [Presentera](docs/Presentera-18.png).
+
+## Verktygen från version 17.0
 
 Varje programdel har 300 produktivitetsverktyg. Välj **Produktivitetsverktyg** på fliken **Granska** i textdokument, **Data** i kalkylblad eller **Start** i presentationer. Under **Nytt i 17.0** hittar du de 100 nya verktygen i varje del. Du kan söka och spara favoriter. Klicka på Zagros Office-loggan för att skapa en fil eller öppna ett nyligen använt dokument.
 
@@ -12,9 +20,9 @@ Varje programdel har 300 produktivitetsverktyg. Välj **Produktivitetsverktyg** 
 
 ## Installation
 
-[Ladda ner Zagros Office 17.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/raw/refs/heads/main/out/Zagros-Office-17.0-Windows.zip).
+[Ladda ner Zagros Office 18.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/raw/refs/heads/main/out/Zagros-Office-18.0-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-17.0-Windows.zip** och kör **Zagros-Office-17.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
+Stäng tidigare versioner, extrahera **Zagros-Office-18.0-Windows.zip** och kör **Zagros-Office-18.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
 
 ## Bygg och testa
 

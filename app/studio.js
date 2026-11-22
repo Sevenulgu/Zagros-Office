@@ -203,5 +203,5 @@
       const b=button('',()=>{dialog.close();range=saved;insertHTML(html)},'block-choice',ico),text=node('span');text.append(node('strong',name),node('small',desc));b.append(text);picker.append(b)
     }body.append(picker)
   };
-  editorReady.then(()=>{const choice=getItem('inspector');setOpen(choice==='on'||(choice!=='off'&&innerWidth>=1220));rulerMarks()})
+  editorReady.then(()=>{const choice=getItem('inspector');setOpen(choice==='on');rulerMarks()})
 })();

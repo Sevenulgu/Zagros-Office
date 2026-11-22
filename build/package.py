@@ -37,7 +37,8 @@ source=source.replace('src="papyra-mark.svg"','src="data:image/svg+xml;base64,'+
 source=re.sub(r'<script defer src="[^"]+"></script>','',source)
 source=source.replace("script-src 'self'",'script-src '+hashes).replace("img-src 'self' data: blob:",'img-src data: blob:')
 source=source.replace('href="papyra.ico"','href="data:image/x-icon;base64,'+base64.b64encode((app/'papyra.ico').read_bytes()).decode()+'"')
-source=source.replace('<link rel="stylesheet" href="style.css">','<style>'+(app/'style.css').read_text()+'</style>')
+for stylesheet in ['style.css','studio-shell.css']:
+    source=source.replace(f'<link rel="stylesheet" href="{stylesheet}">','<style>'+(app/stylesheet).read_text()+'</style>')
 source=source.replace('</body>',''.join('<script>'+script+'</script>' for script in scripts)+'</body>')
 (base/'build'/'Papyra.html').write_text(source)
 readme="""Zagros Office __VERSION__ för Windows
@@ -52,7 +53,7 @@ PRODUKTIVITETSVERKTYG
 Textdokument: Granska → Produktivitetsverktyg.
 Kalkylblad: Data → Produktivitetsverktyg.
 Presentationer: Start → Produktivitetsverktyg.
-Tryck på Nytt i __VERSION__ för att se de 100 tilläggen per programdel.
+Skriv, Kalkyl och Presentera har nu en gemensam mörk arbetsyta. I den bifogade guiden beskrivs panelerna och de nya mallarna.
 Stjärnmärk ett verktyg för att spara det som favorit.
 Sök på ett verktyg eller välj en kategori. Verktyg för text och kalkylblad
 utgår från markeringen. Grafik som skapas i en presentation kan redigeras.

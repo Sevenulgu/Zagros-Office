@@ -30,7 +30,8 @@ const PapyraSuite=(()=>{
  async function exportFile(d=doc,suite=d.layout.suite){const source=d.suiteSource||await OfficePackage.blank(suite.kind);return modes[suite.kind].codec.write(await OfficePackage.load(source),suite,d.suiteAssets||{})}
  async function create(kind,example=false){
    const template=kind==='pptx'&&typeof example==='string'?SlideTemplates.catalog[example]:null;
-   const title=template?template.name:example?(kind==='xlsx'?'Lektionsbudget':'Min lektion'):(kind==='xlsx'?'Ny arbetsbok':'Ny presentation');
+   const budget=kind==='xlsx'&&example==='budget';
+   const title=budget?'Budget och prognos':template?template.name:example?(kind==='xlsx'?'Lektionsbudget':'Min lektion'):(kind==='xlsx'?'Ny arbetsbok':'Ny presentation');
    const d=makeDoc(title);await importInto(d,await OfficePackage.blank(kind),kind);
    if(template){
      const suite=d.layout.suite,first=suite.slides[0];suite.theme=template.theme;
@@ -42,9 +43,41 @@ const PapyraSuite=(()=>{
      if(example){sl.objects[0].text='Dagens lektion';sl.objects[1].text='Vad ska vi undersöka i dag?';d.layout.suite.slides[0]=SlideUI.design(sl,'plommon');
        for(const [heading,content] of [['Lärandemål','Efter lektionen ska du kunna …'],['Arbeta tillsammans','Jämför era exempel och förklara hur ni tänker.'],['Avslutande fråga','Vad tar du med dig från lektionen?']]){
          const o=SlideUI.layout('title');o[0].text=heading;o[1].text=content;d.layout.suite.slides.push(SlideUI.design({path:'ppt/slides/papyra-'+uid()+'.xml',layout:sl.layout,objects:o,notes:'',unsupported:0},heading==='Arbeta tillsammans'?'skog':'papper'))}}}
+   else if(budget){budgetTemplate(d.layout.suite.sheets[0]);}
    else if(example){const s=d.layout.suite.sheets[0];const values={A1:'Aktivitet',B1:'Antal',C1:'Pris per elev',D1:'Kostnad',A2:'Studiebesök',B2:'20',C2:'45',D2:'=B2*C2',A3:'Material',B3:'20',C3:'12',D3:'=B3*C3',A4:'Totalt',D4:'=SUM(D2:D3)'};
      for(const [k,v] of Object.entries(values)){s.cells[k]=SheetCalc.input(v);if(k.endsWith('1'))s.cells[k].fmt={bold:true,fill:'#d6eee4'}}}
    await addDoc(d);
+ }
+ function budgetTemplate(sheet){
+   const rows=[
+     ['Budget och prognos'],[],['Kategori','Jan','Feb','Mar','Apr','Totalt'],
+     ['Intäkter',15000,18000,12000,14000],['Material',3000,3200,3200,3000],
+     ['Marknadsföring',2000,2500,2500,2500],['Löner',5000,5000,5000,5000],
+     ['Summa utgifter'],['Nettoresultat']
+   ];
+   for(const [i,values] of rows.entries()){
+     const row=i+1;
+     if(!values.length)continue;
+     for(const [j,col] of [...'ABCDEF'].entries()){
+       let value=values[j];
+       if(j&&row>=4){
+         if(col==='F')value='=SUM(B'+row+':E'+row+')';
+         else if(row===8)value='=SUM('+col+'5:'+col+'7)';
+         else if(row===9)value='='+col+'4-'+col+'8';
+       }
+       if(value===undefined)continue;
+       const cell=SheetCalc.input(String(value));
+       const fmt=row===1?{size:20,bold:true,color:'#172637'}:row===3?{bold:true,fill:'#283746',color:'#ffffff'}:
+         row===9?{bold:true,fill:col==='F'?'#167455':'#caeddf',color:col==='F'?'#ffffff':'#123a2e'}:
+         row===8?{bold:true,fill:'#e9eff0'}:{};
+       if(j&&row>=4)fmt.code=SheetFeatures.numberCode('currency',0);
+       cell.fmt=fmt;sheet.cells[col+row]=cell;
+     }
+   }
+   sheet.charts=[{title:'Intäkter och kostnader',kind:'bar',area:{r1:3,r2:7,c1:1,c2:5},added:true}];
+   sheet.merges=['A1:F1'];sheet.featureEdit={...sheet.featureEdit,merges:true};
+   const widths={1:25,2:16,3:16,4:16,5:16,6:18},heights={1:36,3:24,8:24,9:27};
+   Object.assign(sheet,{columnSizes:widths,rowSizes:heights,geometryChanges:[{axis:'col',values:widths},{axis:'row',values:heights}]});
  }
  function chooseNew(kind){
    const presentation=kind==='pptx';
@@ -53,7 +86,7 @@ const PapyraSuite=(()=>{
    const start=async choice=>{dialog.close();await create(kind,choice)};
    list.append(action(presentation?'Tom presentation':'Tom arbetsbok',()=>start(false),modes[kind].icon),
      action(presentation?'Lektionspresentation':'Lektionsbudget',()=>start(true),modes[kind].icon));body.append(list);
-   if(!presentation)return;
+   if(!presentation){list.append(action('Budget och prognos',()=>start('budget'),'table-2'));return;}
    const gallery=node('div',undefined,'slide-template-gallery');
    for(const [key,template] of Object.entries(SlideTemplates.catalog)){
      const card=action(template.name,()=>start(key));card.className='slide-template-card';
@@ -74,7 +107,7 @@ const PapyraSuite=(()=>{
    const view=node('div',undefined,'suite-surface');if(oldBar&&oldView){oldBar.replaceWith(bar);oldView.replaceWith(view)}else host.append(bar,view);if(!footer.isConnected)host.append(footer);modes[s.kind].editor.render(view,bar);updateStatus()}
  function updateStatus(){const s=model();if(!s)return;const state=modes[s.kind].editor.status();statusMode.textContent=state[0];statusDetail.textContent=state[1];}
  const newAuto=new MutationObserver(()=>{$('suiteAuto')?.setAttribute('aria-checked',$('autosaveOriginal').getAttribute('aria-checked'))});newAuto.observe($('autosaveOriginal'),{attributes:true,attributeFilter:['aria-checked']});
- function mountSuite(){const kind=model()?.kind;document.body.classList.toggle('suite-mode',!!kind);document.body.dataset.office=kind||'word';host.hidden=!kind;host.replaceChildren();print.replaceChildren();if(kind){modes[kind].editor.reset();render()}}
+ function mountSuite(){if(!document.querySelector('.studio-dock'))return;const kind=model()?.kind;document.body.classList.toggle('suite-mode',!!kind);document.body.dataset.office=kind||'word';host.hidden=!kind;host.replaceChildren();print.replaceChildren();if(kind){modes[kind].editor.reset();render()}}
  document.addEventListener('draftmounted',mountSuite);document.addEventListener('historyrestored',()=>{if(model())render()});document.addEventListener('draftleaving',SlideUI.endShow);
  for(const [kind,label] of [['pptx','Ny presentation'],['xlsx','Nytt kalkylblad']]){
    const b=action(label,()=>chooseNew(kind),modes[kind].icon);b.id='new-'+kind;$('open').before(b);$('filemenu').append(action(label,()=>chooseNew(kind),modes[kind].icon))}
@@ -94,6 +127,6 @@ const PapyraSuite=(()=>{
    printRules.textContent=s.kind==='pptx'?'@page{size:254mm '+(254*s.cy/s.cx)+'mm;margin:0}':'@page{size:A4 '+(SheetUI.orientation()==='landscape'?'landscape':'portrait')+';margin:10mm}';
    print.replaceChildren();modes[s.kind].editor.printView(print)});
  window.addEventListener('afterprint',()=>{print.replaceChildren();printRules.textContent=''});
- if(doc)queueMicrotask(mountSuite);
+ document.addEventListener('officestudioready',()=>{if(doc)mountSuite()},{once:true});
  return {updateStatus,importInto,restoreSlideMedia,exportFile,create,render,commit,action,select,color};
 })();
