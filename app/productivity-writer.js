@@ -164,6 +164,7 @@ const WriterProductivity = (() => {
   audit('empty-list','Hitta tomma listpunkter',(p,s)=>p.tagName==='LI'&&!s?'Tom listpunkt':'');
   installWriter16(library,{transform,paragraphs,writable,insert,table});
   installWriter17(library,{transform,paragraphs,writable,insert,table});
+  installWriter19(library,{transform,paragraphs,writable,insert,table});
   const button = $('writerProductivity');
   button.onmousedown = event => event.preventDefault();
   button.onclick = () => library.open('Produktivitetsverktyg för text',Edit.current());

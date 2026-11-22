@@ -127,6 +127,7 @@ const SlideProductivity = (() => {
   diagram('risk','Bygg riskregister sorterat efter riskpoäng','Skriv risk | sannolikhet (1–5) | konsekvens (1–5).','Försening | 3 | 4\nAvbrott | 2 | 5',(d,b)=>{need(d,3);const p=nums(d,1),c=nums(d,2);if([...p,...c].some(n=>!Number.isInteger(n)||n<1||n>5))throw Error('Använd heltal mellan 1 och 5.');d.map(([v],i)=>[v,p[i],c[i],p[i]*c[i]]).sort((a,b)=>b[3]-a[3]).forEach(([v,p,c,n],i)=>{const y=7+85*i/d.length,h=75/d.length;b(v,5,y,48,h,{align:'l'});b(p+' × '+c,55,y,18,h);b(n,75,y,18,h,tag(n>=15?5:0));});});
   installSlides16(library,{selected,selectedText});
   installSlides17(library,{selected,selectedText});
+  installSlides19(library,{selected,selectedText});
   return library;
 })();
 

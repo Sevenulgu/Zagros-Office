@@ -53,7 +53,7 @@ PRODUKTIVITETSVERKTYG
 Textdokument: Granska → Produktivitetsverktyg.
 Kalkylblad: Data → Produktivitetsverktyg.
 Presentationer: Start → Produktivitetsverktyg.
-Skriv, Kalkyl och Presentera har nu en gemensam mörk arbetsyta. I den bifogade guiden beskrivs panelerna och de nya mallarna.
+Skriv, Kalkyl och Presentera har vardera 600 produktivitetsverktyg. Välj Produktivitetsverktyg och Nytt i 19.0. Den bifogade guiden beskriver arbetsgången.
 Stjärnmärk ett verktyg för att spara det som favorit.
 Sök på ett verktyg eller välj en kategori. Verktyg för text och kalkylblad
 utgår från markeringen. Grafik som skapas i en presentation kan redigeras.

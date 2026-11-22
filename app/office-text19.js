@@ -1,0 +1,58 @@
+'use strict';
+const OfficeText19=(function text19(){
+  const edits=[],finds=[];
+  function edit(label,sample,expected,run){edits.push({label,sample,expected,run});}
+  function replace(label,sample,expected,regex,replacement){edit(label,sample,expected,s=>s.replace(regex,replacement));}
+  replace('Foga ihop radbrutna ord med synligt bindestreck','plane-\nring','planering',/(\p{L})-\r?\n[ \t]*(\p{Ll})/gu,'$1$2');
+  replace('Ersätt HTML-radbrytningar i inklistrad text','a<br />b','a\nb',/<br\s*\/?>/gi,'\n');
+  replace('Gör citerade CSV-dubbeltecken läsbara','Sa ""hej""','Sa "hej"',/""/g,'"');
+  replace('Gör kommandopilar till typografiska menyvägar','Arkiv -> Spara','Arkiv › Spara',/[ \t]+(?:->|=>)[ \t]+/g,' › ');
+  replace('Avkoda Markdown-länkar till text med adress','[Läs](https://exempel.se)','Läs (https://exempel.se)',/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'$1 ($2)');
+  replace('Gör Markdown-rubriker till ren rubriktext','## Mål','Mål',/^ {0,3}#{1,6}[ \t]+/gm,'');
+  replace('Ta fram klartext från backtick-markerad kod','Använd `SUM`','Använd SUM',/`([^`\n]+)`/g,'$1');
+  replace('Rensa citatprefix från vidarebefordade svar','>> Hej','Hej',/^(?:>[ \t]?)+/gm,'');
+  replace('Separera redaktionella kommentarer från ord','ord[[obs]]','ord',/\[\[[^\]\n]*\]\]/g,'');
+  replace('Gör numrerade fotnotsmarkörer till upphöjd text','Text[^12]','Text¹²',/\[\^(\d+)\]/g,(_,n)=>[...n].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''));
+  replace('Gör tal med tusenavskiljare till obrutna tal','12 500 kr','12\u00a0500 kr',/(\d)[ \t](?=\d{3}(?:[ \t]\d{3})*(?!\d))/g,'$1\u00a0');
+  replace('Skriv grader Celsius med typografiskt gradtecken','20 deg C','20 °C',/(-?\d+(?:[.,]\d+)?)\s*deg\s*C\b/gi,'$1 °C');
+  replace('Skriv kvadrat- och kubikenheter typografiskt','12 m^2','12 m²',/\b(mm|cm|dm|m|km)\^([23])\b/g,(_,u,n)=>u+(n==='2'?'²':'³'));
+  replace('Byt bråkstreck i enkla numeriska bråk','1/3','1⁄3',/(?<![\d/])(\d+)\/(\d+)(?![\d/])/g,'$1⁄$2');
+  replace('Gör parentes kring negativa bokföringstal till minus','(125,50)','-125,50',/\((\d+(?:[.,]\d+)?)\)/g,'-$1');
+  replace('Skriv minustecken typografiskt före negativa tal','−3,2 och -5','−3,2 och −5',/(^|[\s=(])-(?=\d)/gm,'$1−');
+  replace('Gör dubbla snedstreck mellan alternativ till radbrytning','A // B','A\nB',/[ \t]+\/\/[ \t]+/g,'\n');
+  replace('Avlägsna versionssuffix från dokumentnamn','Plan_v2.3.docx','Plan.docx',/[_-]v\d+(?:\.\d+)*(?=\.(?:docx|xlsx|pptx|odt|ods|odp)\b)/gi,'');
+  replace('Ta bort vanliga spårningsparametrar ur webbadresser','https://exempel.se/?utm_source=brev&a=1','https://exempel.se/?a=1',/https?:\/\/[^\s<>]+/gi,raw=>{try{const u=new URL(raw);for(const k of [...u.searchParams.keys()])if(/^utm_|^(?:gclid|fbclid)$/i.test(k))u.searchParams.delete(k);return u.href;}catch{return raw;}});
+  replace('Gör e-postadresser i vinkelparenteser kopierbara','<a@b.se>','a@b.se',/<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/g,'$1');
+  replace('Ta bort omgivande kodstaket från textblock','```txt\nhej\n```','hej',/^```[\w-]*[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm,'$1');
+  replace('Gör markerade GitHub-ärenden till tydliga hänvisningar','issue #42','ärende 42',/\bissue\s+#(\d+)\b/gi,'ärende $1');
+  replace('Avkoda fyrsiffriga Unicode-escapes till bokstäver','\\u00c5','Å',/\\u([0-9A-Fa-f]{4})/g,(full,h)=>{const n=parseInt(h,16);return n>=32&&(n<0xd800||n>0xdfff)?String.fromCharCode(n):full;});
+  replace('Rensa tomma fältmarkörer i kopplad text','Kontakt: {{ }}','Kontakt: ',/\{\{\s*\}\}/g,'');
+  replace('Gör tydliga talintervall av dubbla punkter','8..12','8–12',/(?<![\d.])(\d+)\.\.(\d+)(?![\d.])/g,'$1–$2');
+  function find(label,regex,sample){finds.push({label,regex,sample});}
+  find('Samla ISO-veckor med veckonummer',/\b\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])\b/g,'2026-W47');
+  find('Samla tider med angiven tidszon',/\b(?:[01]\d|2[0-3]):[0-5]\d(?:\s*(?:UTC|GMT|CET|CEST)|[+-]\d\d:\d\d)\b/g,'14:30 CET');
+  find('Inventera stämplar med datum och klockslag',/\b\d{4}-\d{2}-\d{2}[T ]\d\d:\d\d(?::\d\d)?Z?\b/g,'2026-11-22T14:30Z');
+  find('Lista sidhänvisningar till flera sidor',/\bs(?:id(?:orna)?)?\.\s*\d+\s*[-–]\s*\d+/gi,'s. 12–15');
+  find('Lista hänvisningar till numrerade figurer',/\b(?:fig(?:ur)?\.?)\s+\d+(?:[.:]\d+)?/gi,'figur 2');
+  find('Lista hänvisningar till numrerade tabeller',/\btabell\s+\d+(?:[.:]\d+)?/gi,'Tabell 4');
+  find('Samla hänvisningar till bilagor',/\bbilaga\s+(?:[A-ZÅÄÖ]\b|\d+\b)/gi,'bilaga B');
+  find('Inventera kapitelhänvisningar',/\b(?:kapitel\s+\d+|\d+\s+kap\.)/gi,'kapitel 3');
+  find('Samla lagrum med paragraftecken',/\b\d+\s*(?:kap\.\s*\d+\s*)?§{1,2}/g,'3 kap. 2 §');
+  find('Hitta interna avsnittsnummer med undernivå',/\b\d{1,2}(?:\.\d{1,2}){1,3}(?=\s+\p{L})/gu,'2.1 Bakgrund');
+  find('Samla märkta inventarienummer',/\b(?:inventarienr|inventarienummer)\.?\s*[:#]?\s*[A-Z\d][\w-]*/gi,'Inventarienr: ABC-24');
+  find('Samla referenser till fakturanummer',/\bfaktura(?:nummer|nr)?\.?\s*[:#]?\s*[A-Z-]*\d[\w-]*/gi,'Fakturanr: 12345');
+  find('Samla märkta beställningsnummer',/\b(?:ordernr|ordernummer|beställningsnummer)\.?\s*[:#]?\s*[\w-]*\d[\w-]*/gi,'Ordernr: A-50');
+  find('Inventera licensbeteckningar med Creative Commons',/\bCC\s+(?:BY(?:-(?:NC|ND|SA)){0,2}|0)(?:\s+\d\.\d)?/gi,'CC BY-SA 4.0');
+  find('Samla referenser till standardnummer',/\b(?:ISO|EN|IEC)\s+\d{2,6}(?:[-:]\d+)*\b/g,'ISO 9001');
+  find('Lista versionsmärkta dokumentutkast',/\b(?:utkast|revision)\s+[A-Z]?\d+(?:\.\d+)*\b/gi,'Revision 2.1');
+  find('Hitta dubblerade ord över radmellanrum',/\b(\p{L}{2,})\s+\1\b/giu,'det det');
+  find('Hitta dubblerade skiljetecken i saktext',/[?!,;:]{2,}/g,'Vad??');
+  find('Hitta ofullständiga hakparentesfält',/\[[^\]\n]{1,80}(?=\n|$)/g,'[ansvarig');
+  find('Hitta tomma Markdown-länkar',/\[[^\]\n]*\]\(\s*\)/g,'[Läs]()');
+  find('Hitta provisoriska webbdomäner',/\b(?:https?:\/\/)?(?:www\.)?(?:example\.(?:com|org|net)|exempel\.se)(?:\/[^\s]*)?/gi,'https://example.org');
+  find('Inventera arbetsanteckningar markerade FIXME',/\bFIXME\b[^\n]*/gi,'FIXME kontrollera');
+  find('Samla öppna frågor markerade med F:',/(?:^|\n)\s*F:\s*[^\n?]+\?/gi,'F: Vad händer?');
+  find('Hitta ofullständiga procentuppgifter',/(?:_{2,}|X{2,}|\?+)\s*%/g,'___ %');
+  find('Hitta oersatta kopplingsfält med vinkelcitat',/«[^»\n]+»/g,'«Förnamn»');
+  return {edits,finds};
+})();

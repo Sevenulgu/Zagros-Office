@@ -19,13 +19,13 @@ async function test() {
       await dialog.locator('.library-list button').first().click();
     }
     async function checkCatalog() {
-      assert.equal(await dialog.locator('.library-list .tool-open').count(),300);
+      assert.equal(await dialog.locator('.library-list .tool-open').count(),600);
     }
     const catalog=await page.evaluate(()=>[WriterProductivity,SheetProductivity,SlideProductivity].map(module=>
       module.entries.map(e=>({id:e.id,label:e.label,group:e.group}))));
     for(const entries of catalog) {
-      assert.equal(new Set(entries.map(e=>e.id)).size,300);
-      assert.equal(new Set(entries.map(e=>e.label)).size,300);
+      assert.equal(new Set(entries.map(e=>e.id)).size,600);
+      assert.equal(new Set(entries.map(e=>e.label)).size,600);
     }
     const screenDir=process.env.ZAGROS_SCREEN_DIR;
     if(screenDir){fs.mkdirSync(screenDir,{recursive:true});fs.writeFileSync(path.join(screenDir,'catalog.json'),JSON.stringify(catalog,null,2));}
@@ -36,6 +36,8 @@ async function test() {
     await button('Granska').first().click();
     await button('Produktivitetsverktyg').click();
     await checkCatalog();
+    await button('Nytt i 19.0').click();
+    assert.equal(await dialog.locator('.tool-open').count(),300);
     await button('Nytt i 17.0').click();
     assert.equal(await dialog.locator('.tool-open').count(),100);
     await dialog.getByRole('searchbox').fill('poängen som saknas');
@@ -111,7 +113,7 @@ async function test() {
     if(screenDir)await page.screenshot({path:path.join(screenDir,'verktyg.png')});
     
     assert.deepEqual(errors,[]);
-    console.log('900 unique commands. Writer selection and answer key, spreadsheet interpolation and XLSX round trip, slide graphics and PPTX round trip passed.');
+    console.log('1,800 catalog entries. Writer selection and answer key, spreadsheet interpolation and XLSX round trip, slide graphics and PPTX round trip passed.');
   } finally {await browser.close();}
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});

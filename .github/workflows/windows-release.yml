@@ -1,0 +1,93 @@
+name: Paketera Windowsversion
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/release.js
+      - .github/workflows/windows-release.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.number }}
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Läs versionsnummer
+        id: version
+        shell: pwsh
+        run: |
+          $source = Get-Content app/release.js -Raw
+          if ($source -notmatch "version:\s*'(\d+\.\d+(?:\.\d+)?)'") { throw 'Versionsnummer saknas.' }
+          "number=$($Matches[1])" >> $env:GITHUB_OUTPUT
+      - run: python -m pip install pillow playwright
+      - run: python -m playwright install chromium
+      - run: python build/package.py
+      - name: Verifiera installation och uppgradering
+        shell: powershell
+        run: ./tests/test_upgrade17.ps1
+      - name: Verifiera kataloger och filformat
+        shell: pwsh
+        run: |
+          $env:ZAGROS_PLAYWRIGHT = python -c "import pathlib,playwright; print(pathlib.Path(playwright.__file__).parent / 'driver' / 'package')"
+          foreach ($test in @('tests/productivity_ui.cjs','tests/studio_ui.cjs','tests/office19_ui.cjs')) {
+            node $test
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Kontrollera installationsfilen med Microsoft Defender
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = (Get-ChildItem out/Zagros-Office-${{ steps.version.outputs.number }}-Installera.exe).FullName
+          if (-not (Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas på byggdatorn.' }
+          $scan = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          $digest = (Get-FileHash $file -Algorithm SHA256).Hash
+          # For an explicit sample scan, this option includes excluded paths and reports
+          # the result without altering the sample. Real-time protection stays enabled.
+          $result = & $scan -Scan -ScanType 3 -File $file -DisableRemediation 2>&1
+          $code = $LASTEXITCODE
+          $result | Write-Output
+          $expected = 'Scanning ' + $file + ' found no threats.'
+          if ($code -ne 0 -or -not ($result | Where-Object { "$_".Trim() -eq $expected })) {
+            throw 'Defender bekräftade ingen genomförd, hotfri skanning av utgivningsfilen.'
+          }
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $digest) { throw 'Filen ändrades under kontrollen.' }
+          Write-Output "Defender verifierade SHA256 $digest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-Windows
+          path: out/Zagros-Office-${{ steps.version.outputs.number }}-Windows.zip
+          if-no-files-found: error
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Zagros-Office-Windows
+      - name: Publicera verifierat Windows-paket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          file="Zagros-Office-$VERSION-Windows.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+            gh release upload "$tag" "$file" --clobber
+          else
+            gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Zagros Office $VERSION för Windows" --notes "Packa upp ZIP-filen och öppna installationsprogrammet. Funktionsguiden ingår."
+          fi
