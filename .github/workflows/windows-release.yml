@@ -66,6 +66,14 @@ jobs:
           name: Zagros-Office-Windows
           path: out/Zagros-Office-${{ steps.version.outputs.number }}-Windows.zip
           if-no-files-found: error
+      - name: Förbered direkt nedladdning av installationsfiler
+        shell: pwsh
+        run: Expand-Archive -LiteralPath "out/Zagros-Office-${{ steps.version.outputs.number }}-Windows.zip" -DestinationPath direktpaket
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-${{ steps.version.outputs.number }}-Windows
+          path: direktpaket/*
+          if-no-files-found: error
   release:
     needs: package
     if: github.ref == 'refs/heads/main'
