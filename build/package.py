@@ -1,46 +1,12 @@
 from pathlib import Path
-from PIL import Image, ImageDraw
-import shutil, zipfile, os, base64, re, hashlib, html, json, subprocess
+import shutil, zipfile, os, re, hashlib
+from build_html import build_html
 base=Path(__file__).resolve().parents[1]
 app=base/'app'
 version=re.search(r"version:\s*'(\d+\.\d+(?:\.\d+)?)'", (app/'release.js').read_text()).group(1)
 publisher=re.search(r"publisher:\s*'([^']+)'", (app/'release.js').read_text()).group(1)
 assembly_version='.'.join((version.split('.')+['0','0'])[:4])
-# Render Windows icon sizes from the same vector shapes used by the editor.
-from xml.etree import ElementTree as ET
-logo=ET.parse(app/'papyra-mark.svg').getroot()
-scale=4
-im=Image.new('RGBA',(256*scale,256*scale))
-pen=ImageDraw.Draw(im)
-for shape in logo:
-    attr=shape.attrib
-    if shape.tag.endswith('rect'):
-        x,y,w,h,r=[int(attr[k]) for k in ('x','y','width','height','rx')]
-        pen.rounded_rectangle((x*scale,y*scale,(x+w)*scale-1,(y+h)*scale-1),radius=r*scale,fill=attr['fill'])
-    else:
-        points=[tuple(int(n)*scale for n in pair.split(',')) for pair in attr['points'].split()]
-        pen.polygon(points,fill=attr['fill'])
-im.resize((384,384),Image.Resampling.LANCZOS).save(app/'papyra-mark.png')
-sizes=[(s,s) for s in (16,20,24,28,32,36,40,48,56,64,72,80,96,128,256)]
-im.resize((256,256),Image.Resampling.LANCZOS).save(app/'papyra.ico',sizes=sizes)
-source=(app/'index.html').read_text()
-scripts=[]
-for path in re.findall(r'<script defer src="([^"]+)"></script>', source):
-    script=(app/path).read_text().replace('</script','<\\/script')
-    if path=='suite-xml.js':
-        for ext in ('pptx','xlsx'):
-            data=(app/'templates'/('blank.'+ext)).read_bytes()
-            script=script.replace('__PAPYRA_'+ext.upper()+'__',base64.b64encode(data).decode('ascii'))
-    scripts.append(script)
-hashes=' '.join("'sha256-"+base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()+"'" for script in scripts)
-source=source.replace('src="papyra-mark.svg"','src="data:image/svg+xml;base64,'+base64.b64encode((app/'papyra-mark.svg').read_bytes()).decode()+'"')
-source=re.sub(r'<script defer src="[^"]+"></script>','',source)
-source=source.replace("script-src 'self'",'script-src '+hashes).replace("img-src 'self' data: blob:",'img-src data: blob:')
-source=source.replace('href="papyra.ico"','href="data:image/x-icon;base64,'+base64.b64encode((app/'papyra.ico').read_bytes()).decode()+'"')
-for stylesheet in ['style.css','studio-shell.css']:
-    source=source.replace(f'<link rel="stylesheet" href="{stylesheet}">','<style>'+(app/stylesheet).read_text()+'</style>')
-source=source.replace('</body>',''.join('<script>'+script+'</script>' for script in scripts)+'</body>')
-(base/'build'/'Papyra.html').write_text(source)
+build_html(base, force_icons=True)
 readme="""Zagros Office __VERSION__ för Windows
 Utgivare: __PUBLISHER__
 

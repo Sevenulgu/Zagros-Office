@@ -8,6 +8,77 @@ const PapyraDeck=(()=>{
   const hex=c=>/^#[a-f\d]{6}$/i.test(c)?c.slice(1).toUpperCase():'FFFFFF';
   function solid(n){const val=att(one(one(n,'solidFill'),'srgbClr'),'val');return /^[a-f\d]{6}$/i.test(val)?'#'+val:''}
   function noteBody(d){return all(d,'sp').find(s=>att(all(s,'ph')[0],'type')==='body')}
+  const escHtml=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function richHtmlOf(tx,base){
+    if(!tx)return '';
+    const paras=children(tx,'p');let hasRich=false;
+    const blocks=[];
+    for(const p of paras){
+      const pp=one(p,'pPr'),bullet=!!(one(pp,'buChar')||one(pp,'buAutoNum'));
+      if(bullet)hasRich=true;
+      const runs=[];
+      for(const ch of p.children){
+        if(ch.localName==='br'){runs.push('<br>');continue}
+        if(ch.localName!=='r')continue;
+        const txt=one(ch,'t')?.textContent||'';
+        const rp=one(ch,'rPr');
+        const b=rp?att(rp,'b')==='1':base.bold;
+        const i=rp?att(rp,'i')==='1':base.italic;
+        const u=rp?(!!att(rp,'u')&&att(rp,'u')!=='none'):base.underline;
+        const c=solid(rp)||base.color;
+        if(b!==base.bold||i!==base.italic||u!==base.underline||(c&&c.toLowerCase()!==base.color.toLowerCase()))hasRich=true;
+        let out=escHtml(txt);
+        if(u)out='<u>'+out+'</u>';
+        if(i)out='<em>'+out+'</em>';
+        if(b)out='<strong>'+out+'</strong>';
+        if(c&&c.toLowerCase()!==base.color.toLowerCase())out='<span style="color:'+c+'">'+out+'</span>';
+        runs.push(out);
+      }
+      blocks.push({bullet,html:runs.join('')||'<br>'});
+    }
+    if(!hasRich)return '';
+    let html='',inList=false;
+    for(const b of blocks){
+      if(b.bullet){if(!inList){html+='<ul>';inList=true}html+='<li>'+b.html+'</li>'}
+      else{if(inList){html+='</ul>';inList=false}html+='<div>'+b.html+'</div>'}
+    }
+    if(inList)html+='</ul>';
+    return html;
+  }
+  function rgbToHex(c){
+    if(!c)return '';
+    if(/^#[a-f\d]{6}$/i.test(c))return c.toLowerCase();
+    const m=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c);
+    if(!m)return '';
+    return '#'+[m[1],m[2],m[3]].map(v=>Math.max(0,Math.min(255,+v)).toString(16).padStart(2,'0')).join('');
+  }
+  function parseRichParagraphs(html,base){
+    const box=document.createElement('div');box.innerHTML=html||'';
+    const paras=[];let current={bullet:false,runs:[]};
+    function flush(force=false){if(current.runs.length||force){paras.push(current);current={bullet:false,runs:[]}}}
+    function walk(node,st){
+      if(node.nodeType===3){if(node.data)current.runs.push({text:node.data,...st});return}
+      if(node.nodeType!==1)return;
+      const tag=node.tagName.toLowerCase();
+      if(tag==='br'){current.runs.push({br:true});return}
+      if(tag==='ul'||tag==='ol'){flush();for(const ch of node.childNodes)walk(ch,st);return}
+      if(tag==='li'){flush();current={bullet:true,runs:[]};for(const ch of node.childNodes)walk(ch,st);flush(true);return}
+      if(tag==='p'||tag==='div'){flush();const next={...st};for(const ch of node.childNodes)walk(ch,next);flush(true);return}
+      const next={...st};
+      if(tag==='b'||tag==='strong')next.bold=true;
+      if(tag==='i'||tag==='em')next.italic=true;
+      if(tag==='u')next.underline=true;
+      const col=rgbToHex(node.style?.color);if(col)next.color=col;
+      if(node.style?.fontWeight==='bold'||Number(node.style?.fontWeight)>=600)next.bold=true;
+      if(node.style?.fontStyle==='italic')next.italic=true;
+      if((node.style?.textDecoration||'').includes('underline'))next.underline=true;
+      for(const ch of node.childNodes)walk(ch,next);
+    }
+    const baseStyle={bold:!!base.bold,italic:!!base.italic,underline:!!base.underline,color:base.color||'#272335'};
+    for(const ch of box.childNodes)walk(ch,baseStyle);
+    flush();
+    return paras.length?paras:[{bullet:false,runs:[{text:'',...baseStyle}]}];
+  }
   async function read(z,assets){
     const m=await main(z,'pptx'),size=one(m.part.documentElement,'sldSz'),cx=+att(size,'cx'),cy=+att(size,'cy');
     if(!(cx>0&&cy>0))throw Error('Presentationen saknar giltiga sidmått.');
@@ -29,6 +100,7 @@ const PapyraDeck=(()=>{
         const xf=one(sp,'xfrm')||one(one(inherited,'spPr'),'xfrm'),off=one(xf,'off'),ext=one(xf,'ext'),isTitle=['title','ctrTitle'].includes(kind),tx=one(s,'txBody'),props=all(tx,'rPr')[0];
         const item={id:idOf(s),kind:s.localName==='pic'?'image':'text',name:att(all(s,'cNvPr')[0],'name')||'Objekt',text:textOf(tx),x:off?100*+att(off,'x')/cx:7,y:off?100*+att(off,'y')/cy:isTitle?7:28,w:ext?100*+att(ext,'cx')/cx:86,h:ext?100*+att(ext,'cy')/cy:isTitle?17:60,
           font:att(one(props,'latin'),'typeface')||'',align:att(one(one(tx,'p'),'pPr'),'algn')||'l',underline:!!att(props,'u')&&att(props,'u')!=='none',size:+att(props,'sz')/100||(isTitle?32:20),bold:att(props,'b')==='1',italic:att(props,'i')==='1',color:solid(props)||'#272335',fill:solid(sp)||'',geom:att(one(sp,'prstGeom'),'prst')||'rect'};
+        if(item.kind==='text'){const rich=richHtmlOf(tx,item);if(rich)item.richHtml=rich}
         item.description=att(all(s,'cNvPr')[0],'descr')||'';
         item.rotation=Number(att(xf,'rot')||0)/60000;
         item.flipH=['1','true'].includes(att(xf,'flipH'));item.flipV=['1','true'].includes(att(xf,'flipV'));
@@ -50,14 +122,31 @@ const PapyraDeck=(()=>{
     const fill=el(root,'a','solidFill',{},prior||[...root.children].find(n=>['ln','effectLst','effectDag','latin','ea','cs','hlinkClick','extLst'].includes(n.localName))||null);prior?.remove();el(fill,'a','srgbClr',{val:hex(color)})}
   function setText(shape,text,obj,changes={}){
     let tx=one(shape,'txBody');if(!tx){tx=el(shape,'p','txBody');el(tx,'a','bodyPr');el(tx,'a','lstStyle')}
-    if(changes.text||!children(tx,'p').length){
+    let wroteRich=false;
+    if(obj?.richHtml&&(changes.text||!children(tx,'p').length)){
+      const old=children(tx,'p'),paras=parseRichParagraphs(obj.richHtml,obj);
+      for(const para of paras){
+        const p=el(tx,'a','p');
+        const pp=el(p,'a','pPr',{algn:obj.align||'l',...(para.bullet?{marL:'285750',indent:'-285750'}:{})});
+        if(para.bullet)el(pp,'a','buChar',{char:'•'});
+        const runs=para.runs.length?para.runs:[{text:'',bold:!!obj.bold,italic:!!obj.italic,underline:!!obj.underline,color:obj.color}];
+        for(const run of runs){
+          if(run.br){el(p,'a','br');continue}
+          const r=el(p,'a','r'),rp=el(r,'a','rPr',{sz:String(Math.round((obj.size||20)*100)),b:run.bold?'1':'0',i:run.italic?'1':'0',u:run.underline?'sng':'none'});
+          if(run.color)setFill(rp,run.color);
+          if(obj.font)el(rp,'a','latin',{typeface:obj.font});
+          el(r,'a','t').textContent=run.text;
+        }
+      }
+      old.forEach(n=>n.remove());wroteRich=true;
+    }else if(changes.text||!children(tx,'p').length){
       const old=children(tx,'p'),first=old[0];for(const [i,line] of text.split('\n').entries()){
         const prior=old[i]||first,p=el(tx,'a','p');const pp=one(prior,'pPr');if(pp)p.append(pp.cloneNode(true));
         const r=el(p,'a','r'),rp=one(one(prior,'r'),'rPr');if(rp)r.append(rp.cloneNode(true));el(r,'a','t').textContent=line;
       }old.forEach(n=>n.remove());
     }
     if(obj&&changes.align)for(const p of children(tx,'p')){const pp=one(p,'pPr')||el(p,'a','pPr',{},p.firstElementChild);pp.setAttribute('algn',obj.align||'l')}
-    if(obj)for(const run of all(tx,'r')){
+    if(obj&&!wroteRich)for(const run of all(tx,'r')){
       const props=one(run,'rPr')||el(run,'a','rPr',{},run.firstElementChild);
       if(changes.font&&obj.font){const f=one(props,'latin')||el(props,'a','latin',{},[...props.children].find(n=>['ea','cs','hlinkClick','extLst'].includes(n.localName))||null);f.setAttribute('typeface',obj.font)}
       if(changes.underline)props.setAttribute('u',obj.underline?'sng':'none');

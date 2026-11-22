@@ -28,8 +28,8 @@ const SuiteRibbon=(()=>{
    auto.className='auto-toggle';auto.setAttribute('role','switch');auto.setAttribute('aria-label','Autospara');auto.title='Autospara originalfilen';auto.setAttribute('aria-checked',String(!!doc.autoOriginal));
    quick.append(auto);
    const foldLabel=state.folded?'Visa menyfält':'Fäll ihop menyfält';
-   const fold=PapyraSuite.action(foldLabel,()=>{state.folded=!state.folded;redraw();$('suiteDocumentTools').querySelector('.ribbon-fold')?.focus({preventScroll:true})});
-   fold.className='ribbon-fold';fold.title=foldLabel;fold.setAttribute('aria-label',foldLabel);fold.setAttribute('aria-expanded',String(!state.folded));fold.textContent=state.folded?'⌄':'⌃';
+   const fold=PapyraSuite.action('',()=>{state.folded=!state.folded;redraw();$('suiteDocumentTools').querySelector('.ribbon-fold')?.focus({preventScroll:true})},state.folded?'chevron-down':'chevron-up');
+   fold.className='ribbon-fold';fold.title=foldLabel;fold.setAttribute('aria-label',foldLabel);fold.setAttribute('aria-expanded',String(!state.folded));
    function utility(label,run,glyph,cls=''){
      const b=PapyraSuite.action(label,run,glyph);b.className='doc-control '+cls;b.title=label;b.setAttribute('aria-label',label);quick.append(b);return b
    }

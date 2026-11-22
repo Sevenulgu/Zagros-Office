@@ -30,7 +30,12 @@
       if(!list.children.length)list.append(node('p','Inga dokument matchar sökningen.','dlg-note'));
     }
     search.oninput=filter.onchange=render;
-    body.append(row,bar,list);render();actions.firstElementChild.focus();
+    const backupRow=node('div',undefined,'office-backup-bar');
+    backupRow.append(
+      button('Säkerhetskopiera bibliotek (ZIP)',()=>window.ZagrosEnhancements?.exportBackupZip(),undefined,'archive'),
+      button('Återställ säkerhetskopia',()=>window.ZagrosEnhancements?.importBackupZip(),undefined,'upload')
+    );
+    body.append(row,bar,list,backupRow);render();actions.firstElementChild.focus();
   }
   $('suiteIdentity').onclick=openWorkspace;$('suiteHome').onclick=openWorkspace;
   function sync(){

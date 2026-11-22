@@ -86,7 +86,9 @@
   const lineStyle=document.createElement('style');document.head.append(lineStyle);
   function showLine(){lineStyle.textContent='';const p=activePara();if(!lineGuide||!p)return;const path=[];let n=p;while(n!==ed){path.unshift(':nth-child('+([...n.parentElement.children].indexOf(n)+1)+')');n=n.parentElement}lineStyle.textContent='@media screen{#editor>'+path.join('>')+'{outline:2px solid #789979;outline-offset:3px}}'}
   document.addEventListener('selectionchange',showLine);
-  for(const [id,cls,label] of [['contrastDesk','night-work','Mörk arbetsyta'],['pilcrows','paragraph-marks','Stycketecken']]){if(getItem(cls)==='on')document.body.classList.add(cls);add(id,()=>{const yes=document.body.classList.toggle(cls);setItem(cls,yes?'on':'off');notify(label+(yes?' på.':' av.'))})}
+  add('contrastDesk',()=>{if(typeof ZagrosEnhancements!=='undefined')ZagrosEnhancements.toggleTheme();else{const yes=document.body.classList.toggle('night-work');setItem('night-work',yes?'on':'off');notify('Mörk arbetsyta'+(yes?' på.':' av.'))}});
+  if(getItem('paragraph-marks')==='on')document.body.classList.add('paragraph-marks');
+  add('pilcrows',()=>{const yes=document.body.classList.toggle('paragraph-marks');setItem('paragraph-marks',yes?'on':'off');notify('Stycketecken'+(yes?' på.':' av.'))});
   add('guide',()=>{lineGuide=!lineGuide;showLine();notify(lineGuide?'Aktivt stycke markeras.':'Styckemarkeringen har stängts av.')});
   add('centerTyping',()=>{center=!center;notify(center?'Skrivraden centreras medan du skriver.':'Centrerad skrivrad avstängd.')});
   ed.addEventListener('input',()=>{lastEditAt=Edit.liveRange()?.cloneRange();if(center&&lastEditAt){const r=lastEditAt.getBoundingClientRect(),desk=$('desk'),b=desk.getBoundingClientRect();desk.scrollTop+=r.top-b.top-b.height/2}});

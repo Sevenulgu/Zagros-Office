@@ -25,8 +25,8 @@ internal sealed class FileSession {
     public FileSession(string source,bool allowCreate) {
         path = new FileInfo(source).FullName;
         string ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext != ".txt" && ext != ".docx" && ext != ".xlsx" && ext != ".pptx" && ext != ".ods" && ext != ".odt" && ext != ".odp") throw new IOException("Välj TXT, DOCX, XLSX, PPTX, ODT, ODS eller ODP.");
-        limit = (ext == ".txt" ? 8L : (ext == ".pptx" || ext == ".odp") ? 150L : 40L) * 1024 * 1024;
+        if (ext != ".txt" && ext != ".md" && ext != ".csv" && ext != ".docx" && ext != ".xlsx" && ext != ".pptx" && ext != ".ods" && ext != ".odt" && ext != ".odp") throw new IOException("Välj DOCX, XLSX, PPTX, ODT, ODS, ODP, TXT, MD eller CSV.");
+        limit = ((ext == ".txt" || ext == ".md" || ext == ".csv") ? 8L : (ext == ".pptx" || ext == ".odp") ? 150L : 40L) * 1024 * 1024;
         newFile=allowCreate&&!File.Exists(path);
         if(!newFile)ReadCurrent();
         identity = Digest(Encoding.UTF8.GetBytes(path.ToUpperInvariant()));

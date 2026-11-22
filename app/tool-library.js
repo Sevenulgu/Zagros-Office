@@ -43,12 +43,17 @@ const ToolLibrary = (() => {
           dialog.close();return choose(e);
         }));
         if(!group)b.append(node('small',e.name?e.name+' · '+e.group:e.group));
+        else if(modern&&(e.description||e.name||e.release)){
+          const meta=e.description||(e.name?e.name+' · ':'')+(e.release?'Utgåva '+e.release+'.0':group);
+          const tag=node('small',meta,'tool-meta');tag.setAttribute('aria-hidden','true');b.title=e.label+' · '+meta;b.append(tag);
+        }
         if(!modern){results.append(b);continue;}
         const row=node('div',undefined,'tool-choice');
         b.className='tool-open';
         const fav=button('',()=>{
           if(favorites.has(e.id))favorites.delete(e.id);else favorites.add(e.id);
           try{localStorage.setItem(key,JSON.stringify([...favorites]));}catch{}
+          window.dispatchEvent(new CustomEvent('zagrosfavoriteschanged',{detail:{title,key}}));
           if(mode==='Favoriter'){render();search.focus();}else paint();
         },'tool-favorite');
         function paint(){

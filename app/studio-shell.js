@@ -50,6 +50,10 @@ const OfficeStudio = (() => {
     else root.classList.toggle('studio-no-support');
     syncToggles();
   });
+  dock.append(node('div', undefined, 'studio-dock-spacer'));
+  dockButton('Kommandopalett (Ctrl+K)','command',()=>window.ZagrosEnhancements?.openCommandPalette());
+  const themeBtn = dockButton('Växla ljust/mörkt tema','sun',()=>window.ZagrosEnhancements?.toggleTheme());
+  themeBtn.id = 'dockThemeToggle';
   function syncToggles() {
     nav.setAttribute('aria-expanded',String(!root.classList.contains('hide-nav')));
     const small = matchMedia('(max-width:1100px)').matches;
@@ -70,6 +74,20 @@ const OfficeStudio = (() => {
     const header=node('header',undefined,'studio-panel-head');
     header.append(icon(glyph),node('h2',title));parent.append(header);
   }
+  function updateWordMetrics() {
+    const box = $('studioWordMetrics');
+    if (!box || mode() !== 'word') return;
+    const text = (ed.innerText || '').trim();
+    const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    const chars = text.length;
+    const mins = words ? Math.max(1, Math.round(words / 200)) : 0;
+    const vals = box.querySelectorAll('strong');
+    if (vals.length >= 3) {
+      vals[0].textContent = words.toLocaleString('sv-SE');
+      vals[1].textContent = chars.toLocaleString('sv-SE');
+      vals[2].textContent = mins ? mins + ' min' : '—';
+    }
+  }
   function writeOutline() {
     if(mode()!=='word')return;
     links.replaceChildren();
@@ -79,6 +97,7 @@ const OfficeStudio = (() => {
       const b=action(links,h.textContent.trim()||'Rubrik','chevron-right',()=>{Edit.goto(h);h.scrollIntoView({block:'nearest'});});
       b.style.paddingInlineStart=(6+Math.min(3,Number(h.tagName[1])-1)*12)+'px';
     }
+    updateWordMetrics();
   }
   document.addEventListener('click',event=>{
     if(!matchMedia('(max-width:740px)').matches||root.classList.contains('hide-nav'))return;
@@ -89,6 +108,12 @@ const OfficeStudio = (() => {
     .observe(ed,{subtree:true,childList:true,characterData:true});
   function wordPanel() {
     panel.replaceChildren();panelHeading(panel,'Skrivstöd','notebook-pen');
+    const metrics=node('div',undefined,'studio-metrics');metrics.id='studioWordMetrics';
+    for(const lbl of ['Ord','Tecken','Lästid']){
+      const cell=node('div',undefined,'studio-metric');
+      cell.append(node('strong','0'),node('span',lbl));metrics.append(cell);
+    }
+    panel.append(metrics);updateWordMetrics();
     group(panel,'Granska texten');
     action(panel,'Kontrollera stavningen','spell-check',()=>$('spell').click());
     action(panel,'Sök och ersätt','search',()=>$('search').click());
@@ -97,8 +122,29 @@ const OfficeStudio = (() => {
     action(panel,'Öppna kommentarer','notebook-pen',()=>$('ribbonMeta').querySelector('[aria-label="Kommentarer"]').click());
     group(panel,'Dokumentdesign');
     action(panel,'Öppna formpanelen','palette',()=>$('panelSwitch').click());
+    const isClean=root.classList.contains('office-profile-clean');
+    action(panel,isClean?'Visa alla verktyg':'Ren skrivvy','layout-template',()=>{window.ZagrosEnhancements?.toggleWorkProfile();wordPanel()});
+    window.ZagrosEnhancements?.renderFavorites(panel,'word');
+  }
+  let activeSheetApi=null;
+  function updateSheetMetrics(first,last) {
+    const box=$('studioSheetMetrics');
+    if(!box||!activeSheetApi||mode()!=='xlsx')return;
+    try{
+      const keys=SheetCalc.enumerate(first,last);
+      const calc=SheetCalc.engine(activeSheetApi.model()),sh=activeSheetApi.sheet();
+      const nums=keys.slice(0,2500).map(k=>calc(sh,k).value).filter(v=>typeof v==='number'&&Number.isFinite(v));
+      const vals=box.querySelectorAll('strong');
+      if(vals.length>=3){
+        const sum=nums.reduce((a,b)=>a+b,0);
+        vals[0].textContent=nums.length?sum.toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
+        vals[1].textContent=nums.length?(sum/nums.length).toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
+        vals[2].textContent=String(nums.length||keys.length);
+      }
+    }catch{}
   }
   function sheetPanel(api,tabBar,addSheet) {
+    activeSheetApi=api;
     const commands=SheetCommands.create(api);
     links.replaceChildren();
     for (const b of tabBar.querySelectorAll('button[aria-pressed]')) {
@@ -108,7 +154,14 @@ const OfficeStudio = (() => {
     const add=action(links,'Nytt blad','plus',()=>addSheet.click());add.disabled=addSheet.disabled;
     panel.replaceChildren();panelHeading(panel,'Kalkylstöd','table-2');
     group(panel,'Markering');
-    const ref=node('strong',undefined,'studio-cell-ref');ref.id='studioCellRef';panel.append(ref);selection(api.start(),api.end());
+    const ref=node('strong',undefined,'studio-cell-ref');ref.id='studioCellRef';panel.append(ref);
+    const metrics=node('div',undefined,'studio-metrics');metrics.id='studioSheetMetrics';
+    for(const lbl of ['Summa','Medel','Antal']){
+      const cell=node('div',undefined,'studio-metric');
+      cell.append(node('strong','—'),node('span',lbl));metrics.append(cell);
+    }
+    panel.append(metrics);
+    selection(api.start(),api.end());
     action(panel,'Sammanfatta markeringen','list',commands.summary);
     action(panel,'Skapa diagram','chart-no-axes-column',api.charts);
     action(panel,'Kontrollera formler','check',commands.checks);
@@ -121,9 +174,94 @@ const OfficeStudio = (() => {
     group(panel,'Kommentarer och aktivitet');
     action(panel,'Cellkommentar','notebook-pen',commands.comment);
     action(panel,'Senaste ändringar','list',commands.history);
+    window.ZagrosEnhancements?.renderFavorites(panel,'xlsx',()=>api);
   }
   function selection(first,last) {
     const ref=$('studioCellRef');if(ref)ref.textContent=first===last?first:first+' – '+last;
+    updateSheetMetrics(first,last);
+  }
+  // Pinning & right-click context menu for local documents in the left rail.
+  const PIN_KEY='sr-pinned-docs';
+  const getPins=()=>{try{const a=JSON.parse(localStorage.getItem(PIN_KEY)||'[]');return new Set(Array.isArray(a)?a:[])}catch{return new Set()}};
+  const setPins=s=>{try{localStorage.setItem(PIN_KEY,JSON.stringify([...s]))}catch{}};
+  let draftObserver=null;
+  function decorateDrafts(){
+    const list=$('draftList');if(!list)return;
+    draftObserver?.disconnect();
+    try{
+      const pins=getPins(),items=[...list.querySelectorAll('.draft')];
+      for(const el of items){
+        const id=el.dataset.draftId;
+        const pinned=id&&pins.has(id);
+        el.classList.toggle('pinned',!!pinned);
+        if(pinned&&!el.querySelector('.pin-mark')){
+          const mark=icon('pin');mark.classList.add('pin-mark');el.prepend(mark);
+        }else if(!pinned){
+          el.querySelector('.pin-mark')?.remove();
+        }
+      }
+      const pinnedEls=items.filter(el=>el.classList.contains('pinned'));
+      for(let i=pinnedEls.length-1;i>=0;i--){
+        if(list.firstElementChild!==pinnedEls[i])list.prepend(pinnedEls[i]);
+      }
+    }finally{
+      draftObserver?.observe(list,{childList:true});
+    }
+  }
+  const draftList=$('draftList');
+  if(draftList){
+    draftObserver=new MutationObserver(decorateDrafts);
+    draftObserver.observe(draftList,{childList:true});
+    draftList.addEventListener('contextmenu',e=>{
+      const row=e.target.closest('.draft');if(!row)return;
+      const id=row.dataset.draftId;if(!id)return;
+      e.preventDefault();
+      const pins=getPins(),isPinned=pins.has(id);
+      const itemInfo=library.find(i=>i.id===id);
+      const commands=[
+        {label:'Öppna',icon:'folder-open',run:()=>choose(id)},
+        {label:isPinned?'Lossa dokument':'Fäst överst',icon:'pin',run:()=>{
+          const next=getPins();if(next.has(id))next.delete(id);else next.add(id);setPins(next);decorateDrafts();
+        }},
+        {label:'Byt namn',icon:'pen-line',run:()=>{
+          const current=doc?.id===id?short($('title').value):(itemInfo?.name||'Dokument');
+          const input=Edit.textbox(current);
+          Edit.form('Byt namn på dokument',[['Dokumentnamn',input]],async v=>{
+            const clean=short(v);if(!clean)return;
+            if(doc?.id===id){$('title').value=clean;doc.name=clean;dirty=true;await saveDraft();refreshList();refreshListTitle()}
+            else if(db){
+              const full=await fetchDoc(id);
+              if(full){
+                full.name=clean;full.updated=Date.now();
+                await new Promise((res,rej)=>{const t=db.transaction(['docs','index'],'readwrite');t.objectStore('docs').put(full);t.objectStore('index').put(infoFor(full));t.oncomplete=res;t.onerror=()=>rej(t.error)});
+                library=await all();refreshList();
+              }
+            }
+          },'Spara');
+        }},
+        {label:'Duplicera',icon:'copy',run:async()=>{
+          const src=doc?.id===id?{...doc,html:ed.innerHTML,name:short($('title').value)}:(db?await fetchDoc(id):null);
+          if(!src)return;
+          const copy={...structuredClone(src),id:uid(),name:short(src.name+' (kopia)'),updated:Date.now(),binding:null,original:'',diskStamp:'',diskState:'',autoOriginal:false};
+          await addDoc(copy);
+        }},
+        {label:'Ta bort',icon:'trash-2',run:async()=>{
+          const name=doc?.id===id?short($('title').value):(itemInfo?.name||'dokumentet');
+          if(!await confirmModal('Ta bort dokument?','Ta bort ”'+name+'” från det lokala biblioteket?','Ta bort',true))return;
+          if(doc?.id===id){
+            await saving.catch(()=>{});clearTimeout(timer);
+          }
+          if(db){
+            await new Promise((res,rej)=>{const t=db.transaction(['docs','index'],'readwrite');t.objectStore('docs').delete(id);t.objectStore('index').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)});
+            library=await all();
+          }
+          if(doc?.id===id)mount((library[0]&&await fetchDoc(library[0].id))||makeDoc(),!library.length);
+          else refreshList();
+          notify('Utkastet har tagits bort.');
+        }}
+      ];
+      RibbonBridge.slideMenu(row,e.clientX,e.clientY,commands,idx=>protect(()=>commands[idx]?.run())());
+    });
   }
   function sync() {
     const kind=mode(),[name,glyph,heading]=modes[kind];
@@ -133,10 +271,16 @@ const OfficeStudio = (() => {
     root.classList.remove('studio-popover');
     if(kind!=='pptx')restoreFiles();
     if(kind==='word'){writeOutline();wordPanel();}
+    decorateDrafts();
     syncToggles();
   }
+  window.addEventListener('zagrosfavoriteschanged',()=>{
+    if(mode()==='word')wordPanel();
+    else if(mode()==='xlsx'&&activeSheetApi)PapyraSuite.render();
+    else if(mode()==='pptx')PapyraSuite.render();
+  });
   document.addEventListener('draftmounted',sync);
   document.addEventListener('officestudioready',()=>{if(doc)sync()},{once:true});
-  return {sheetPanel,selection,panelHeading,group,action,slideFiles};
+  return {sheetPanel,selection,panelHeading,group,action,slideFiles,wordPanel,sheetApi:()=>activeSheetApi};
 })();
 document.dispatchEvent(new Event('officestudioready'));

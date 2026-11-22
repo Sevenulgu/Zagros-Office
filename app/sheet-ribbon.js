@@ -28,7 +28,7 @@ const SheetRibbon=(()=>{
    ribbon.utility(cmd.viewOnly?'Visning':'Redigering',cmd.changeMode,cmd.viewOnly?'book-open':'pen-line');
    ribbon.utility('Dela',share,'share','share-action');
    const profile=ribbon.utility('Lokal profil',cmd.profile,null,'ribbon-profile');
-   profile.textContent=(cmd.settingsState.author||'P').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('sv');
+   profile.textContent=(getItem('author')||cmd.settingsState.author||'Z').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('sv');
    if(ribbon.folded){SuiteRibbon.watch(host,ribbon);return}
    if(current==='Start'){
      group('Urklipp',menu('Urklipp','chevron-down',editMenu,''),btn('Klistra in',()=>cmd.clip('paste'),'clipboard-list','',true),btn('Formatpensel',cmd.pasteBrush,'brush','',true,SheetCommands.painting));
@@ -47,18 +47,21 @@ const SheetRibbon=(()=>{
      group('Verktyg',btn('Diagram',a.charts,'chart-no-axes-column','',true),btn('Tilläggsverktyg',cmd.tools,'layout-template',''),btn('Analysera data',cmd.summary,'sheet-analysis',''),menu('Fler verktyg','ellipsis',[['Ångra',undo,null,!cmd.viewOnly],['Gör om',redo,null,!cmd.viewOnly],['Kontrollera formler',cmd.checks],['Inställningar',cmd.settings]],''));
    }else if(current==='Arkiv'){
      group('OpenDocument',btn('Spara kopia som ODS',OpenDocument.copy,'download'),...(doc.odfFormat?[btn('Spara kopia som XLSX',OpenDocument.officeCopy,'copy')]:[]));
-     group('Arbetsbok',btn('Ny arbetsbok',()=>$('new-xlsx').click(),'plus'),btn('Öppna fil',()=>$('open').click(),'folder-open'),btn('Spara',()=>saveFile(false),'download'),btn('Spara som …',()=>saveFile(true),'copy'),btn('Skriv ut',print,'printer'));
+     group('Arbetsbok',btn('Ny arbetsbok',()=>$('new-xlsx').click(),'plus'),btn('Öppna fil',()=>$('open').click(),'folder-open'),btn('Spara',()=>saveFile(false),'download'),btn('Spara som …',()=>saveFile(true),'copy'),btn('Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'),btn('Exportera blad som CSV',cmd.exportCsv,'file-type'),btn('Skriv ut',print,'printer'));
      group('Filalternativ',btn('Lokala dokument',()=>$('nav').click(),'panel-left'));
    }else if(current==='Infoga'){group('Infoga i bladet',...a.mouse.insertItems.map(([label,fn,glyph])=>btn(label,fn,glyph,undefined,true)),btn('Infoga celler',()=>cmd.shift(true),'table-2',undefined,true),btn('Tabell',cmd.table,'table-2',undefined,true),btn('Diagram',a.charts,'chart-no-axes-column',undefined,true),btn('Nytt blad',addSheet,'plus',undefined,true),btn('Kommentar',cmd.comment,'notebook-pen'),btn('Teckning',cmd.ink,'pen-line',undefined,true))}
    else if(current==='Rita')group('Handskrift',btn('Rita på bladet',cmd.ink,'pen-line',undefined,true));
    else if(current==='Sidlayout')group('Utskrift',sel('Utskriftsriktning',[['portrait','Stående'],['landscape','Liggande']],s.orientation||'portrait',cmd.orient),btn('Skriv ut blad eller markering',print,'printer'));
    else if(current==='Formler'){group('Funktionsgrupper',...['Ekonomi','Statistik och sannolikhet','Matematik och mätteknik'].map(label=>btn(label,()=>ToolLibrary.formula(a,label),'list-tree',undefined,true)));group('Beräkning',btn('Formelbibliotek',()=>ToolLibrary.formula(a),'book-open',undefined,true),btn('Infoga funktion',cmd.formula,'plus',undefined,true),menu('Autosumma','list-tree',sums,undefined,true),btn('Kontrollera formler',cmd.checks,'check'));}
-   else if(current==='Data')group('Dataområde',btn('Produktivitetsverktyg',()=>SheetProductivity.open('Produktivitetsverktyg för kalkylblad',a),'layout-template'),menu('Sortera och filtrera','list-ordered',sorts,undefined,true),btn('Analysera data',cmd.summary,'sheet-analysis'),btn('Diagram',a.charts,'chart-no-axes-column',undefined,true));
+   else if(current==='Data')group('Dataområde',btn('Produktivitetsverktyg',()=>SheetProductivity.open('Produktivitetsverktyg för kalkylblad',a),'layout-template'),menu('Sortera och filtrera','list-ordered',sorts,undefined,true),btn('Exportera blad som CSV',cmd.exportCsv,'file-type'),btn('Analysera data',cmd.summary,'sheet-analysis'),btn('Diagram',a.charts,'chart-no-axes-column',undefined,true));
    else if(current==='Granska')group('Granskning',btn('Cellkommentarer',cmd.comment,'notebook-pen'),btn('Ändringshistorik',cmd.history,'list-ordered'),btn('Kontrollera formler',cmd.checks,'check'));
-   else if(current==='Visa')group('Bladvy',btn(s.gridlines===false?'Visa rutnät':'Dölj rutnät',()=>cmd.view('gridlines',s.gridlines===false),'table-2',undefined,true),sel('Zoom',[50,75,90,100,110,125,150,200,s.zoom||100].filter((v,i,all)=>all.indexOf(v)===i).map(n=>[String(n),n+' %']),s.zoom||100,v=>cmd.view('zoom',+v)),btn(cmd.viewOnly?'Aktivera redigering':'Öppna läsläge',cmd.changeMode,'book-open'));
+   else if(current==='Visa'){
+     const freezeMenu=[['Lås översta raden',()=>cmd.freeze('row'),'lock'],['Lås första kolumnen',()=>cmd.freeze('col'),'lock'],['Lås vid aktuell cell ('+a.start()+')',()=>cmd.freeze('cell'),'lock'],['Lås upp fönsterrutor',()=>cmd.freeze('off'),'unlock',!!(s.freeze&&(s.freeze.rows||s.freeze.cols))]];
+     group('Bladvy',btn(s.gridlines===false?'Visa rutnät':'Dölj rutnät',()=>cmd.view('gridlines',s.gridlines===false),'table-2',undefined,true),menu('Lås fönsterrutor','lock',freezeMenu,undefined,true),sel('Zoom',[50,75,90,100,110,125,150,200,s.zoom||100].filter((v,i,all)=>all.indexOf(v)===i).map(n=>[String(n),n+' %']),s.zoom||100,v=>cmd.view('zoom',+v)),btn('Växla ljust/mörkt tema',()=>ZagrosEnhancements.toggleTheme(),'sun'),btn(cmd.viewOnly?'Aktivera redigering':'Öppna läsläge',cmd.changeMode,'book-open'));
+   }
    else if(current==='Automatisera'){group('Formateringssekvens',btn(cmd.recording?'Spara inspelning':'Spela in formatering',cmd.automate,'pen-line',undefined,true),btn('Kör formatering',cmd.repeat,'redo-2',undefined,true));groups.querySelectorAll('button')[1].disabled=cmd.viewOnly||s.locked||!s.formatSteps?.length;
      group('Snabbåtgärder',btn('Fyll med nummerserie',()=>cmd.transform('sequence'),'list-ordered',undefined,true),btn('Rensa blanksteg',()=>cmd.transform('trim'),'type',undefined,true))}
-   else group('Hjälp och inställningar',btn('Använd kalkylbladet',cmd.help,'book-open'),btn('Inställningar',cmd.settings,'settings-2'),btn('Lokal profil',cmd.profile,'sheet-user'));
+   else group('Hjälp och inställningar',btn('Kommandopalett (Ctrl+K)',()=>ZagrosEnhancements.openCommandPalette(),'command'),btn('Använd kalkylbladet',cmd.help,'book-open'),btn('Inställningar',cmd.settings,'settings-2'),btn('Lokal profil',cmd.profile,'sheet-user'),btn('Sök efter uppdateringar',()=>ZagrosEnhancements.checkUpdates(),'refresh-cw'));
    SuiteRibbon.watch(host,ribbon);
    if(current==='Start')MaterialBar.add(host,'sheet',[
      ['Infoga rader','rows-3',a.mouse.insertItems[0][1],!cmd.viewOnly&&!s.locked],

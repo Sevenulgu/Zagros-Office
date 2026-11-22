@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -38,6 +39,26 @@ internal static class Skrivrum {
     static string Prog(string ext) { if (ext == ".odt" || ext == ".ods" || ext == ".odp") return "Papyra.OpenDocument." + ext.Substring(1); return "Skrivrum" + (ext == ".docx" ? ".WordDocument" : ext == ".xlsx" ? ".Workbook" : ext == ".pptx" ? ".Presentation" : ".TextDocument"); }
     static string Q(string value) { return "\"" + value + "\""; }
     static string Hex(byte[] data) { return BitConverter.ToString(data).Replace("-","").ToLowerInvariant(); }
+    static string InstancePipeName() {
+        using (SHA256 sha = SHA256.Create()) {
+            return "ZagrosOffice.Instance." + Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(Environment.UserDomainName + "\\" + Environment.UserName))).Substring(0, 24);
+        }
+    }
+    static bool ForwardToRunningInstance(string[] files) {
+        try {
+            using (var client = new NamedPipeClientStream(".", InstancePipeName(), PipeDirection.Out, PipeOptions.None)) {
+                client.Connect(350);
+                using (var writer = new StreamWriter(client, new UTF8Encoding(false))) {
+                    if (files == null || files.Length == 0) writer.WriteLine("");
+                    else foreach (string f in files) writer.WriteLine(f ?? "");
+                    writer.Flush();
+                }
+                return true;
+            }
+        } catch (TimeoutException) { return false; }
+          catch (IOException) { return false; }
+          catch (UnauthorizedAccessException) { return false; }
+    }
     [DllImport("shell32.dll")] static extern void SHChangeNotify(int eventID, uint flags, IntPtr item1, IntPtr item2);
     [DllImport("Shlwapi.dll", CharSet=CharSet.Unicode)] static extern uint AssocQueryString(uint flags, uint query, string ext, string verb, StringBuilder output, ref uint length);
     static string GetDefault(string ext) {
@@ -56,11 +77,40 @@ internal static class Skrivrum {
     static void RemoveValue(string path,string name) {using(RegistryKey k=Registry.CurrentUser.OpenSubKey(path,true)){if(k!=null)k.DeleteValue(name,false);}}
     static void DeleteKey(string path) {Registry.CurrentUser.DeleteSubKeyTree(path,false);}
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static void Launch(string file) {
+    static void Launch(string[] files) {
+        if (ForwardToRunningInstance(files)) return;
         ShellIdentity.SetProcess();
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         EditorWindow.ConfigureLoader(Dest);
-        using(var editor=new EditorWindow(Dest,Path.Combine(Local,@"Skrivrum\Webbprofil"),file))Application.Run(editor);
+        string first = (files != null && files.Length > 0) ? files[0] : "";
+        bool stopPipe = false;
+        string pipeName = InstancePipeName();
+        using (var editor = new EditorWindow(Dest, Path.Combine(Local, @"Skrivrum\Webbprofil"), first)) {
+            if (files != null && files.Length > 1) {
+                string[] extra = new string[files.Length - 1];
+                Array.Copy(files, 1, extra, 0, extra.Length);
+                editor.QueueExternalFiles(extra);
+            }
+            var listener = new Thread(() => {
+                while (!stopPipe) {
+                    try {
+                        using (var server = new NamedPipeServerStream(pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous)) {
+                            var ar = server.BeginWaitForConnection(null, null);
+                            while (!ar.IsCompleted && !stopPipe) ar.AsyncWaitHandle.WaitOne(200);
+                            if (stopPipe) break;
+                            server.EndWaitForConnection(ar);
+                            using (var reader = new StreamReader(server, Encoding.UTF8)) {
+                                string line;
+                                while ((line = reader.ReadLine()) != null) editor.OpenExternalFile(line);
+                            }
+                        }
+                    } catch (IOException) {} catch (ObjectDisposedException) { break; } catch (UnauthorizedAccessException) { break; }
+                }
+            });
+            listener.IsBackground = true;
+            listener.Start();
+            try { Application.Run(editor); } finally { stopPipe = true; }
+        }
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     static void CheckStartup(){MessageBox.Show(EditorWindow.StartupReport(Dest),"Zagros Offices startkontroll",MessageBoxButtons.OK,MessageBoxIcon.Information);}
@@ -248,15 +298,17 @@ internal static class Skrivrum {
             }
             if(args.Length==1&&args[0]=="--valj-fil"){
                 using (OpenFileDialog pick = new OpenFileDialog()) {
-                    pick.Title = "Öppna dokument i Zagros Office"; pick.Filter="Dokument (*.docx;*.txt;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
-                    if(pick.ShowDialog()==DialogResult.OK)Launch(pick.FileName);
+                    pick.Title = "Öppna dokument i Zagros Office"; pick.Multiselect = true;
+                    pick.Filter="Dokument (*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
+                    if(pick.ShowDialog()==DialogResult.OK)Launch(pick.FileNames);
                 }
                 return 0;
             }
             if(args.Length==0&&!String.Equals(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),Dest,StringComparison.OrdinalIgnoreCase)){Install();return 0;}
-            if(args.Length==0){CleanInbox(TimeSpan.FromMinutes(15));Launch("");return 0;}
-            if(args.Length!=1)throw new IOException("Välj ett dokument i taget.");
-            Launch(Path.GetFullPath(args[0]));return 0;
+            if(args.Length==0){CleanInbox(TimeSpan.FromMinutes(15));Launch(new string[0]);return 0;}
+            string[] resolved = new string[args.Length];
+            for(int i=0;i<args.Length;i++) resolved[i] = Path.GetFullPath(args[i]);
+            Launch(resolved);return 0;
         }catch(Exception ex){MessageBox.Show(ex.Message,App,MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
     }
 }

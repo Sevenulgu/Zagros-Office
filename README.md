@@ -1,39 +1,58 @@
 # Zagros Office
 
-Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för textdokument, kalkylblad och presentationer. Programmet öppnar och sparar DOCX, ODT, TXT, XLSX, ODS, PPTX och ODP. Seven Ülgü är utgivare.
+Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för textdokument (**Skriv**), kalkylblad (**Kalkyl**) och presentationer (**Presentera**). Programmet öppnar och sparar **DOCX, ODT, TXT, MD, XLSX, ODS, CSV, PPTX och ODP**, samt exporterar direkt till **PDF**. Seven Ülgü är utgivare.
 
 Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Sevenulgu/Zagros-Office).
 
-## Version 19.0.2
+## Senaste förbättringar
 
-Snabbverktyg, kommandolistor och högerklicksmenyer har mörk bakgrund och tydlig markering när du använder musen eller tangentbordet.
+### Design & Arbetsyta
+- **Ljust, mörkt och systemstyrt tema** — fullt temastöd i hela gränssnittet inklusive menyflikar, dokumentflikar, dialogrutor, popup-menyer och paneler med verifierad kontrast (WCAG AA).
+- **Kommandopalett (`Ctrl+K`)** — sök och kör kommandon, alla 600 produktivitetsverktyg per modul och dina lokala dokument direkt från tangentbordet.
+- **Skrivstöd, Kalkylstöd & Presentationsstöd** — direktsynkad ord-/tecken-/lästidsräknare i Skriv, summa/medel/antal för cellmarkering i Kalkyl, fästa **Favoritverktyg** i sidopanelen samt snabbväxling till **Ren skrivvy**.
+- **Fäst dokument & högerklicksmeny** — högerklicka på dokument i sidofältet för att fästa överst, byta namn, duplicera eller ta bort.
+- **Full lokal säkerhetskopiering (ZIP)** — exportera och återställ hela det lokala dokumentbiblioteket från dokumentöversikten.
 
-## Version 19.0
+### Skriv (Textdokument)
+- **Markdown-stöd** — importera/exportera `.md` och skriv snabba Markdown-genvägar direkt på sidan (`# `, `## `, `### `, `- `, `1. `, `> `).
+- **Direkt PDF-export** via WebView2 (`Exportera som PDF …`), visuell sidguide och sidräknare (`Sida X av Y`), samt flerspråkig stavningskontroll baserad på styckets `lang`-attribut.
 
-Varje programdel har **600 sökbara produktivitetsverktyg**. Under **Nytt i 19.0** finns 300 tillägg per del, bland annat korstabeller, kopplingsfält, levande formelkolumner och bildserier från tabellrader.
+### Kalkyl (Kalkylblad)
+- **Lås fönsterrutor (Freeze Panes)** med full XLSX-sparning och smidig mushjulsskrollning förbi 32×12-rutnätet.
+- **Formelkomplettering** (börja skriva `=` för förslag och klicka på celler för att infoga referenser), **CSV-import/export**, **Sök & ersätt (`Ctrl+H`)**, **`Ctrl+B/I/U`** samt smart formelsortering som anpassar radreferenser.
+- **Full bladflikshantering** — dubbelklicka för att byta namn (med automatisk uppdatering av bladreferenser i formler), eller högerklicka för att duplicera, flytta, exportera CSV eller ta bort.
+- **Skarpa vektorbaserade SVG-diagram** i 7 typer (stapel, liggande, staplad, linje, yta, cirkel, punktdiagram) med redigering, borttagning och SVG-nedladdning.
+- **Utökad filtrering** med operatorer (*lika med, innehåller, börjar med, större/mindre än, ej tom*) och snabba värdeval.
 
-[Se hela funktionslistan och exempel](docs/Nyheter-19.0.md).
+### Presentera (Presentationer)
+- **Textformatering på fliken Start** samt **rik inline-formatering** (fet, kursiv, understruken, textfärg, punktlistor) med full PPTX-export och återinläsning.
+- **8 storlekshandtag, rotationshandtag och smarta stödlinjer (snap guides)** vid förflyttning, objektmeny (högerklick), **`Ctrl+C/V/D`**, dra-och-släpp av bildminiatyrer, **Sök & ersätt (`Ctrl+H`)** och stöd för WebP, GIF, SVG samt bildinklistring från urklipp.
+- **Föredragshållarvy** med aktuell bild, förhandsvisning av nästa bild, talaranteckningar, timer samt **laserpekare (`L`)** och **ritpenna (`P`)** direkt i bildspelet.
 
-## Arbetsytan från version 18.0
+### Windows-skal (WebView2)
+- **Enkelinstans med fliköppning** — nya filer öppnade från Utforskaren eller kommandoraden (även flera filer samtidigt) skickas till det aktiva fönstret som nya flikar.
+- **Direkt PDF-export** (`CoreWebView2.PrintToPdfAsync`) och flerspråkig Windows-stavningskontroll.
 
-Skriv, Kalkyl och Presentera har en gemensam mörk arbetsyta. Öppna dokumentöversikten i Skriv, följ markeringen i Kalkyl eller skriv talaranteckningar under bilden i Presentera. Mallarna **Budget och prognos** och **Projektöversikt** ingår.
+## Skärmbilder
 
-[Läs om arbetsytan och mallarna](docs/Nyheter-18.0.md).
+| Skriv | Kalkyl | Presentera |
+| --- | --- | --- |
+| ![Skriv](docs/Skriv.png) | ![Kalkyl](docs/Kalkyl.png) | ![Presentera](docs/Presentera.png) |
 
-Skärmbilder från version 18.0: [Skriv](docs/Skriv-18.png), [Kalkyl](docs/Kalkyl-18.png) och [Presentera](docs/Presentera-18.png).
-
-## Verktygen från version 17.0
-
-I version 17.0 hade varje programdel 300 produktivitetsverktyg. Välj **Produktivitetsverktyg** på fliken **Granska** i textdokument, **Data** i kalkylblad eller **Start** i presentationer. Under **Nytt i 17.0** hittar du de 100 nya verktygen i varje del. Du kan söka och spara favoriter. Klicka på Zagros Office-loggan för att skapa en fil eller öppna ett nyligen använt dokument.
-
-[Se de 300 nya verktygen](docs/Nyheter-17.0.md).
+Se även versionshistoriken: [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
 
 ## Installation
 
 [Ladda ner Zagros Office 19.0.2 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v19.0.2/Zagros-Office-19.0.2-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-19.0.2-Windows.zip** och kör **Zagros-Office-19.0.2-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
+Stäng tidigare versioner, extrahera **Zagros-Office-19.0.2-Windows.zip** och kör **Zagros-Office-19.0.2-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg och testa
 
-Kör `python build/package.py` med Python, Pillow och byggverktyg för .NET Framework 4.8. Bygget skapar installationsfilen och ZIP-paketet i mappen `out`. Kör `node tests/productivity_ui.cjs` med Playwright och Chromium för att kontrollera verktygen och redigerarnas arbetsflöden.
+- **Plattformsoberoende webbpaket (Linux/macOS/Windows):** kör `python3 build/build_html.py` (kräver Python 3 och Pillow) för att bygga `build/Papyra.html`.
+- **Fullt Windows-paket:** kör `python build/package.py` på Windows med Python, Pillow och byggverktyg för .NET Framework 4.8. Bygget skapar installationsfilen och ZIP-paketet i mappen `out/`.
+- **Tester:** kör Playwright-testerna med `node tests/productivity_ui.cjs`, `node tests/studio_ui.cjs`, `node tests/menu_contrast.cjs`, `node tests/office19_ui.cjs` och `node tests/test_improvements.cjs` (samt Python-testerna under `tests/`).
+
+## Licens
+
+Publicerad under [MIT-licensen](LICENSE).
