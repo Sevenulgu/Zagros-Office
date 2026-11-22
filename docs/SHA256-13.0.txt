@@ -1,0 +1,2 @@
+b80e67fba967cd67caae11482911d63f509bc013682f4869861e8ce3f9f61651  Papyra-13.0-Installera.exe
+55b548e4127eb9f23380bfad9b0d1e96ca48c4376f3f759003799c9ddd23ee8c  Installera-Papyra-13.0-Windows.zip

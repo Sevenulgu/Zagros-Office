@@ -1,2 +1,21 @@
-# Zagros-Office
-Office program
+# Zagros Office
+
+Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för textdokument, kalkylblad och presentationer. Programmet öppnar och sparar DOCX, ODT, TXT, XLSX, ODS, PPTX och ODP. Seven Ülgü är utgivare.
+
+Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Sevenulgu/Zagros-Office).
+
+## Version 17.0
+
+Varje programdel har 300 produktivitetsverktyg. Välj **Produktivitetsverktyg** på fliken **Granska** i textdokument, **Data** i kalkylblad eller **Start** i presentationer. Under **Nytt i 17.0** hittar du de 100 nya verktygen i varje del. Du kan söka och spara favoriter. Klicka på Zagros Office-loggan för att skapa en fil eller öppna ett nyligen använt dokument.
+
+[Se de 300 nya verktygen](docs/Nyheter-17.0.md).
+
+## Installation
+
+[Ladda ner Zagros Office 17.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/raw/refs/heads/main/out/Zagros-Office-17.0-Windows.zip).
+
+Stäng tidigare versioner, extrahera **Zagros-Office-17.0-Windows.zip** och kör **Zagros-Office-17.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
+
+## Bygg och testa
+
+Kör `python build/package.py` med Python, Pillow och byggverktyg för .NET Framework 4.8. Bygget skapar installationsfilen och ZIP-paketet i mappen `out`. Kör `node tests/productivity_ui.cjs` med Playwright och Chromium för att kontrollera verktygen och redigerarnas arbetsflöden.

@@ -1,0 +1,122 @@
+﻿Papyra 9.0 · 100 nya funktioner
+Välj Verkstad eller sök med Ctrl+Skift+K.
+
+STATISTIK
+001. Median per grupp
+002. Medelvärde per grupp
+003. Kvartiler och kvartilavstånd
+004. Frekvenstabell med klassintervall
+005. Rangordna tal med delad placering
+006. Varje rads andel av kolumnsumman
+007. Förändring från föregående rad
+008. Viktat medelvärde från två kolumner
+009. Ifyllnadsgrad per kolumn
+010. Standardavvikelse för hela gruppen
+
+OMFORMA TABELLER
+011. Koppla ihop två tabeller med en nyckel
+012. Hitta rader som saknar match i en annan tabell
+013. Dela en lång tabell med upprepade rubriker
+014. Ta ett systematiskt urval av tabellrader
+015. Välj och ordna om kolumner efter nummer
+016. Fyll tomma celler med föregående värde
+017. Sortera en kolumn efter en egen ordlista
+018. Räkna svar där en cell innehåller flera val
+019. Gör redigerbara registerkort av tabellrader
+020. Lägg till löpnummer med eget prefix
+
+SVENSK TYPOGRAFI
+021. Skriv om prisnotation med kolon till kronor
+022. Gruppera stora heltal med fasta mellanslag
+023. Sätt bågminuter och bågsekunder i koordinater
+024. Använd typografisk apostrof i ord
+025. Sänk siffrorna i vanliga kemiska formler
+026. Sätt area- och volymenheter med exponent
+027. Sätt matematiskt minustecken framför negativa tal
+028. Byt textpilar till piltecken
+029. Håll ihop initialer och efternamn
+030. Använd multiplikationstecken mellan mått
+
+ARBETA MED TEXT
+031. Dela text i meningar med plats för anteckningar
+032. Lägg markerade stycken parvis i en lästabell
+033. Ta bort identiska intilliggande stycken
+034. Visa ett sökord med omgivande text
+035. Skapa en textkopia med valda namn ersatta
+036. Sortera markerade stycken efter längd
+037. Samla första meningen under varje rubrik
+038. Numrera källtextens rader för hänvisningar
+039. Lägg original och översättning rad för rad
+040. Dela ett samtalsmanus i talare och repliker
+
+GRANSKA DOKUMENT
+041. Hitta rubriker som slutar med punkt
+042. Hitta rubriker direkt före en ny rubrik på samma nivå
+043. Hitta länkar utan läsbar länktext
+044. Hitta bilder med för låg upplösning för visningsstorleken
+045. Hitta upprepade kolumnrubriker
+046. Hitta kolumner med blandade decimaltecken
+047. Hitta obrutna ord med minst 30 tecken
+048. Hitta två manuella sidbrytningar i följd
+049. Hitta upprepade tomma stycken
+050. Hitta upprepade hela meningar
+
+KÄLLKRITIK OCH RESONEMANG
+051. Gruppera källor efter gemensamt ursprung
+052. Beräkna tid mellan händelse och publicering
+053. Samla olika källors utsagor om samma fråga
+054. Skapa ett sorteringsblad för fakta och värderingar
+055. Planera sidoläsning med oberoende kontrollkällor
+056. Bygg en argumentkarta med stöd och invändningar
+057. Jämför rubriksättning av samma händelse
+058. Gör ett analysprotokoll av talcitat
+059. Koppla belägg och obesvarade frågor till påståenden
+060. Analysera vad som förändras vid bildbeskärning
+
+SKAPA ELEVÖVNINGAR
+061. Skapa olika begreppsbingon med fri mittruta
+062. Gör ordkort med förbjudna ledtrådar
+063. Bygg en övning där ett begrepp ska bort
+064. Bygg en lästrappa för läsflyt
+065. Bygg en övning i att rätta felaktiga påståenden
+066. Rotera läsroller mellan fyra elever
+067. Gör ett tvåstegsblad för svar och säkerhet
+068. Fördela frågor på tärningens sex utfall
+069. Gör ett orsakspussel med numrerade följder
+070. Skapa ett rekonstruktionsblad för hörövning
+
+FÖLJ UPP LÄRANDET
+071. Jämför två bedömares markeringar
+072. Summera observationer per förmåga
+073. Jämför fördelningen i två omröstningar
+074. Jämför skattad säkerhet med faktisk träffsäkerhet
+075. Varva uppgifter från flera ämnesspår
+076. Hitta vanligaste felalternativet per provfråga
+077. Fördela workshopplatser efter rangordnade önskemål
+078. Stäm av två namnlistor för inlämningar
+079. Sammanställ ett felmönster med undervisningsexempel
+080. Fördela övningsminuter efter skattat behov
+
+DIAGRAM
+081. Vågrätt stapeldiagram
+082. Balansdiagram kring noll
+083. Staplat diagram för två delvärden
+084. Linjediagram över en följd
+085. Punktdiagram med numeriska koordinater
+086. Intervall med två ändpunkter
+087. Cirkeldiagram med procentandelar
+088. Jämför två staplar per kategori
+089. Värmekarta för tre mätningar
+090. Tidsdiagram med start och slut i minuter
+
+FILUTBYTE
+091. Importera JSON-poster till en tabell
+092. Exportera tabellrader som JSON-poster
+093. Exportera instuderingskort till Anki
+094. Exportera envalsfrågor som Moodle XML
+095. Importera Moodle-envalsfrågor till ett elevblad
+096. Läs WebVTT som ett tidsatt textprotokoll
+097. Exportera tidsatt text till SRT-undertexter
+098. Exportera rubrikträdet till OPML
+099. Infoga rubriker från en OPML-disposition
+100. Exportera rubriker som en FreeMind-tankekarta

@@ -1,0 +1,2 @@
+d0effaa022497c82fb34d19fc4849b8a1920421f169aa992470a8be35eef49a9  Papyra-12.1-Installera.exe
+49b75b21a5abcb5a6807fd8e51939bfa63a565f5ef160a661d023a9354b54c2f  Papyra-12.1-Windows11-ARM.zip

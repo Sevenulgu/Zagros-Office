@@ -1,0 +1,89 @@
+name: Bygg och testa Zagros Office
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'windows/**'
+      - 'build/**'
+      - 'tests/**'
+      - '.github/workflows/papyra-13.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow playwright openpyxl python-pptx odfpy
+      - run: python -m playwright install chromium
+      - run: python build/package.py
+      - name: Testa installation och uppgradering
+        shell: powershell
+        run: ./tests/test_upgrade17.ps1
+      - name: Testa de 900 produktivitetsverktygen
+        shell: pwsh
+        run: |
+          $env:ZAGROS_PLAYWRIGHT = python -c "import pathlib,playwright; print(pathlib.Path(playwright.__file__).parent / 'driver' / 'package')"
+          node tests/productivity_ui.cjs
+      - run: python tests/test_document_icons.py
+      - run: python tests/test_writer_mouse.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-17.0-skrivprogram
+          path: build/writer-verification/
+          if-no-files-found: error
+      - run: python tests/test_office13.py
+      - run: python tests/test_suite.py
+      - run: python tests/test_suite_ribbon.py
+      - run: python tests/test_quick_tools.py
+      - run: python tests/test_sheet_mouse.py
+      - name: Testa Windows fönsterplacering
+        shell: powershell
+        run: ./tests/test_window.ps1
+      - name: Testa Windows stavningsmotor
+        shell: powershell
+        run: ./tests/test_windows_spelling.ps1
+      - run: python tests/test_proofing.py
+      - run: python tests/test_desktop.py
+      - run: python tests/test_office14.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-filtest
+          path: build/odf-verification/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-17.0-sokbild
+          path: build/desktop-verification/Sok-i-dokument.png
+          if-no-files-found: error
+      - name: Kontrollera installationsfilen med Microsoft Defender
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = (Get-ChildItem out/Zagros-Office-17.0-Installera.exe).FullName
+          if (-not (Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas på byggdatorn.' }
+          $scan = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          $digest = (Get-FileHash $file -Algorithm SHA256).Hash
+          # For an explicit sample scan, this option includes excluded paths and reports
+          # the result without altering the sample. Real-time protection stays enabled.
+          $result = & $scan -Scan -ScanType 3 -File $file -DisableRemediation 2>&1
+          $code = $LASTEXITCODE
+          $result | Write-Output
+          $expected = 'Scanning ' + $file + ' found no threats.'
+          if ($code -ne 0 -or -not ($result | Where-Object { "$_".Trim() -eq $expected })) {
+            throw 'Defender bekräftade ingen genomförd, hotfri skanning av utgivningsfilen.'
+          }
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $digest) { throw 'Filen ändrades under kontrollen.' }
+          Write-Output "Defender verifierade SHA256 $digest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zagros-Office-17.0-Windows
+          path: out/Zagros-Office-17.0-Installera.exe
+          if-no-files-found: error

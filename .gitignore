@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+/build/*.exe
+/build/*.html
+/build/*.cmd
+/build/*.cs
+/build/*.txt

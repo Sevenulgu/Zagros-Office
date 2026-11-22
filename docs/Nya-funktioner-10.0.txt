@@ -1,0 +1,122 @@
+﻿Papyra 10.0 · 100 nya funktioner
+Välj Nyheter i trepunktsmenyn eller sök med Ctrl+Skift+K.
+
+EGNA FORMATMALLAR
+001. Skapa en namngiven styckeformatmall
+002. Använd egen styckeformatmall i markeringen
+003. Skapa en namngiven teckenformatmall
+004. Använd en egen teckenformatmall
+005. Ändra en formatmall i hela dokumentet
+006. Byt namn på en formatmall
+007. Ta bort en egen formatmall och behåll utseendet
+008. Välj formatmall för följande stycke
+009. Visa alla förekomster av en egen formatmall
+010. Kopiera egna formatmallar från ett annat utkast
+
+BOKMÄRKEN OCH FÄLT
+011. Byt namn på bokmärket och uppdatera hänvisningarna
+012. Radera ett bokmärke och behåll texten
+013. Länka valfri text till ett befintligt bokmärke
+014. Infoga uppdateringsbar bokmärkestext med REF
+015. Lås eller lås upp ett dokumentsfält
+016. Omvandla fältresultatet till vanlig text
+017. Redigera ett fälts instruktion och resultat
+018. Växla mellan fältkoder och fältresultat på skärmen
+019. Infoga filnamnet som ett Word-fält
+020. Infoga teckenantal som ett Word-fält
+
+TABELLVERKTYG
+021. Infoga en nästlad tabell i aktuell cell
+022. Infoga flera tomma rader på en gång
+023. Infoga flera tomma kolumner på en gång
+024. Ange avstånd mellan tabellens celler
+025. Lås en rads höjd till ett exakt mått
+026. Tillåt eller förhindra radbrytning i en cell
+027. Sortera tal numeriskt med svenskt decimaltecken
+028. Sortera tabellrader efter svenska datum eller ISO-datum
+029. Förskjut cellerna nedåt vid en ny cell
+030. Skjut celler åt höger vid infogning
+
+EKVATIONSSTRUKTURER
+031. Infoga en ekvation med index
+032. Infoga en ekvation med index och exponent
+033. Infoga en rot med valfri grad
+034. Infoga en matematisk matris
+035. Infoga summa, produkt eller integral med gränser
+036. Infoga ett uttryck med överstreck
+037. Infoga vektor- eller hattaccent över en variabel
+038. Infoga skalbara parenteser eller absolutbelopp
+039. Infoga ett gränsvärde med villkor under lim
+040. Infoga ett ekvationssystem med rader under varandra
+
+KOPPLADE UTSKICK
+041. Anslut en mottagarlista till det aktiva dokumentet
+042. Lägg till en mottagare i kopplingen
+043. Redigera uppgifterna för en mottagare
+044. Markera vilka mottagare som ska få utskicket
+045. Filtrera mottagare efter ett fältvärde
+046. Sortera mottagarna före koppling
+047. Infoga ett riktigt kopplingsfält vid markören
+048. Förhandsgranska brevet för en vald mottagare
+049. Slutför kopplingen till ett redigerbart samlingsdokument
+050. Sök efter en mottagare i alla fält
+
+GRANSKNING OCH MARKERINGAR
+051. Acceptera en ändring och gå till nästa
+052. Avvisa en ändring och gå till nästa
+053. Acceptera ändringar från en vald granskare
+054. Avvisa ändringar från en vald granskare
+055. Visa ändringar från en viss granskare
+056. Visa kommentarer av en vald författare
+057. Sök efter text i kommentarer
+058. Radera alla lösta kommentarer
+059. Radera kommentarer från en viss granskare
+060. Skriv ut en lista över kommentarer och ändringar
+
+BILDFORMAT OCH EFFEKTER
+061. Beskär bilden till en ellips eller rundad rektangel
+062. Beskär bilden till ett bestämt sidförhållande
+063. Gör en vald färg i bilden genomskinlig
+064. Färga om bilden med två egna toner
+065. Justera bildens skärpa med kantförstärkning
+066. Lägg en tonad spegling under bilden
+067. Tona ut bildens kanter
+068. Skapa en blyertsskiss av bilden
+069. Ställ in bildens bredd och höjd i centimeter
+070. Återställ originalbilden efter redigering i utkastet
+
+AUTOFORMAT MEDAN DU SKRIVER
+071. Rätta två inledande versaler medan du skriver
+072. Börja meningar med stor bokstav automatiskt
+073. Inled text i en tabellcell med stor bokstav
+074. Skriv engelska veckodagar med stor bokstav
+075. Använd svenska typografiska citattecken vid inskrivning
+076. Ersätt dubbla bindestreck med tankstreck när du skriver
+077. Omvandla vanliga bråk direkt vid inskrivning
+078. Ersätt (c), (r) och (tm) med symboler när du skriver
+079. Gör text mellan asterisker fet när du skriver
+080. Skapa klickbara webbadresser vid inskrivning
+
+PRECISIONSSÖKNING
+081. Sök efter början av ord
+082. Sök efter slutet av ord
+083. Sök text och ignorera skiljetecken
+084. Sök text och ignorera mellanrum
+085. Sök med eller utan diakritiska tecken
+086. Sök efter text med en viss markeringsfärg
+087. Sök efter text med valt korrekturspråk
+088. Sök efter upphöjd eller nedsänkt text
+089. Sök efter dold text i dokumentet
+090. Ersätt söktext med text från Urklipp
+
+SIDLAYOUT OCH UTSKRIFTSMATERIAL
+091. Ställ in egen pappersbredd och pappershöjd
+092. Spegla inner- och yttermarginal på motstående sidor
+093. Placera fästmarginalen upptill eller på sidan
+094. Bestäm avståndet mellan textspalter
+095. Visa eller dölj skiljelinje mellan spalter
+096. Infoga en manuell spaltbrytning vid markören
+097. Ställ in sidkantlinjens avstånd från papperskanten
+098. Använd streckad, dubbel eller prickad sidkantlinje
+099. Skapa ett kuvert i C5- eller DL-format
+100. Skapa ett A4-ark med utskriftsetiketter

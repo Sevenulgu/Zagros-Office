@@ -1,0 +1,67 @@
+'use strict';
+const TextLab14=(()=>{
+  const edits=[],reports=[];
+  const add=(id,label,fn)=>edits.push({id,label,group:'Textbearbetning',fn});
+  const report=(id,label,fn)=>reports.push({id,label,group:'Textanalys',fn});
+  const words=s=>s.match(/[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*/gu)||[];
+  const swap=(id,label,re,out)=>add(id,label,s=>s.replace(re,out));
+  swap('fraction','Sätt typografiska bråktal',/(?<![\d/])(1\/2|1\/4|3\/4|1\/3|2\/3|1\/8|3\/8|5\/8|7\/8)(?![\d/])/g,m=>({'1/2':'½','1/4':'¼','3/4':'¾','1/3':'⅓','2/3':'⅔','1/8':'⅛','3/8':'⅜','5/8':'⅝','7/8':'⅞'})[m]);
+  swap('fraction-text','Skriv bråktecken som division',/[½¼¾⅓⅔⅛⅜⅝⅞]/g,m=>({'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'})[m]);
+  swap('math-sign','Sätt matematiska jämförelsetecken',/<=|>=|!=/g,m=>({'<=':'≤','>=':'≥','!=':'≠'})[m]);
+  swap('times','Byt x till multiplikationstecken mellan tal',/(\d)[ \t]*[xX][ \t]*(?=\d)/g,'$1 × ');
+  swap('minus','Sätt minustecken framför negativa tal',/(^|[\s(=])-(?=\d)/g,'$1−');
+  swap('degree','Skriv grader med gradtecken',/(\d)\s*grader\s+(Celsius|Fahrenheit)\b/gi,(_,n,u)=>n+' °'+u[0].toUpperCase());
+  swap('micro','Sätt mikro-prefix i måttuppgifter',/(\d)\s*u(g|m|l|L|s)\b/g,'$1 µ$2');
+  swap('square','Sätt exponent i area- och volymenheter',/\b(mm|cm|dm|km|m)\^?([23])\b/g,(_,u,n)=>u+(n==='2'?'²':'³'));
+  swap('arrows','Omvandla textpilar till pilsymboler',/<->|->|<-/g,m=>({'<->':'↔','->':'→','<-':'←'})[m]);
+  swap('legal','Sätt symbolerna för upphovsrätt och varumärke',/\((c|r|tm)\)/gi,(_,m)=>({c:'©',r:'®',tm:'™'})[m.toLowerCase()]);
+  swap('abbr','Sätt punkter i vanliga svenska förkortningar',/\b(t[ \t]+ex|bl[ \t]+a|d[ \t]+v[ \t]+s|fr[ \t]+o[ \t]+m|t[ \t]+o[ \t]+m)\b/gi,m=>m.trim().split(/\s+/).join('.')+'.');
+  swap('expand-abbr','Skriv ut svenska förkortningar',/(?<!\p{L})(t\.ex\.|bl\.a\.|d\.v\.s\.|m\.fl\.|m\.m\.|fr\.o\.m\.|t\.o\.m\.)(?!\p{L})/giu,m=>({'t.ex.':'till exempel','bl.a.':'bland annat','d.v.s.':'det vill säga','m.fl.':'med flera','m.m.':'med mera','fr.o.m.':'från och med','t.o.m.':'till och med'})[m.toLowerCase()]);
+  swap('iso-week','Skriv veckonummer i löptext',/\b(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])\b/g,(_,y,w)=>'vecka '+Number(w)+' år '+y);
+  swap('iso-month','Skriv ut år och månad',/\b(\d{4})-(0[1-9]|1[0-2])\b(?!-\d)/g,(_,y,m)=>new Intl.DateTimeFormat('sv',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(y+'-'+m+'-15T12:00:00Z')));
+  swap('swe-money','Skriv belopp med svensk valutabeteckning',/\bSEK[ \t]+(\d+(?:[.,]\d+)?)/g,'$1 kr');
+  swap('swe-decimal','Sätt decimalkomma i engelska decimaltal',/(?<![\d.])(\d+)\.(\d+)(?![\d.])/g,'$1,$2');
+  swap('nbsp-name','Håll ihop initial och efternamn',/\b([A-ZÅÄÖ]\.)[ \t]+(?=[A-ZÅÄÖ]\p{Ll})/gu,'$1\u00a0');
+  swap('nobreak-ref','Håll ihop figur- och tabellhänvisningar',/\b(Figur|Tabell|Bilaga|Kapitel|Sida|Avsnitt)[ \t]+(?=\d)/gi,'$1\u00a0');
+  swap('en-dash','Sätt tankstreck i repliker',/^[-–][ \t]+/gm,'–\u00a0');
+  swap('apostrophe','Sätt typografisk apostrof inne i ord',/(\p{L})'(?=\p{L})/gu,'$1’');
+  swap('quote','Sätt svenska citattecken runt citat',/"([^"\n]+)"/g,'”$1”');
+  swap('unwrap','Laga ord som avstavats vid radslut',/(\p{L})-\r?\n[ \t]*(\p{Ll})/gu,'$1$2');
+  swap('md-link','Gör Markdown-länkar läsbara i löptext',/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'$1 ($2)');
+  swap('md-em','Ta bort Markdown-markörer för fetstil',/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g,(_,a,b)=>a||b);
+  swap('md-code','Ta bort omgivande kodmarkeringar',/\x60([^\x60\n]+)\x60/g,'$1');
+  swap('md-head','Ta bort Markdown-rubrikprefix',/^#{1,6}[ \t]+/gm,'');
+  swap('strip-check','Ta bort kryssrutor före listtext',/^(?:- )?(?:\[[ xX]\]|[☐☒☑])[ \t]+/gm,'');
+  swap('doi-link','Gör DOI-nummer till webbadresser',/(?<![\/\w])\b(10\.\d{4,9}\/[-A-Z0-9._;()/:]+[A-Z0-9])/gi,'https://doi.org/$1');
+  swap('trim-url','Ta bort spårningsparametrar från webbadresser',/https?:\/\/[^\s<>()"]+/gi,v=>{try{const u=new URL(v);let changed=false;for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k)){u.searchParams.delete(k);changed=true;}return changed?u.href:v;}catch{return v;}});
+  add('unicode-spaces','Normalisera typografiska breddmellanslag',s=>s.replace(/[\u2000-\u200a\u205f\u3000]/g,' '));
+  const freq=arr=>{const m=new Map();for(const v of arr)m.set(v,(m.get(v)||0)+1);return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sv')).map(([v,n])=>[v,n]);};
+  function matches(id,label,regex){report(id,label,lines=>freq(lines.flatMap(s=>s.match(regex)||[])));}
+  matches('isbn','Sammanställ ISBN-nummer',/\b97[89](?:[- ]?\d){10}\b/g);
+  matches('laws','Sammanställ svenska författningsnummer',/\b(?:SFS\s+)?(?:19|20)\d{2}:\d{1,5}\b/g);
+  matches('sections','Sammanställ paragrafhänvisningar',/\b\d+(?:\s*[a-z])?\s*§{1,2}|§{1,2}\s*\d+/g);
+  matches('figrefs','Sammanställ figur- och tabellhänvisningar',/\b(?:figur|tabell|bilaga)\s+\d+(?:[.:]\d+)*/gi);
+  matches('pages','Sammanställ sidhänvisningar',/\bs\.\s*\d+(?:\s*[-–]\s*\d+)?/g);
+  matches('times','Sammanställ angivna klockslag',/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g);
+  matches('duration','Sammanställ tidsangivelser med enhet',/\b\d+(?:[,.]\d+)?\s*(?:minuter|timmar|sekunder|veckor|dagar)\b/gi);
+  matches('money','Sammanställ belopp i kronor',/\b\d+(?:[ \u00a0]\d{3})*(?:[,.]\d{2})?\s*(?:SEK|kr)\b/gi);
+  matches('temp','Sammanställ temperaturuppgifter',/[-−]?\d+(?:[.,]\d+)?\s*°[CF]/g);
+  matches('quotes','Sammanställ citerade formuleringar',/”[^”\n]+”|"[^"\n]+"/g);
+  matches('tags','Sammanställ ämnestaggar',/#[\p{L}][\p{L}\d_-]*/gu);
+  matches('abbrev','Sammanställ punktförkortningar',/\b(?:[a-zåäö]{1,3}\.){2,}/gi);
+  matches('ratios','Sammanställ talförhållanden',/\b\d+\s*:\s*\d+\b/g);
+  matches('units','Sammanställ längdmått',/\b\d+(?:[.,]\d+)?\s*(?:km|cm|mm|meter)\b/gi);
+  const stems=(s,re)=>words(s).filter(w=>re.test(w.toLowerCase()));
+  report('connectors','Fördelning av sambandsord',a=>freq(a.flatMap(s=>stems(s,/^(eftersom|därför|däremot|dessutom|emellertid|följaktligen|alltså|medan|trots)$/)).map(w=>w.toLowerCase())));
+  report('modal','Fördelning av modala hjälpverb',a=>freq(a.flatMap(s=>stems(s,/^(kan|kunde|måste|bör|borde|skall|ska|skulle|vill|ville)$/)).map(w=>w.toLowerCase())));
+  report('imperative','Register över vanliga uppmaningar',a=>freq(a.flatMap(s=>stems(s,/^(förklara|beskriv|jämför|beräkna|motivera|identifiera|diskutera|skriv|läs|analysera)$/)).map(w=>w.toLowerCase())));
+  report('negation','Hitta meningar med flera negationer',a=>a.flatMap(s=>s.match(/[^.!?]+[.!?]?/g)||[]).filter(s=>(s.match(/\b(?:inte|aldrig|ingen|inget|inga|varken)\b/gi)||[]).length>1).map(s=>[s.trim(),'']));
+  report('same-start','Hitta intilliggande meningar med samma startord',a=>{const lines=a.flatMap(s=>s.match(/[^.!?]+[.!?]?/g)||[]),out=[];for(let i=1;i<lines.length;i++){const w=words(lines[i])[0]?.toLowerCase();if(w&&w===words(lines[i-1])[0]?.toLowerCase())out.push([lines[i].trim(),w]);}return out;});
+  report('question-words','Fördelning av frågeord',a=>freq(a.flatMap(s=>stems(s,/^(vem|vad|vilken|vilket|vilka|när|varför|hur|varifrån|vart)$/)).map(w=>w.toLowerCase())));
+  function show(label,rows){
+    section(label);if(!rows.length){body.append(node('p','Inga träffar.'));return;}
+    const t=node('table',undefined,'studio-result');for(const row of rows.slice(0,500)){const tr=t.insertRow();for(const v of row)tr.insertCell().textContent=String(v??'');}body.append(t);
+    if(rows.length>500)body.append(node('p','Visar 500 av '+rows.length+' rader.'));
+  }
+  return {edits,reports,show,words,freq};
+})();

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Zagros Office">
+  <rect x="0" y="0" width="256" height="256" rx="48" fill="#092e32"/>
+  <polygon points="194,59 194,93 86,197 65,197 65,166 140,92" fill="#27efaf"/>
+  <polygon points="72,59 194,59 172,93 53,93" fill="#fffaf0"/>
+  <polygon points="86,165 202,165 183,197 65,197" fill="#fffaf0"/>
+</svg>

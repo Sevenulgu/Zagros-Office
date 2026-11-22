@@ -1,0 +1,14 @@
+﻿Papyra 11.0 · Menyguide
+
+Start · Urklipp, hämta format, teckensnitt, färger, effekter, listor, indrag, stycken och formatmallar.
+Rita · Välj penna, överstrykningspenna eller suddgummi. Infoga teckningen i dokumentet som en bild.
+Referenser · Skapa noter, källhänvisningar, innehållsförteckning och sakregister.
+Utskick · Välj mottagare, infoga kopplingsfält, förhandsgranska och skapa dokument.
+Visa · Växla läsvy, fokus, linjal, disposition och zoom.
+Kommentarer och lägen · Lägg till kommentarer i profilens namn. Växla mellan redigering, granskning och läsning.
+Dela · Spara en fristående DOCX-kopia, kopiera text eller dela till en app där systemet stöder det.
+Autospara · Aktivera per dokument för att skriva ändringar till originalfilen. Vid konflikt pausas autosparandet.
+Diktera · Placera markören där du vill skriva och starta Windows röstinmatning.
+Textgranskaren · Markera upprepade ord, extra blanksteg, upprepade skiljetecken och långa meningar.
+Tillägg · Aktivera textblock eller importera ett Papyra-tillägg från en JSON-fil.
+Hjälp · Öppna menyguiden och kortkommandolistan. Ctrl+Skift+K söker i alla kommandon.

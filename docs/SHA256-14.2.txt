@@ -1,0 +1,2 @@
+18c42b29365449c48db1a30e91ee8d5f4610c66bee9fa3d3091ed1a0122fee66  Papyra-14.2-Installera.exe
+b933097c4dffea91bad75d738dc3cb258ffdce6ff1b90510d4733bd2870052eb  Installera-Papyra-14.2-Windows.zip
