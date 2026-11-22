@@ -84,6 +84,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
 
     # Continue a drag past the last displayed column, then cancel without editing.
     cell('B4').click()
+    cell('J3').scroll_into_view_if_needed()
     start_point = point(cell('J3'))
     right = grid.bounding_box()
     edge = min(right['x'] + right['width'], page.locator('#suiteScroll').evaluate('n=>n.getBoundingClientRect().left+n.clientWidth')) - 4
