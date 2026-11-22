@@ -26,9 +26,9 @@ I version 17.0 hade varje programdel 300 produktivitetsverktyg. Välj **Produkti
 
 ## Installation
 
-[Ladda ner Zagros Office 19.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v19.0/Zagros-Office-19.0-Windows.zip).
+[Ladda ner Zagros Office 19.0.1 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v19.0.1/Zagros-Office-19.0.1-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-19.0-Windows.zip** och kör **Zagros-Office-19.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
+Stäng tidigare versioner, extrahera **Zagros-Office-19.0.1-Windows.zip** och kör **Zagros-Office-19.0.1-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot. Installationsfilen är osignerad.
 
 ## Bygg och testa
 

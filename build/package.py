@@ -70,7 +70,8 @@ carrier=(base/'windows'/'carrier.js').read_text().strip()
 from json import dumps
 cs=(base/'windows'/'Skrivrum.cs').read_text().replace('"__CARRIER_CODE__"',dumps(carrier)).replace('__ASSEMBLY_VERSION__',assembly_version).replace('__DISPLAY_VERSION__',version).replace('__PUBLISHER__',publisher)
 (base/'build'/'Papyra.cs').write_text(cs,encoding='utf-8-sig')
-guide=(base/'docs'/f'Nyheter-{version}.md').read_text(encoding='utf-8')
+feature_version='.'.join(version.split('.')[:2])
+guide=(base/'docs'/f'Nyheter-{feature_version}.md').read_text(encoding='utf-8')
 guide=re.sub(r'^#+ ', '', guide, flags=re.M).replace('**','')
 (base/'build'/'Nya-funktioner.txt').write_bytes(guide.replace('\n','\r\n').encode('utf-8-sig'))
 # Compile against the Windows target contract before packaging. A Mono runtime

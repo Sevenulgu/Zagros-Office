@@ -16,6 +16,11 @@ const {chromium}=require(process.env.ZAGROS_PLAYWRIGHT||'playwright');
         for(const key of ['id','label'])if(new Set(mod.entries.map(e=>e[key])).size!==600)throw Error('Fel antal '+key);
         if(mod.entries.filter(e=>e.release===19).length!==300)throw Error('Fel antal nya verktyg');
       }
+      const spec={fields:['Nyckel','Värde']};
+      const parsed=Office19.parse(spec,'Nyckel\tVärde\nAda\t');
+      if(parsed[1][0][1]!=='')throw Error('Tom sista kolumn tappades.');
+      const original=[['Nyckel','Värde'],['Flera\nrader',4],['T,\tK',9]];
+      if(Office19.parse(spec,'',original)[1][1][1]!==9)throw Error('Typade originalceller ändrades.');
       for(const e of OfficeFields19.entries){
         const r=OfficeFields19.calculate(e,e.fields,e.sample);if(!Number.isFinite(r[1].at(-1)))throw Error(e.label);
       }

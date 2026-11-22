@@ -5,10 +5,15 @@ const Office19=(function office19(){
   function add(library,sectionId,id,label,category,run){
     library.add('v19-'+sectionId+'-'+id,label,category,run);library.entries.at(-1).release=19;
   }
-  function parse(e,s){
-    const lines=s.replace(/\r/g,'').trimEnd().split('\n').filter(l=>l.trim());
-    if(lines.length<2||lines.length>501)throw Error('Ange en rubrikrad och 1–500 datarader.');
-    const sep=lines[0].includes('\t')?'\t':'|', [h,...rows]=lines.map(l=>l.split(sep).map(v=>v.trim()));
+  function parse(e,s,original=null){
+    let table=original;
+    if(!table){
+      const lines=s.replace(/\r/g,'').split('\n').filter(l=>l.trim()||l.includes('\t')||l.includes('|'));
+      const sep=lines[0]?.includes('\t')?'\t':'|';
+      table=lines.map(l=>l.split(sep).map(v=>v.trim()));
+    }
+    if(table.length<2||table.length>501)throw Error('Ange en rubrikrad och 1–500 datarader.');
+    const h=table[0].map(v=>String(v??'').trim()),rows=table.slice(1);
     if(h.some(v=>!v)||h.length>30||new Set(h).size!==h.length)throw Error('Använd 1–30 olika ifyllda kolumnrubriker.');
     if((!e.wide&&h.length!==e.fields.length)||(e.wide&&h.length<2))throw Error('Kolumner i ordning: '+e.fields.join(' | ')+(e.wide?' (minst två kolumner).':'.'));
     if(rows.some(r=>r.length!==h.length))throw Error('Alla rader behöver lika många fält som rubrikraden.');
@@ -27,7 +32,7 @@ const Office19=(function office19(){
       try{const {out,raw,lines}=evaluate();commit(out,raw,input.value===source,lines);dialog.close();}catch(err){status.textContent=err.message;status.classList.add('invalid');}
     },'primary');
     function evaluate(){
-      const [h,parsed]=parse(e,input.value),raw=originalRows&&input.value===source&&originalRows.length===parsed.length+1?originalRows.slice(1):parsed;
+      const [h,raw]=parse(e,input.value,input.value===source?originalRows:null);
       const out=calc?OfficeFields19.calculate(e,h,raw):e.run(h,raw);
       if(!out.length||!out[0].length||out.length*out[0].length>50000)throw Error('Välj ett mindre underlag.');
       const lines=template?.value.trim()?out.slice(1).map(r=>template.value.replace(/\{\{([^}]+)\}\}/g,(full,k)=>{
