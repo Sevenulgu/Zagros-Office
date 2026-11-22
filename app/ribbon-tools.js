@@ -2,7 +2,7 @@
 const RibbonTools = (() => {
   function choices(title, rows) {
     section(title);
-    const list = node('div', undefined, 'dlg-list');
+    const list = node('div', undefined, 'dlg-list ribbon-menu-list');
     for (const [label, run, glyph, enabled = true] of rows) {
       const item = button(label, protect(async () => { dialog.close(); await run() }), '', glyph);
       item.disabled = !enabled;

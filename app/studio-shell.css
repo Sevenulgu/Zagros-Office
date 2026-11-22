@@ -147,6 +147,42 @@
   body #inspector .panel-head :is(h2,button),body #inspector :is(h3,small,.dlg-note){color:var(--studio-text)}
   body #inspector .theme-tile{color:#172031}
   body #format .rib-group button:not([disabled]):hover,body #tabs button:hover{background:#3a4960;color:white}
+  /* Pair menu text with its surface, including popovers rendered in the top layer. */
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) {
+    color-scheme:dark;
+    background:var(--studio-panel);
+    color:var(--studio-text);
+    border-color:#55657c;
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) button {
+    background:transparent;
+    color:var(--studio-text);
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) button:is(:hover, :focus-visible, [aria-pressed=true]):enabled,
+  body :is(#tabs, #suiteWorkspace .suite-ribbon .office-menu-tabs) button:is(:hover, :focus-visible) {
+    background:#3a4960;
+    color:white;
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) button:active:enabled {
+    background:#485b77;
+    color:white;
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser), #tabs, #suiteWorkspace .suite-ribbon .office-menu-tabs) button:focus-visible {
+    outline:2px solid var(--studio-accent);
+    outline-offset:-2px;
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) button:disabled {
+    background:transparent;
+    color:var(--studio-muted);
+    opacity:1;
+  }
+  body :is(.quick-command-menu[popover], #contextMenu, #dialog:has(.ribbon-menu-list, .cmd-browser)) button .ico {color:inherit}
+  body #contextMenu :is(.menu-heading, kbd, .context-spelling small),
+  body #dialog:has(.ribbon-menu-list, .cmd-browser) :is(.dlg-note, small) {color:var(--studio-muted)}
+  body #contextMenu .context-mini,
+  body #dialog .cmd-browser>input {background:#172232;color:var(--studio-text);border-color:#55657c}
+  body #contextMenu .menu-rule {background:#55657c}
+  body :is(.toolwrap, .suite-ribbon) select :is(option, optgroup) {background:var(--studio-panel);color:var(--studio-text)}
   body #docTabs .doc-tab[aria-selected=true]{color:var(--studio-accent)}
 }
 @media screen and (max-width:1100px){

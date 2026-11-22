@@ -35,12 +35,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/studio_ui.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/menu_contrast.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/office19_ui.cjs
       - run: python tests/test_document_icons.py
       - run: python tests/test_writer_mouse.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Zagros-Office-19.0.1-skrivprogram
+          name: Zagros-Office-19.0.2-skrivprogram
           path: build/writer-verification/
           if-no-files-found: error
       - run: python tests/test_office13.py
@@ -64,14 +66,14 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Zagros-Office-19.0.1-sokbild
+          name: Zagros-Office-19.0.2-sokbild
           path: build/desktop-verification/Sok-i-dokument.png
           if-no-files-found: error
       - name: Kontrollera installationsfilen med Microsoft Defender
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $file = (Get-ChildItem out/Zagros-Office-19.0.1-Installera.exe).FullName
+          $file = (Get-ChildItem out/Zagros-Office-19.0.2-Installera.exe).FullName
           if (-not (Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas på byggdatorn.' }
           $scan = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
           $digest = (Get-FileHash $file -Algorithm SHA256).Hash
@@ -88,6 +90,6 @@ jobs:
           Write-Output "Defender verifierade SHA256 $digest"
       - uses: actions/upload-artifact@v4
         with:
-          name: Zagros-Office-19.0.1-Windows
-          path: out/Zagros-Office-19.0.1-Installera.exe
+          name: Zagros-Office-19.0.2-Windows
+          path: out/Zagros-Office-19.0.2-Installera.exe
           if-no-files-found: error
