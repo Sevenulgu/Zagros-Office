@@ -39,16 +39,17 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 | --- | --- | --- |
 | ![Skriv](docs/Skriv.png) | ![Kalkyl](docs/Kalkyl.png) | ![Presentera](docs/Presentera.png) |
 
-Se även versionshistoriken: [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
+Se även versionshistoriken: [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
 
 ## Installation
 
-[Ladda ner Zagros Office 19.0.2 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v19.0.2/Zagros-Office-19.0.2-Windows.zip).
+[Ladda ner Zagros Office 20.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v20.0.0/Zagros-Office-20.0.0-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-19.0.2-Windows.zip** och kör **Zagros-Office-19.0.2-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner, extrahera **Zagros-Office-20.0.0-Windows.zip** och kör **Zagros-Office-20.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
-## Bygg och testa
+## Bygg, version och testa
 
+- **Höj versionsnummer vid varje ändring/förbättring:** kör `python3 build/bump_version.py patch` (buggfix), `minor` (ny funktion) eller `major` (större uppgradering). Skriptet uppdaterar `app/release.js` och nedladdningslänken i `README.md`. När ändringen mergas till `main` paketerar och publicerar GitHub Actions automatiskt motsvarande Windows-release.
 - **Plattformsoberoende webbpaket (Linux/macOS/Windows):** kör `python3 build/build_html.py` (kräver Python 3 och Pillow) för att bygga `build/Papyra.html`.
 - **Fullt Windows-paket:** kör `python build/package.py` på Windows med Python, Pillow och byggverktyg för .NET Framework 4.8. Bygget skapar installationsfilen och ZIP-paketet i mappen `out/`.
 - **Tester:** kör Playwright-testerna med `node tests/productivity_ui.cjs`, `node tests/studio_ui.cjs`, `node tests/menu_contrast.cjs`, `node tests/office19_ui.cjs` och `node tests/test_improvements.cjs` (samt Python-testerna under `tests/`).

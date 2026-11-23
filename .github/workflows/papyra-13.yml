@@ -26,9 +26,14 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Kontrollera versionshöjning i PR
+        if: github.event_name == 'pull_request'
+        run: python build/check_version_bump.py origin/${{ github.base_ref }}
       - name: Läs aktuell version från app/release.js
         id: meta
         shell: pwsh
