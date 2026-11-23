@@ -1,8 +1,8 @@
 'use strict';
 const SlideUI=(()=>{
- let current=0,selected=null,show=null,showTimer=null,clockTimer=null,clipObject=null,dragSlideIndex=-1;
+ let current=0,selected=null,show=null,showTimer=null,clockTimer=null,clipObject=null,dragSlideIndex=-1,lightTable=false;
  const deck=()=>doc.layout.suite,slide=()=>deck().slides[current],item=()=>slide().objects.find(o=>o.id===selected);
- function reset(){SuiteRibbon.reset('pptx');current=0;selected=null;endShow()}
+ function reset(){SuiteRibbon.reset('pptx');current=0;selected=null;lightTable=false;endShow()}
  function change(sl,render=true,typing=false){const d=deck(),slides=d.slides.slice();slides[current]=sl;PapyraSuite.commit({...d,slides},render,typing)}
  function patch(values,flags,render=true,typing=false){const s=slide(),o=item();if(!o)return;change({...s,objects:s.objects.map(v=>v.id===o.id?{...v,...values,change:{...v.change,...flags}}:v)},render,typing)}
  const title=s=>s.objects.find(o=>o.kind==='text'&&o.text.trim())?.text.split('\n')[0]||'Tom presentationsbild';
@@ -135,19 +135,36 @@ const SlideUI=(()=>{
    const [kind,token,index]=event.data.split('|');
    if(kind==='slidemenu')protect(()=>runNativeMenu(token,Number(index)))();
  });
- function addObject(kind){const s=slide(),id=nextId(s),o=PapyraDeck.box(id,kind==='text'?'Ny textruta':'',20,32,kind==='text'?55:25,kind==='text'?22:28,22);
+ const shapeNames={rect:'Rektangel',ellipse:'Ellips',roundRect:'Rundad rektangel',rightArrow:'Pil',diamond:'Romb',star5:'Stjärna',triangle:'Triangel',wedgeRoundRectCallout:'Pratbubbla'};
+ function addObject(kind){const s=slide(),id=nextId(s),o=PapyraDeck.box(id,kind==='text'?'Ny textruta':'',20,32,kind==='text'?55:26,kind==='text'?22:28,22);
    if(kind==='text'&&themeFor(s)){o.color=themes[themeFor(s)].ink;o.font='Aptos'}
-   if(kind!=='text'){o.geom=kind;o.fill='#d9c4ee';o.name=kind==='ellipse'?'Ellips':'Rektangel'}selected=o.id;change({...s,objects:[...s.objects,o]})}
+   if(kind!=='text'){o.geom=kind;o.fill=kind==='wedgeRoundRectCallout'?'#eef6ff':'#d9c4ee';o.name=shapeNames[kind]||'Figur'}selected=o.id;change({...s,objects:[...s.objects,o]})}
+ function toggleLightTable(force){
+   lightTable=force!==undefined?!!force:!lightTable;
+   PapyraSuite.render();
+ }
+ function masterDialog(){
+   const d=deck();
+   const foot=Edit.textbox(d.footer||'');foot.placeholder='t.ex. Zagros Office · Kvartalsrapport 2026';
+   const nums=Edit.opts([['0','Dölj bildnummer'],['1','Visa bildnummer på alla bilder']]);
+   nums.value=d.showSlideNumbers?'1':'0';
+   const fontSel=Edit.opts([['','Behåll befintliga typsnitt'],['Aptos','Aptos'],['Arial','Arial'],['Calibri','Calibri'],['Georgia','Georgia'],['Verdana','Verdana']]);
+   Edit.form('Sidmall & bildnummer',[['Sidfot på alla bilder',foot],['Bildnummer',nums],['Använd typsnitt på hela presentationen',fontSel]],(footerText,showNums,masterFont)=>{
+     const nextSlides=masterFont?d.slides.map(sl=>({...sl,objects:sl.objects.map(obj=>obj.kind==='text'?{...obj,font:masterFont,change:{...obj.change,font:true}}:obj)})):d.slides;
+     PapyraSuite.commit({...d,footer:footerText.trim(),showSlideNumbers:showNums==='1',slides:nextSlides});
+     notify('Sidmall och sidfot uppdaterade.');
+   },'Spara');
+ }
  function duplicateSelected(){
    const o=item();if(!o)return;const s=slide();
-   const clone=structuredClone(o);clone.id=String(nextId(s));clone.added=true;delete clone.change;
+   const clone=structuredClone(o);clone.id=String(nextId(s));clone.added=true;clone.locked=false;delete clone.change;
    clone.x=Math.min(92,o.x+3);clone.y=Math.min(90,o.y+3);selected=clone.id;
    change({...s,objects:[...s.objects,clone]});
  }
  function copySelected(){const o=item();if(o)clipObject=structuredClone(o)}
  function pasteObject(){
    if(!clipObject)return false;const s=slide();
-   const clone=structuredClone(clipObject);clone.id=String(nextId(s));clone.added=true;delete clone.change;
+   const clone=structuredClone(clipObject);clone.id=String(nextId(s));clone.added=true;clone.locked=false;delete clone.change;
    clone.x=Math.min(92,(clone.x||15)+3);clone.y=Math.min(90,(clone.y||15)+3);selected=clone.id;
    change({...s,objects:[...s.objects,clone]});return true;
  }
@@ -169,6 +186,7 @@ const SlideUI=(()=>{
      {label:'Lägg längst bak',icon:'arrow-down',run:()=>orderObject('back')},
      {label:'Centrera vågrätt',icon:'align-center',run:()=>centerObject('x')},
      {label:'Centrera lodrätt',icon:'align-center',run:()=>centerObject('y')},
+     {label:o.locked?'Lås upp objekt':'Lås position',icon:o.locked?'unlock':'lock',run:()=>patch({locked:!o.locked},{style:true})},
      {label:'Ta bort objekt',icon:'trash-2',shortcut:'Delete',run:removeObject}
    ];
    RibbonBridge.slideMenu(el,x,y,commands,idx=>commands[idx]?.run());
@@ -258,11 +276,22 @@ const SlideUI=(()=>{
  }
  function removeObject(){const o=item();if(!o)return;const s=slide();selected=null;change({...s,objects:s.objects.filter(v=>v!==o),deleted:o.added?s.deleted:[...s.deleted||[],o.id]})}
  function geometry(el,o){Object.assign(el.style,{left:o.x+'%',top:o.y+'%',width:o.w+'%',height:o.h+'%'})}
+ function isDarkHex(hex){
+   const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex||'');
+   if(!m)return false;
+   return (0.299*parseInt(m[1],16)+0.587*parseInt(m[2],16)+0.114*parseInt(m[3],16))<128;
+ }
  function setVisual(el,o,mode,dimensions){geometry(el,o);
    if(o.rotation||o.flipH||o.flipV)el.style.transform='rotate('+(o.rotation||0)+'deg) scale('+(o.flipH?-1:1)+','+(o.flipV?-1:1)+')';
-   const clip=SlideTools13.clips[o.geom];
+   const clip=o.geom==='wedgeRoundRectCallout'?'polygon(0% 0%,100% 0%,100% 78%,40% 78%,22% 100%,26% 78%,0% 78%)':SlideTools13.clips[o.geom];
    if(clip){el.classList.add('native-geometry');el.style.setProperty('--native-clip',clip);el.style.setProperty('--native-fill',o.fill||'transparent');}
-   el.style.backgroundColor=clip?'transparent':o.fill||'transparent';el.style.borderRadius=o.geom==='ellipse'?'50%':'';if(o.kind==='video'){SlideVideo.render(el,o,mode)}
+   el.style.backgroundColor=clip?'transparent':o.fill||'transparent';
+   el.style.borderRadius=o.geom==='ellipse'?'50%':o.geom==='roundRect'?'12%':'';
+   if(o.opacity!=null&&o.opacity<1)el.style.opacity=String(o.opacity);
+   if(o.borderWidth>0&&!clip)el.style.border=o.borderWidth+'px solid '+(o.borderColor||'#334155');
+   if(o.shadow){if(clip)el.style.filter='drop-shadow(0 6px 14px rgba(0,0,0,0.28))';else el.style.boxShadow='0 8px 24px rgba(0,0,0,0.24)'}
+   el.classList.toggle('locked-object',!!o.locked);
+   if(o.kind==='video'){SlideVideo.render(el,o,mode)}
    else if(o.kind==='image'){const img=new Image();img.alt=o.description||o.name;img.draggable=false;img.src=doc.suiteAssets?.[o.asset]||'';el.append(img)}
    else{const copy=node('div',undefined,'shape-copy');
      if(o.richHtml)copy.innerHTML=sanitizeRichHtml(o.richHtml);else copy.textContent=o.text;
@@ -319,11 +348,13 @@ const SlideUI=(()=>{
      el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',o.description||o.name);
      if(selected===o.id){
        el.classList.add('selected-object');
-       for(const dir of ['nw','n','ne','e','se','s','sw','w']){
-         const h=node('span',undefined,'resize-handle handle-'+dir+(dir==='se'?' resize-object':''));
-         h.dataset.handle=dir;h.title='Ändra storlek';el.append(h);
+       if(!o.locked){
+         for(const dir of ['nw','n','ne','e','se','s','sw','w']){
+           const h=node('span',undefined,'resize-handle handle-'+dir+(dir==='se'?' resize-object':''));
+           h.dataset.handle=dir;h.title='Ändra storlek';el.append(h);
+         }
+         const rot=node('span',undefined,'rotate-object');rot.dataset.handle='rotate';rot.title='Rotera objekt';el.append(rot);
        }
-       const rot=node('span',undefined,'rotate-object');rot.dataset.handle='rotate';rot.title='Rotera objekt';el.append(rot);
      }
      el.oncontextmenu=e=>{
        if(e.target.isContentEditable)return;
@@ -333,11 +364,15 @@ const SlideUI=(()=>{
        if(e.target.closest('video'))return;
        if(e.target.isContentEditable){if(e.key==='Escape'){e.preventDefault();el.focus()}return}
        if(e.key==='Enter'&&o.kind==='text'){e.preventDefault();selected=o.id;PapyraSuite.render();focusText(document.querySelector('.slide-stage .selected-object'));return}
-       if(e.key==='Delete'){selected=o.id;removeObject();return}
-       const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();selected=o.id;patch({x:o.x+v[0],y:o.y+v[1]},{pos:true});document.querySelector('.slide-stage [data-shape="'+o.id+'"]')?.focus()}};
+       if(e.key==='Delete'){if(o.locked){notify('Objektet är låst. Lås upp det i sidopanelen först.');return}selected=o.id;removeObject();return}
+       const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();if(o.locked)return;selected=o.id;patch({x:o.x+v[0],y:o.y+v[1]},{pos:true});document.querySelector('.slide-stage [data-shape="'+o.id+'"]')?.focus()}};
      el.onpointerdown=e=>{if(e.button!==0||e.target.isContentEditable||e.target.closest('video'))return;e.preventDefault();e.stopPropagation();
        const a=stage.getBoundingClientRect(),x=e.clientX,y=e.clientY,handle=e.target.dataset?.handle||'';let values=null,transformChanged=false;
        selected=o.id;el.setPointerCapture(e.pointerId);el.classList.add('selected-object');
+       if(o.locked){
+         el.onpointerup=up=>{el.onpointerup=null;PapyraSuite.render();if(o.kind==='text')focusText(document.querySelector('.slide-stage .selected-object'),up.clientX,up.clientY)};
+         return;
+       }
        el.onpointermove=m=>{
          if(handle==='rotate'){
            const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -367,7 +402,15 @@ const SlideUI=(()=>{
          if(values)patch(values,transformChanged?{transform:true}:{pos:true});
          else{PapyraSuite.render();if(o.kind==='text')focusText(document.querySelector('.slide-stage .selected-object'),up.clientX,up.clientY)}};
        el.onpointercancel=()=>{el.onpointermove=el.onpointerup=null;paintGuides(stage,[]);PapyraSuite.render()};};
-   }return stage}
+   }
+   if(dimensions.footer||dimensions.showSlideNumbers){
+     const idx=dimensions.slides?.indexOf(s)??-1;
+     const foot=node('div',undefined,'slide-footer-bar');
+     foot.style.color=isDarkHex(s.bg)?'#eef2f7':'#2a3140';
+     foot.append(node('span',dimensions.footer||''),node('span',dimensions.showSlideNumbers&&idx>=0?String(idx+1):''));
+     stage.append(foot);
+   }
+   return stage}
  document.addEventListener('copy',e=>{
    if(doc?.layout.suite?.kind!=='pptx'||dialog.open||show||e.target.closest('input,textarea,[contenteditable]'))return;
    if(item()){copySelected()}
@@ -386,12 +429,12 @@ const SlideUI=(()=>{
    const visible=deck().slides.map((s,i)=>s.hidden?-1:i).filter(i=>i!==-1);
    if(!visible.length){notify('Alla presentationsbilder är dolda.');return;}
    let pos=visible.findIndex(i=>i>=first),dark=false,presenter=!!options.presenter,tool='none';
-   let elapsed=0,paused=false;
+   let elapsed=0,slideElapsed=0,paused=false,notesSize=15;
    if(pos<0)pos=visible.length-1;
    SlideVideo.stop(document.querySelector('.slide-stage'));
    show=node('section',undefined,'slide-show');show.style.setProperty('--show-width',(deck().cx/deck().cy*100)+'vh');show.tabIndex=-1;show.setAttribute('aria-label','Bildspel');document.body.append(show);
    const fmtClock=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
-   clockTimer=setInterval(()=>{if(!paused){elapsed++;const el=show?.querySelector('.presenter-clock');if(el)el.textContent=fmtClock(elapsed)}},1000);
+   clockTimer=setInterval(()=>{if(!paused){elapsed++;slideElapsed++;const el=show?.querySelector('.presenter-clock');if(el)el.textContent=fmtClock(elapsed);const slEl=show?.querySelector('.presenter-slide-clock');if(slEl)slEl.textContent='Bild: '+fmtClock(slideElapsed)}},1000);
    function paint(){
      clearTimeout(showTimer);
      const i=visible[pos],active=deck().slides[i],surface=board(active,'show');SlideVideo.stop(show);
@@ -418,8 +461,9 @@ const SlideUI=(()=>{
      if(presenter){
        const grid=node('div',undefined,'presenter-grid'),side=node('aside',undefined,'presenter-side');
        const timerRow=node('div',undefined,'presenter-timer');
-       const clock=node('strong',fmtClock(elapsed),'presenter-clock');
-       timerRow.append(clock,PapyraSuite.action(paused?'Fortsätt':'Pausa',()=>{paused=!paused;paint()}),PapyraSuite.action('Nollställ',()=>{elapsed=0;paint()}));
+       const clocks=node('div');
+       clocks.append(node('strong',fmtClock(elapsed),'presenter-clock'),node('div'),node('small','Bild: '+fmtClock(slideElapsed),'presenter-slide-clock'));
+       timerRow.append(clocks,PapyraSuite.action(paused?'Fortsätt':'Pausa',()=>{paused=!paused;paint()}),PapyraSuite.action('Nollställ',()=>{elapsed=0;slideElapsed=0;paint()}));
        side.append(timerRow);
        const nextIdx=pos+1<visible.length?visible[pos+1]:-1;
        const nextBox=node('div',undefined,'presenter-next');
@@ -427,7 +471,13 @@ const SlideUI=(()=>{
        if(nextIdx>=0)nextBox.append(board(deck().slides[nextIdx],'preview'));
        side.append(nextBox);
        const notesBox=node('div',undefined,'presenter-notes');
-       notesBox.append(node('small','Talaranteckningar'),node('p',active.notes||'Inga talaranteckningar för den här bilden.'));
+       const notesHead=node('div',undefined,'presenter-notes-head');
+       notesHead.append(node('small','Talaranteckningar'));
+       const fontBtns=node('div');fontBtns.style.display='flex';fontBtns.style.gap='4px';
+       fontBtns.append(PapyraSuite.action('A−',()=>{notesSize=Math.max(12,notesSize-2);paint()}),PapyraSuite.action('A+',()=>{notesSize=Math.min(28,notesSize+2);paint()}));
+       notesHead.append(fontBtns);
+       const notesP=node('p',active.notes||'Inga talaranteckningar för den här bilden.');notesP.style.fontSize=notesSize+'px';
+       notesBox.append(notesHead,notesP);
        side.append(notesBox);
        grid.append(stageWrap,side);show.replaceChildren(grid);
      }else{
@@ -450,11 +500,12 @@ const SlideUI=(()=>{
        const toggle=PapyraSuite.action(dark?'Visa bilden':'Mörklägg',()=>{dark=!dark;paint();});
        toggle.setAttribute('aria-pressed',String(dark));bar.append(toggle);
      }
-     if(options.jump)bar.append(PapyraSuite.select('Gå till bild',visible.map(n=>[String(n),'Bild '+(n+1)]),String(i),v=>{pos=visible.indexOf(+v);paint();show.focus();}));
+     if(options.jump)bar.append(PapyraSuite.select('Gå till bild',visible.map(n=>[String(n),'Bild '+(n+1)]),String(i),v=>{pos=visible.indexOf(+v);slideElapsed=0;paint();show.focus();}));
      bar.append(PapyraSuite.action('Avsluta',endShow,'x'));show.append(bar);
+     if(!show.contains(document.activeElement))show.focus({preventScroll:true});
      if(options.seconds&&pos<visible.length-1)showTimer=setTimeout(()=>step(1),options.seconds*1000);
    }
-   function step(d){pos=options.loop?(pos+d+visible.length)%visible.length:Math.min(visible.length-1,Math.max(0,pos+d));paint();show.focus();}
+   function step(d){pos=options.loop?(pos+d+visible.length)%visible.length:Math.min(visible.length-1,Math.max(0,pos+d));slideElapsed=0;paint();show.focus();}
    show.onkeydown=e=>{
      if(e.key==='Escape'){endShow();return;}if(e.target.closest('video,button,select'))return;
      const lk=e.key.toLowerCase();
@@ -516,7 +567,7 @@ const SlideUI=(()=>{
      case 'Arkiv':
        group('OpenDocument',action('Spara kopia som ODP',OpenDocument.copy,'download'),...(doc.odfFormat?[action('Spara kopia som PPTX',OpenDocument.officeCopy,'copy')]:[]));
        group('Presentation',action('Ny presentation',()=>$('new-pptx').click(),'plus'),action('Öppna',()=>$('open').click(),'folder-open'),action('Spara',()=>saveFile(false),'hard-drive'),
-         action('Spara som …',()=>saveFile(true),'download'),action('Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'),action('Skriv ut',()=>window.print(),'printer'));break;
+         action('Spara som …',()=>saveFile(true),'download'),action('Versionshistorik',()=>window.ZagrosEnhancements?.openSnapshots(),'history'),action('Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'),action('Skriv ut',()=>window.print(),'printer'));break;
      case 'Start': {
        group('Bilder',add(),duplicate(),picker(false),picker(true));
        const fontSel=select('Typsnitt',[...new Set([o?.font||'Aptos','Aptos','Arial','Calibri','Georgia','Verdana','Times New Roman'])].map(v=>[v,v]),o?.font||'Aptos',v=>patch({font:v},{font:true}));
@@ -539,17 +590,17 @@ const SlideUI=(()=>{
      }
      case 'Infoga':
        group('Datagrafik',studio('Datagrafik','Datagrafik','chart-no-axes-column'));group('Bild och objekt',add(),picker(false),text(),picture(),video(),
-         select('Figur',[['','Figur'],['rect','Rektangel'],['ellipse','Ellips']],'',k=>{if(k)addObject(k)}));break;
+         select('Figur',[['','Figur'],['rect','Rektangel'],['ellipse','Ellips'],['roundRect','Rundad rektangel'],['rightArrow','Pil'],['diamond','Romb'],['star5','Stjärna'],['triangle','Triangel'],['wedgeRoundRectCallout','Pratbubbla']],'',k=>{if(k)addObject(k)}));break;
      case 'Design':
-       group('Placering',studio('Objektplacering','Objektplacering','layout-template'));group('Bilddesign',picker(true),picker(false),color('Bakgrund',slide().bg,v=>change({...slide(),bg:v,bgChanged:true})));break;
+       group('Placering',studio('Objektplacering','Objektplacering','layout-template'));group('Bilddesign',picker(true),picker(false),color('Bakgrund',slide().bg,v=>change({...slide(),bg:v,bgChanged:true})),action('Sidmall & bildnummer',masterDialog,'tag'));break;
      case 'Bildspel':
        group('Manus',studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
      case 'Visa':
-       group('Granska',studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
+       group('Granska',studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action(lightTable?'Stäng bildsorterare':'Bildsorterare',()=>toggleLightTable(),'layout-grid'),action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
          action('Gå till bildminiatyrerna',()=>activeThumb()?.focus(),'panels-top-left'),action('Växla ljust/mörkt tema',()=>window.ZagrosEnhancements?.toggleTheme(),'sun'));break;
      case 'Hjälp':
-       group('Presentationshjälp',action('Kommandopalett (Ctrl+K)',()=>window.ZagrosEnhancements?.openCommandPalette(),'command'),action('Använd presentationer',()=>{
-         section('Presentationer');body.append(node('p','Under Start och Infoga formaterar du text, lägger till bilder (PNG, JPG, WebP, GIF, SVG), figurer och videor. Dra i bildminiatyrerna för att ändra ordning och använd de 8 handtagen eller rotationshandtaget på markerade objekt. Starta bildspelet med F5, växla till Föredragshållarvy, och tryck L för laserpekare eller P för ritpenna. Ctrl+K öppnar kommandopaletten.'));
+       group('Presentationshjälp',action('Kommandopalett (Ctrl+K)',()=>window.ZagrosEnhancements?.openCommandPalette(),'command'),action('Kortkommandon',()=>window.ZagrosEnhancements?.openShortcuts(),'keyboard'),action('Använd presentationer',()=>{
+         section('Presentationer');body.append(node('p','Under Start och Infoga formaterar du text, lägger till bilder (PNG, JPG, WebP, GIF, SVG), vektorfigurer och videor. Använd Bildsorterare under Visa för att överblicka och dra om bildordningen, Sidmall & bildnummer under Design för sidfot, och inspektorn till höger för skugga, kantlinje, opacitet och justering. Starta bildspelet med F5, växla till Föredragshållarvy, och tryck L för laserpekare eller P för ritpenna.'));
        },'book-open'),action('Sök efter uppdateringar',()=>window.ZagrosEnhancements?.checkUpdates(),'refresh-cw'));break;
    }
    SuiteRibbon.watch(host,ribbon);
@@ -589,20 +640,69 @@ const SlideUI=(()=>{
        }
      };b.title=(sl.hidden?'Dold · ':'')+title(sl);b.classList.toggle('hidden-slide',!!sl.hidden);const thumb=board(sl);thumb.setAttribute('aria-hidden','true');b.prepend(thumb);b.setAttribute('aria-pressed',String(i===current));rail.append(b)}
    const nav=node('div',undefined,'slide-order');for(const [label,fn,ico,disabled] of [['Flytta upp',()=>move(-1),'arrow-up',!current],['Flytta ned',()=>move(1),'arrow-down',current===d.slides.length-1],['Ta bort bild',removeSlide,'trash-2',false]]){const b=action(label,fn,ico);b.disabled=disabled;nav.append(b)}rail.append(nav);
-   stage.append(board(s,'edit'));stage.append(node('small','Bild '+(current+1)+' av '+d.slides.length+' · Klicka på texten för att skriva.'));if(s.unsupported)stage.append(node('small',s.unsupported+' avancerade objekt bevaras i filen och visas i PowerPoint.'));
+   let notesBox=null;
+   if(lightTable){
+     const grid=node('div',undefined,'slide-light-table');grid.id='slideLightTable';grid.setAttribute('aria-label','Bildsorterare');
+     for(const [i,sl] of d.slides.entries()){
+       const card=node('button',undefined,'light-table-card');card.type='button';card.setAttribute('aria-pressed',String(i===current));
+       card.draggable=true;
+       card.ondragstart=e=>{dragSlideIndex=i;e.dataTransfer?.setData('text/plain',String(i));card.classList.add('dragging')};
+       card.ondragend=()=>{dragSlideIndex=-1;card.classList.remove('dragging');grid.querySelectorAll('.drag-over').forEach(n=>n.classList.remove('drag-over'))};
+       card.ondragover=e=>{if(dragSlideIndex<0||dragSlideIndex===i)return;e.preventDefault();card.classList.add('drag-over')};
+       card.ondragleave=()=>card.classList.remove('drag-over');
+       card.ondrop=e=>{e.preventDefault();card.classList.remove('drag-over');const from=dragSlideIndex;dragSlideIndex=-1;if(from>=0&&from!==i)moveTo(from,i)};
+       card.onclick=()=>{current=i;selected=null;PapyraSuite.render()};
+       card.ondblclick=()=>{current=i;selected=null;lightTable=false;PapyraSuite.render()};
+       card.append(board(sl,'preview'));
+       const meta=node('div',undefined,'light-table-meta');
+       meta.append(node('strong','Bild '+(i+1)+(sl.hidden?' (dold)':'')),node('small',title(sl)));
+       card.append(meta);
+       grid.append(card);
+     }
+     stage.append(grid,node('small','Bildsorterare · Dra kort för att ändra ordning · Dubbelklicka på en bild för att redigera.'));
+   }else{
+     stage.append(board(s,'edit'));stage.append(node('small','Bild '+(current+1)+' av '+d.slides.length+' · Klicka på texten för att skriva.'));if(s.unsupported)stage.append(node('small',s.unsupported+' avancerade objekt bevaras i filen och visas i PowerPoint.'));
+     const notes=node('textarea');notes.id='speakerNotes';notes.value=s.notes;notes.rows=4;notes.oninput=()=>change({...slide(),notes:notes.value,notesChanged:true},false,true);
+     notes.placeholder='Skriv talaranteckningar för den här bilden …';
+     notesBox=field('Talaranteckningar',notes);notesBox.classList.add('studio-notes');
+     stage.append(notesBox);
+   }
    OfficeStudio.panelHeading(ins,'Presentationsstöd','panels-top-left');
    OfficeStudio.group(ins,'Arbeta med bilden');
    OfficeStudio.action(ins,'Välj bildtema','palette',()=>openGallery('theme'));
    OfficeStudio.action(ins,'Välj bildlayout','layout-template',()=>openGallery('layout'));
+   OfficeStudio.action(ins,lightTable?'Stäng bildsorterare':'Bildsorterare','layout-grid',()=>toggleLightTable());
+   OfficeStudio.action(ins,'Sidmall & bildnummer','tag',masterDialog);
    OfficeStudio.action(ins,'Starta bildspel här','panels-top-left',present);
    OfficeStudio.action(ins,'Föredragshållarvy','monitor',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}));
-   if(o){ins.append(node('strong',o.kind==='image'?'Bildinställningar':'Objektinställningar'));
+   OfficeStudio.action(ins,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
+   if(o&&!lightTable){ins.append(node('strong',o.kind==='image'?'Bildinställningar':'Objektinställningar'));
      if(o.kind==='text'){const text=node('textarea');text.id='shapeText';text.value=o.text;text.rows=4;text.setAttribute('aria-label','Objekttext');
        text.oninput=()=>updateText(text.value,text);
        const fs=node('input');fs.type='number';fs.min=4;fs.max=200;fs.value=o.size;fs.onchange=()=>{if(fs.reportValidity()&&fs.value)patch({size:+fs.value},{size:true})};
        ins.append(field('Text',text),field('Storlek (pt)',fs),select('Objekttypsnitt',[...new Set([o.font||'Aptos','Aptos','Arial','Georgia','Verdana','Calibri'])].map(v=>[v,v]),o.font||'Aptos',v=>patch({font:v},{font:true})),select('Objektjustering',[['l','Vänster'],['ctr','Centrera'],['r','Höger']],o.align||'l',v=>patch({align:v},{align:true})),action('Understruken',()=>toggleFormat('underline'),'underline'),action('Fet',()=>toggleFormat('bold'),'bold'),action('Kursiv',()=>toggleFormat('italic'),'italic'),action('Punktlista',()=>toggleFormat('list'),'list'),
        color('Objektfärg',o.color,v=>patch({color:v},{color:true})),color('Fyllning',o.fill||'#ffffff',v=>patch({fill:v},{fill:true})))}
-     ins.append(action('Duplicera objekt',duplicateSelected,'copy'),action('Ta bort objekt',removeObject,'trash-2'))}
+     OfficeStudio.group(ins,'Ordna');
+     const arr=node('div',undefined,'slide-arrange-grid');
+     for(const [lbl,fn] of [
+       ['Vänster',()=>patch({x:4},{pos:true})],['Mitten',()=>centerObject('x')],['Höger',()=>patch({x:96-o.w},{pos:true})],
+       ['Överst',()=>patch({y:4},{pos:true})],['Centrera Y',()=>centerObject('y')],['Nederst',()=>patch({y:96-o.h},{pos:true})],
+       ['Framåt',()=>orderObject('front')],['Bakåt',()=>orderObject('back')],[o.locked?'Lås upp':'Lås',()=>patch({locked:!o.locked},{style:true})]
+     ])arr.append(action(lbl,fn));
+     ins.append(arr);
+     OfficeStudio.group(ins,'Utseende');
+     const opRow=node('label',undefined,'slide-style-row');
+     const opPct=Math.round((o.opacity??1)*100);
+     const opRange=node('input');opRange.type='range';opRange.min='10';opRange.max='100';opRange.step='5';opRange.value=String(opPct);opRange.setAttribute('aria-label','Opacitet');
+     const opVal=node('small',opPct+'%');
+     opRange.onchange=()=>patch({opacity:Number(opRange.value)/100},{style:true});
+     opRange.oninput=()=>{opVal.textContent=opRange.value+'%';const el=document.querySelector('.slide-stage [data-shape="'+o.id+'"]');if(el)el.style.opacity=String(Number(opRange.value)/100)};
+     opRow.append(node('span','Opacitet'),opRange,opVal);
+     const bwSel=select('Kantlinje',[['0','Ingen kantlinje'],['1','Tunn (1 px)'],['2','Normal (2 px)'],['3','Medel (3 px)'],['4','Tjock (4 px)']],String(o.borderWidth||0),v=>patch({borderWidth:+v,borderColor:o.borderColor||'#334155'},{style:true}));
+     const bcPick=color('Kantfärg',o.borderColor||'#334155',v=>patch({borderColor:v,borderWidth:o.borderWidth||2},{style:true}));
+     const shBtn=action(o.shadow?'Ta bort skugga':'Lägg till skugga',()=>patch({shadow:!o.shadow},{style:true}),'sparkles');
+     ins.append(opRow,bwSel,bcPick,shBtn,action('Duplicera objekt',duplicateSelected,'copy'),action('Ta bort objekt',removeObject,'trash-2'));
+   }
    else{
      OfficeStudio.group(ins,'Bildinställningar');
      ins.append(color('Bakgrundsfärg',s.bg||'#ffffff',v=>change({...s,bg:v,bgChanged:true})),
@@ -612,21 +712,20 @@ const SlideUI=(()=>{
        OfficeStudio.group(ins,'Objekt på bilden');
        for(const obj of s.objects){
          const lbl=(obj.text?.split('\n')[0]||obj.name||'Objekt').slice(0,28);
-         OfficeStudio.action(ins,lbl,obj.kind==='image'?'image':obj.kind==='video'?'play':'type',()=>{selected=obj.id;PapyraSuite.render()});
+         OfficeStudio.action(ins,lbl,obj.kind==='image'?'image':obj.kind==='video'?'play':'type',()=>{selected=obj.id;lightTable=false;PapyraSuite.render()});
        }
      }
    }
    window.ZagrosEnhancements?.renderFavorites(ins,'pptx',()=>toolsContext());
-   const notes=node('textarea');notes.id='speakerNotes';notes.value=s.notes;notes.rows=4;notes.oninput=()=>change({...slide(),notes:notes.value,notesChanged:true},false,true);
-   notes.placeholder='Skriv talaranteckningar för den här bilden …';
-   const notesBox=field('Talaranteckningar',notes);notesBox.classList.add('studio-notes');
-   stage.append(notesBox);layoutEl.append(rail,stage,ins);view.append(layoutEl);OfficeStudio.slideFiles(rail);
+   layoutEl.append(rail,stage,ins);view.append(layoutEl);OfficeStudio.slideFiles(rail);
    slideSizeObserver?.disconnect();
-   slideSizeObserver=new ResizeObserver(()=>{
-     const available=stage.clientHeight-notesBox.offsetHeight-64;
-     if(available>0)stage.style.setProperty('--fitted-slide-width',Math.floor(available*d.cx/d.cy)+'px');
-   });
-   slideSizeObserver.observe(stage);slideSizeObserver.observe(notesBox);
+   if(notesBox){
+     slideSizeObserver=new ResizeObserver(()=>{
+       const available=stage.clientHeight-notesBox.offsetHeight-64;
+       if(available>0)stage.style.setProperty('--fitted-slide-width',Math.floor(available*d.cx/d.cy)+'px');
+     });
+     slideSizeObserver.observe(stage);slideSizeObserver.observe(notesBox);
+   }
  }
  function rangeAtOffset(root,start,end){
    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -655,7 +754,7 @@ const SlideUI=(()=>{
        return hits;
      },
      reveal:hit=>{
-       current=hit.i;selected=hit.id;PapyraSuite.render();
+       current=hit.i;selected=hit.id;lightTable=false;PapyraSuite.render();
        if(hit.id==null){
          const notes=$('speakerNotes');notes.classList.add('find-target');notes.setSelectionRange(hit.start,hit.end);
          notes.scrollIntoView({block:'nearest',behavior:'instant'});
@@ -688,5 +787,5 @@ const SlideUI=(()=>{
  }
  function printView(host){for(const s of deck().slides)host.append(board(s))}
  function resumeText(){focusText(document.querySelector('.slide-stage .selected-object'))}
- return {render,reset,status:()=>['Bild '+(current+1)+' av '+deck().slides.length,item()?.name||'Presentation'],layout,design,find,present,presentFrom,endShow,printView,resumeText,board,takeNativeMenu,toolsContext,toggleFormat,duplicateSelected};
+ return {render,reset,status:()=>['Bild '+(current+1)+' av '+deck().slides.length,item()?.name||'Presentation'],layout,design,find,present,presentFrom,endShow,printView,resumeText,board,takeNativeMenu,toolsContext,toggleFormat,duplicateSelected,toggleLightTable,masterDialog};
 })();

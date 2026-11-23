@@ -6,28 +6,26 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
-### Design & Arbetsyta
-- **Ljust, mörkt och systemstyrt tema** — fullt temastöd i hela gränssnittet inklusive menyflikar, dokumentflikar, dialogrutor, popup-menyer och paneler med verifierad kontrast (WCAG AA).
-- **Kommandopalett (`Ctrl+K`)** — sök och kör kommandon, alla 600 produktivitetsverktyg per modul och dina lokala dokument direkt från tangentbordet.
-- **Skrivstöd, Kalkylstöd & Presentationsstöd** — direktsynkad ord-/tecken-/lästidsräknare i Skriv, summa/medel/antal för cellmarkering i Kalkyl, fästa **Favoritverktyg** i sidopanelen samt snabbväxling till **Ren skrivvy**.
-- **Fäst dokument & högerklicksmeny** — högerklicka på dokument i sidofältet för att fästa överst, byta namn, duplicera eller ta bort.
-- **Full lokal säkerhetskopiering (ZIP)** — exportera och återställ hela det lokala dokumentbiblioteket från dokumentöversikten.
+### Design & Arbetsyta (macOS-inspirerad Pro-design)
+- **Apple Graphite Dark & Sequoia Light:** Neutral mörk och ljus palett med frostat glas-toppfält, hårfina `1px`-avdelare, Safari/Pages-inspirerade dokumentflikar, grön `Autospara`-växlare och verifierad WCAG AA-kontrast i hela gränssnittet.
+- **Spotlight-kommandopalett (`Ctrl+K`) & Kortkommandon (`Ctrl+/`):** Sök och kör kommandon, alla 600 produktivitetsverktyg per modul och dina lokala dokument direkt med tangentbordet.
+- **Versionshistorik (Ögonblicksbilder):** Spara namngivna ögonblicksbilder direkt per dokument i Skriv, Kalkyl och Presentera och återställ med ett klick.
+- **Skrivstöd, Kalkylstöd & Presentationsstöd:** Direktsynkade mätvärden (ord/tecken/lästid + ordmål i Skriv, summa/medel/antal/min/max i Kalkyl), fästa **Favoritverktyg** i sidopanelen samt snabbväxling till **Ren skrivvy**.
+- **Fäst dokument & lokal ZIP-säkerhetskopiering:** Högerklicka på dokument i sidofältet för att fästa överst, byta namn, duplicera eller ta bort, och säkerhetskopiera/återställ hela biblioteket som ZIP.
 
-### Skriv (Textdokument)
-- **Markdown-stöd** — importera/exportera `.md` och skriv snabba Markdown-genvägar direkt på sidan (`# `, `## `, `### `, `- `, `1. `, `> `).
-- **Direkt PDF-export** via WebView2 (`Exportera som PDF …`), visuell sidguide och sidräknare (`Sida X av Y`), samt flerspråkig stavningskontroll baserad på styckets `lang`-attribut.
+### Skriv Pro (Textdokument)
+- **Svävande formateringslist & `/`-kommandon:** Markera text för direktformatering (`B/I/U/S`, inline-kod, överstrykning, H1/H2, länk, kommentar) eller skriv `/` på en tom rad för att infoga rubriker, listor, **interaktiva checklistor**, **faktarutor (Info/Tips/Varning)**, **kodblock**, tabeller och **klickbar innehållsförteckning (TOC)**.
+- **Ordmål, skrivmaskinsläge & Markdown:** Sätt dokumentets skrivmål med förloppsindikator, håll markören mjukt centrerad, importera/exportera `.md`, exportera direkt till **PDF** och använd flerspråkig stavningskontroll.
 
-### Kalkyl (Kalkylblad)
-- **Lås fönsterrutor (Freeze Panes)** med full XLSX-sparning och smidig mushjulsskrollning förbi 32×12-rutnätet.
-- **Formelkomplettering** (börja skriva `=` för förslag och klicka på celler för att infoga referenser), **CSV-import/export**, **Sök & ersätt (`Ctrl+H`)**, **`Ctrl+B/I/U`** samt smart formelsortering som anpassar radreferenser.
-- **Full bladflikshantering** — dubbelklicka för att byta namn (med automatisk uppdatering av bladreferenser i formler), eller högerklicka för att duplicera, flytta, exportera CSV eller ta bort.
-- **Skarpa vektorbaserade SVG-diagram** i 7 typer (stapel, liggande, staplad, linje, yta, cirkel, punktdiagram) med redigering, borttagning och SVG-nedladdning.
-- **Utökad filtrering** med operatorer (*lika med, innehåller, börjar med, större/mindre än, ej tom*) och snabba värdeval.
+### Kalkyl Pro (Kalkylblad)
+- **Moderna formler & namngivna områden:** Stöd för `XLOOKUP`/`XLETAUPP`, `IFERROR`/`OMFEL`, `UNIQUE`/`UNIK`, `TEXTJOIN`/`SAMMANFOGA`, `SWITCH`/`VÄXLA`, `DATEDIF`, `PRODUKTSUMMA`, `MEDIAN`, `RANG`, `&`-sammanfogning samt namngivna områden med autokomplettering och XLSX `<definedNames>`-stöd.
+- **Datastaplar, färgskalor, Minidiagram (Sparklines) & Datavalidering:** Visuella datastaplar och färgskalor i celler, skarpa SVG-minidiagram (linje/stapel), interaktiva rullgardinslistor och talintervall med OOXML-export.
+- **Lås fönsterrutor, bladhantering & SVG-diagram:** Freeze panes med mushjulsskrollning, full bladflikshantering (byt namn med formeluppdatering, duplicera, flytta, CSV-export, ta bort), 7 redigerbara SVG-diagramtyper och utökad filtrering.
 
-### Presentera (Presentationer)
-- **Textformatering på fliken Start** samt **rik inline-formatering** (fet, kursiv, understruken, textfärg, punktlistor) med full PPTX-export och återinläsning.
-- **8 storlekshandtag, rotationshandtag och smarta stödlinjer (snap guides)** vid förflyttning, objektmeny (högerklick), **`Ctrl+C/V/D`**, dra-och-släpp av bildminiatyrer, **Sök & ersätt (`Ctrl+H`)** och stöd för WebP, GIF, SVG samt bildinklistring från urklipp.
-- **Föredragshållarvy** med aktuell bild, förhandsvisning av nästa bild, talaranteckningar, timer samt **laserpekare (`L`)** och **ritpenna (`P`)** direkt i bildspelet.
+### Presentera Pro (Presentationer)
+- **Bildsorterare (Keynote Light Table) & Sidmall:** Rutnätsvy med dra-och-släpp för bildordning, global sidfot och automatiska bildnummer på alla bilder.
+- **Vektorfigurer, Ordna & Utseende:** Rundad rektangel, pil, romb, stjärna, triangel och pratbubbla. Komplett **Ordna**-rutnät (justering, framåt/bakåt, lås/lås upp) och **Utseende** (opacitet, kantlinje, skugga) samt 8 handtag, rotation och smarta stödlinjer.
+- **Textformatering & förbättrad föredragshållarvy:** Rik inline-formatering i textrutor med PPTX-stöd, split-vy med total- och bildtimer, `A−`/`A+` anteckningsstorlek, laserpekare (`L`) och ritpenna (`P`).
 
 ### Windows-skal (WebView2)
 - **Enkelinstans med fliköppning** — nya filer öppnade från Utforskaren eller kommandoraden (även flera filer samtidigt) skickas till det aktiva fönstret som nya flikar.
@@ -39,13 +37,13 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 | --- | --- | --- |
 | ![Skriv](docs/Skriv.png) | ![Kalkyl](docs/Kalkyl.png) | ![Presentera](docs/Presentera.png) |
 
-Se även versionshistoriken: [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
+Se även versionshistoriken: [Nyheter i 21.0](docs/Nyheter-21.0.md), [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
 
 ## Installation
 
-[Ladda ner Zagros Office 20.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v20.0.0/Zagros-Office-20.0.0-Windows.zip).
+[Ladda ner Zagros Office 21.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v21.0.0/Zagros-Office-21.0.0-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-20.0.0-Windows.zip** och kör **Zagros-Office-20.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner, extrahera **Zagros-Office-21.0.0-Windows.zip** och kör **Zagros-Office-21.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 

@@ -52,6 +52,8 @@ const OfficeStudio = (() => {
   });
   dock.append(node('div', undefined, 'studio-dock-spacer'));
   dockButton('Kommandopalett (Ctrl+K)','command',()=>window.ZagrosEnhancements?.openCommandPalette());
+  dockButton('Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
+  dockButton('Kortkommandon (Ctrl+/)','keyboard',()=>window.ZagrosEnhancements?.openShortcuts());
   const themeBtn = dockButton('Växla ljust/mörkt tema','sun',()=>window.ZagrosEnhancements?.toggleTheme());
   themeBtn.id = 'dockThemeToggle';
   function syncToggles() {
@@ -87,6 +89,7 @@ const OfficeStudio = (() => {
       vals[1].textContent = chars.toLocaleString('sv-SE');
       vals[2].textContent = mins ? mins + ' min' : '—';
     }
+    window.WriterPro?.updateWordGoalUI?.();
   }
   function writeOutline() {
     if(mode()!=='word')return;
@@ -114,14 +117,19 @@ const OfficeStudio = (() => {
       cell.append(node('strong','0'),node('span',lbl));metrics.append(cell);
     }
     panel.append(metrics);updateWordMetrics();
+    window.WriterPro?.renderWordGoal?.(panel);
     group(panel,'Granska texten');
     action(panel,'Kontrollera stavningen','spell-check',()=>$('spell').click());
     action(panel,'Sök och ersätt','search',()=>$('search').click());
     action(panel,'Visa textstatistik','list',()=>$('stats').click());
-    group(panel,'Kommentarer');
+    action(panel,'Sätt ordmål','target',()=>window.WriterPro?.setWordGoal());
+    group(panel,'Kommentarer & historik');
     action(panel,'Öppna kommentarer','notebook-pen',()=>$('ribbonMeta').querySelector('[aria-label="Kommentarer"]').click());
+    action(panel,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
     group(panel,'Dokumentdesign');
     action(panel,'Öppna formpanelen','palette',()=>$('panelSwitch').click());
+    const twOn=window.WriterPro?.isTypewriter?.();
+    action(panel,twOn?'Stäng av skrivmaskinsläge':'Skrivmaskinsläge','align-center',()=>window.WriterPro?.toggleTypewriter());
     const isClean=root.classList.contains('office-profile-clean');
     action(panel,isClean?'Visa alla verktyg':'Ren skrivvy','layout-template',()=>{window.ZagrosEnhancements?.toggleWorkProfile();wordPanel()});
     window.ZagrosEnhancements?.renderFavorites(panel,'word');
@@ -140,6 +148,10 @@ const OfficeStudio = (() => {
         vals[0].textContent=nums.length?sum.toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
         vals[1].textContent=nums.length?(sum/nums.length).toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
         vals[2].textContent=String(nums.length||keys.length);
+      }
+      const rangeMeta=$('studioSheetMinMax');
+      if(rangeMeta){
+        rangeMeta.textContent=nums.length>1?'Min: '+Math.min(...nums).toLocaleString('sv-SE',{maximumFractionDigits:2})+' · Max: '+Math.max(...nums).toLocaleString('sv-SE',{maximumFractionDigits:2}):'';
       }
     }catch{}
   }
@@ -160,10 +172,13 @@ const OfficeStudio = (() => {
       const cell=node('div',undefined,'studio-metric');
       cell.append(node('strong','—'),node('span',lbl));metrics.append(cell);
     }
-    panel.append(metrics);
+    const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
+    panel.append(metrics,minMax);
     selection(api.start(),api.end());
     action(panel,'Sammanfatta markeringen','list',commands.summary);
     action(panel,'Skapa diagram','chart-no-axes-column',api.charts);
+    action(panel,'Minidiagram (Sparkline)','activity',commands.sparkline);
+    action(panel,'Datavalidering','shield-check',commands.validation);
     action(panel,'Kontrollera formler','check',commands.checks);
     const sh=api.sheet(),chart=sh.charts?.[0];
     if(chart){
@@ -171,9 +186,10 @@ const OfficeStudio = (() => {
       preview.append(node('figcaption',chart.title),PapyraCharts.preview(api.model(),sh,chart));
       panel.append(preview);
     }
-    group(panel,'Kommentarer och aktivitet');
+    group(panel,'Kommentarer och historik');
     action(panel,'Cellkommentar','notebook-pen',commands.comment);
     action(panel,'Senaste ändringar','list',commands.history);
+    action(panel,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
     window.ZagrosEnhancements?.renderFavorites(panel,'xlsx',()=>api);
   }
   function selection(first,last) {

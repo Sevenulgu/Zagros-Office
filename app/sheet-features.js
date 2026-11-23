@@ -124,10 +124,41 @@ const SheetFeatures=(()=>{
      X.save(z,path,table);X.override(types,path,mime+'table+xml');const parts=X.one(root,'tableParts')||part(root,'tableParts');X.el(parts,'s','tablePart').setAttributeNS(R,'r:id',X.addRel(rels,'table',path));parts.setAttribute('count',parts.children.length);
    }
    for(const rule of (sh.rules||[]).filter(r=>r.added)){
-     const sr=styles.documentElement,dxfs=X.one(sr,'dxfs')||X.el(sr,'s','dxfs',{},[...sr.children].find(n=>['tableStyles','colors','extLst'].includes(n.localName))||null);
-     const id=dxfs.children.length,p=X.el(X.el(X.el(dxfs,'s','dxf'),'s','fill'),'s','patternFill');X.el(p,'s','bgColor',{rgb:'FF'+rule.color.slice(1)});dxfs.setAttribute('count',id+1);
+     const hexCol='FF'+(rule.color||'#30b96a').replace('#','').toUpperCase();
      const priority=Math.max(0,...X.all(root,'cfRule').map(n=>+n.getAttribute('priority')||0))+1;
-     X.el(X.el(part(root,'conditionalFormatting',{sqref:rule.ref}),'s','cfRule',{type:'cellIs',operator:rule.op,dxfId:id,priority}),'s','formula').textContent=rule.value;
+     const cf=part(root,'conditionalFormatting',{sqref:rule.ref});
+     if(rule.op==='databar'){
+       const db=X.el(X.el(cf,'s','cfRule',{type:'dataBar',priority}),'s','dataBar');
+       X.el(db,'s','cfvo',{type:'min'});X.el(db,'s','cfvo',{type:'max'});X.el(db,'s','color',{rgb:hexCol});
+       continue;
+     }
+     if(rule.op==='colorscale'){
+       const cs=X.el(X.el(cf,'s','cfRule',{type:'colorScale',priority}),'s','colorScale');
+       X.el(cs,'s','cfvo',{type:'min'});X.el(cs,'s','cfvo',{type:'max'});X.el(cs,'s','color',{rgb:'FFF5F7FA'});X.el(cs,'s','color',{rgb:hexCol});
+       continue;
+     }
+     const sr=styles.documentElement,dxfs=X.one(sr,'dxfs')||X.el(sr,'s','dxfs',{},[...sr.children].find(n=>['tableStyles','colors','extLst'].includes(n.localName))||null);
+     const id=dxfs.children.length,p=X.el(X.el(X.el(dxfs,'s','dxf'),'s','fill'),'s','patternFill');X.el(p,'s','bgColor',{rgb:hexCol});dxfs.setAttribute('count',id+1);
+     if(rule.op==='duplicates'){X.el(cf,'s','cfRule',{type:'duplicateValues',dxfId:id,priority})}
+     else if(rule.op==='contains'){const rEl=X.el(cf,'s','cfRule',{type:'containsText',operator:'containsText',text:rule.text||'',dxfId:id,priority});X.el(rEl,'s','formula').textContent='NOT(ISERROR(SEARCH("'+String(rule.text||'').replace(/"/g,'""')+'",'+rule.ref.split(':')[0]+')))'}
+     else if(rule.op==='between'){const rEl=X.el(cf,'s','cfRule',{type:'cellIs',operator:'between',dxfId:id,priority});X.el(rEl,'s','formula').textContent=rule.value;X.el(rEl,'s','formula').textContent=rule.value2}
+     else{X.el(X.el(cf,'s','cfRule',{type:'cellIs',operator:rule.op,dxfId:id,priority}),'s','formula').textContent=rule.value}
+   }
+   if(sh.featureEdit.validations){
+     X.one(root,'dataValidations')?.remove();
+     const entries=Object.entries(sh.validations||{});
+     if(entries.length){
+       const dvs=part(root,'dataValidations',{count:entries.length});
+       for(const [ref,v] of entries){
+         if(v.type==='list'&&v.items?.length){
+           const dv=X.el(dvs,'s','dataValidation',{type:'list',allowBlank:'1',sqref:ref});
+           X.el(dv,'s','formula1').textContent='"'+v.items.join(',').replace(/"/g,'""')+'"';
+         }else if(v.type==='range'){
+           const dv=X.el(dvs,'s','dataValidation',{type:'decimal',operator:'between',allowBlank:'1',sqref:ref});
+           X.el(dv,'s','formula1').textContent=String(v.min);X.el(dv,'s','formula2').textContent=String(v.max);
+         }
+       }
+     }
    }
    if(sh.featureEdit.filter){
      function writeCriteria(filter,f){const c=X.el(filter,'s','filterColumn',{colId:f.col});X.el(X.el(c,'s','filters'),'s','filter',{val:f.value})}

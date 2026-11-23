@@ -26,7 +26,8 @@ const SheetUI=(()=>{
  function updateCells(patches,refresh=true,typing=false){SheetCommands.writable();const s=sheet();if(Object.keys(patches).some(k=>readOnly(s,k)))throw Error('Markeringen innehåller en skyddad cell, en sammanfogad cell eller en gruppformel.');
    const keys=Object.keys(patches);commitSheet({...s,cells:{...s.cells,...patches}},s.name+' · '+(keys.length===1?keys[0]:keys.length+' celler'),refresh,typing)}
  function typeAt(k,value){if(value.length>32767)throw Error('En cell kan innehålla högst 32 767 tecken.');const old=sheet().cells[k]||{};return {...C.input(value),style:old.style||0,fmt:old.fmt}}
- function edit(value){const val=typeAt(start,value);updateCells({[start]:val},false,true);paintValues();const dock=document.querySelector('.chart-dock[open]');if(dock)dock.ontoggle()}
+ function edit(value){const val=typeAt(start,value);updateCells({[start]:val},false,true);paintValues();const dock=document.querySelector('.chart-dock[open]');if(dock)dock.ontoggle();
+   const vr=sheet().validations?.[start];if(vr?.type==='range'&&typeof val.value==='number'&&Number.isFinite(val.value)&&(val.value<vr.min||val.value>vr.max))notify('Obs: tillåtet intervall för '+start+' är '+vr.min+'–'+vr.max+'.')}
  function style(c){return {...(model().styles[c?.style||0]||{}),...c?.fmt}}
  function apply(fmt){SheetCommands.writable();const changes={};for(const k of C.enumerate(start,end)){const c=sheet().cells[k]||{};changes[k]={...c,fmt:{...c.fmt,...fmt}}}updateCells(changes);SheetCommands.capture(fmt)}
  function display(res,c){if(res.error&&res.value==null)return res.error;const v=res.value;if(v==null)return '';if(typeof v==='boolean')return v?'SANT':'FALSKT';
@@ -35,16 +36,98 @@ const SheetUI=(()=>{
      if(st.num===2)return v.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
      if([14,15,16,17,22].includes(st.num)){const d=new Date(Date.UTC(model().date1904?1904:1899,model().date1904?0:11,model().date1904?1:30)+v*86400000);if(Number.isFinite(d.getTime()))return d.toISOString().slice(0,10)}
      return v.toLocaleString('sv-SE',{useGrouping:false,maximumFractionDigits:10})}return String(v)}
+ function hexRgba(hex,alpha){
+   const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex||'');
+   return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+alpha+')':'rgba(48,185,106,'+alpha+')';
+ }
+ function ruleStats(s,rule,calc){
+   if(!calc._ruleStats)calc._ruleStats=new Map();
+   const key=rule.op+'|'+rule.ref;
+   if(calc._ruleStats.has(key))return calc._ruleStats.get(key);
+   const keys=C.enumerate(...rule.ref.split(':')).slice(0,2500);
+   const nums=[],counts=new Map();
+   for(const ck of keys){
+     const v=calc(s,ck).value;
+     if(typeof v==='number'&&Number.isFinite(v))nums.push(v);
+     if(v!=null&&v!==''){const str=String(v).toLocaleLowerCase('sv');counts.set(str,(counts.get(str)||0)+1)}
+   }
+   const info={min:nums.length?Math.min(...nums):0,max:nums.length?Math.max(...nums):0,counts};
+   calc._ruleStats.set(key,info);return info;
+ }
+ function sparklineSvg(s,sp,calc){
+   const parts=sp.ref.split(':');if(parts.length!==2)return null;
+   const vals=C.enumerate(parts[0],parts[1]).slice(0,120).map(ck=>calc(s,ck).value).filter(v=>typeof v==='number'&&Number.isFinite(v));
+   if(!vals.length)return null;
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+   svg.setAttribute('class','cell-sparkline');svg.setAttribute('viewBox','0 0 100 22');svg.setAttribute('preserveAspectRatio','none');
+   const min=Math.min(...vals),max=Math.max(...vals),span=max-min||1,col=sp.color||'#1e8e4e';
+   if(sp.kind==='bar'){
+     const bw=100/vals.length,base=min<0&&max>0?20-(0-min)/span*18:20;
+     vals.forEach((v,i)=>{
+       const h=Math.max(2,Math.abs(v-(min<0&&max>0?0:min))/span*18);
+       const y=v>=0?base-h:base;
+       const rect=document.createElementNS(ns,'rect');
+       rect.setAttribute('x',(i*bw+bw*0.14).toFixed(2));rect.setAttribute('y',Math.max(1,y).toFixed(2));
+       rect.setAttribute('width',Math.max(1.5,bw*0.72).toFixed(2));rect.setAttribute('height',Math.min(20,h).toFixed(2));
+       rect.setAttribute('rx','1');rect.setAttribute('fill',col);svg.append(rect);
+     });
+   }else{
+     const pts=vals.map((v,i)=>[(vals.length===1?50:2+i*96/(vals.length-1)),20-(v-min)/span*17]);
+     const area=document.createElementNS(ns,'polygon');
+     area.setAttribute('points',pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+' '+pts.at(-1)[0].toFixed(1)+',21 '+pts[0][0].toFixed(1)+',21');
+     area.setAttribute('fill',hexRgba(col,0.18));svg.append(area);
+     const poly=document.createElementNS(ns,'polyline');
+     poly.setAttribute('fill','none');poly.setAttribute('stroke',col);poly.setAttribute('stroke-width','1.8');poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');
+     poly.setAttribute('points',pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));svg.append(poly);
+     const dot=document.createElementNS(ns,'circle');
+     dot.setAttribute('cx',pts.at(-1)[0].toFixed(1));dot.setAttribute('cy',pts.at(-1)[1].toFixed(1));dot.setAttribute('r','2.1');dot.setAttribute('fill',col);svg.append(dot);
+   }
+   return svg;
+ }
  function paintValues(){const s=sheet(),calc=C.engine(model());
    for(const td of document.querySelectorAll('#suiteGrid td[data-cell]'))if(!inline||!td.contains(inline))paintCell(td,td.dataset.cell,s,calc);
    repaintSelection?.();
  }
  function paintCell(td,k,s,calc){const c=s.cells[k],val=calc(s,k);const text=node('span',display(val,c),'sheet-cell-text');td.replaceChildren(text);td.title=val.error&&val.value!=null?'Senast beräknat värde från filen':raw(c);
-    const f=style(c),table=s.tables?.find(t=>SheetCommands.inRange(t.ref,k)),rule=s.rules?.find(t=>SheetCommands.inRange(t.ref,k)&&typeof val.value==='number'&&(t.op==='lessThan'?val.value<t.value:t.op==='greaterThan'?val.value>t.value:val.value===t.value));
+    const f=style(c),table=s.tables?.find(t=>SheetCommands.inRange(t.ref,k));
+    let ruleBg='',barImg='';
+    for(const r of s.rules||[]){
+      if(!SheetCommands.inRange(r.ref,k))continue;
+      if(r.op==='databar'&&typeof val.value==='number'&&Number.isFinite(val.value)){
+        const st=ruleStats(s,r,calc),base=Math.min(0,st.min),span=Math.max(1e-9,st.max-base);
+        const pct=Math.max(4,Math.min(100,((val.value-base)/span)*100));
+        barImg='linear-gradient(90deg,'+hexRgba(r.color,0.34)+' '+pct.toFixed(1)+'%,transparent '+pct.toFixed(1)+'%)';
+      }else if(r.op==='colorscale'&&typeof val.value==='number'&&Number.isFinite(val.value)){
+        const st=ruleStats(s,r,calc),ratio=st.max>st.min?Math.max(0,Math.min(1,(val.value-st.min)/(st.max-st.min))):1;
+        ruleBg=hexRgba(r.color,(0.10+ratio*0.42).toFixed(2));
+      }else if(r.op==='contains'&&r.text&&String(val.value??'').toLocaleLowerCase('sv').includes(String(r.text).toLocaleLowerCase('sv'))){ruleBg=r.color}
+      else if(r.op==='duplicates'&&val.value!=null&&val.value!==''&&(ruleStats(s,r,calc).counts.get(String(val.value).toLocaleLowerCase('sv'))||0)>1){ruleBg=r.color}
+      else if(r.op==='between'&&typeof val.value==='number'&&val.value>=Math.min(r.value,r.value2)&&val.value<=Math.max(r.value,r.value2)){ruleBg=r.color}
+      else if(typeof val.value==='number'&&(r.op==='lessThan'?val.value<r.value:r.op==='greaterThan'?val.value>r.value:r.op==='equal'?val.value===r.value:false)){ruleBg=r.color}
+    }
     if(table){const pos=C.coords(k),header=C.coords(table.ref.split(':')[0]).row,colors=table.color==='TableStyleMedium2'?['#345a82','#e1eff9']:table.color==='TableStyleMedium9'?['#846022','#fbefcf']:['#25635b','#e4f2eb'];td.style.setProperty('--table-fill',pos.row===header?colors[0]:(pos.row-header)%2?colors[1]:'white');td.classList.toggle('table-heading',pos.row===header)}else{td.style.removeProperty('--table-fill');td.classList.remove('table-heading')}
     td.classList.toggle('sheet-noted',!!s.comments?.[k]);if(s.comments?.[k])td.title+=' · '+s.comments[k].text;
+    td.classList.toggle('has-databar',!!barImg);td.style.backgroundImage=barImg;
     for(const edge of ['Left','Right','Top','Bottom'])td.style['border'+edge]=(f.border||'').split(' ').includes(edge.toLowerCase())?'1px solid #526c6b':'';
-    td.style.whiteSpace=f.wrap?'pre-wrap':'';td.style.overflowWrap=f.wrap?'anywhere':'';Object.assign(td.style,{fontFamily:f.font||'',fontSize:f.size?f.size+'pt':'',textDecoration:f.underline?'underline':'',fontWeight:f.bold?'700':'',fontStyle:f.italic?'italic':'',color:f.color||'',backgroundColor:rule?.color||f.fill||'',textAlign:f.align&&f.align!=='general'?f.align:((typeof val.value==='number')?'right':'left')});
+    td.style.whiteSpace=f.wrap?'pre-wrap':'';td.style.overflowWrap=f.wrap?'anywhere':'';Object.assign(td.style,{fontFamily:f.font||'',fontSize:f.size?f.size+'pt':'',textDecoration:f.underline?'underline':'',fontWeight:f.bold?'700':'',fontStyle:f.italic?'italic':'',color:f.color||'',backgroundColor:ruleBg||f.fill||'',textAlign:f.align&&f.align!=='general'?f.align:((typeof val.value==='number')?'right':'left')});
+    const sp=s.sparklines?.[k];
+    if(sp){const svg=sparklineSvg(s,sp,calc);if(svg){if(!text.textContent)td.replaceChildren(svg);else td.append(svg);td.title=(td.title?td.title+' · ':'')+'Minidiagram ('+sp.ref+')'}}
+    const vr=s.validations?.[k];
+    td.classList.toggle('has-validation',!!(vr?.type==='list'&&td.closest('#suiteGrid')));
+    td.style.boxShadow='';
+    if(vr?.type==='range'&&typeof val.value==='number'&&Number.isFinite(val.value)&&(val.value<vr.min||val.value>vr.max)){
+      td.style.boxShadow='inset 0 0 0 1.5px #e53935';td.title+=' · Utanför tillåtet intervall ('+vr.min+'–'+vr.max+')';
+    }else if(vr?.type==='list'&&td.closest('#suiteGrid')&&!SheetCommands.viewing&&!s.locked){
+      const dd=node('button','▾','cell-val-btn');dd.type='button';dd.tabIndex=-1;dd.title='Välj från lista';dd.setAttribute('aria-label','Välj från lista i '+k);
+      dd.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
+      dd.onclick=e=>{
+        e.preventDefault();e.stopPropagation();
+        const rect=dd.getBoundingClientRect();
+        const cmds=vr.items.map(optVal=>({label:optVal,icon:String(val.value??'')===optVal?'check':undefined}));
+        RibbonBridge.slideMenu(dd,rect.left,rect.bottom+2,cmds,idx=>{if(vr.items[idx]!==undefined)updateCells({[k]:typeAt(k,vr.items[idx])})});
+      };
+      td.append(dd);
+    }
     for(const ink of s.ink||[])if(ink.key===k){const img=new Image();img.src=ink.src;img.alt='Handskrift vid '+k;img.className='sheet-cell-ink';td.append(img)}
    }
  function locate(key,extend=false,focus=false){const c=C.coords(key);if(!c)return;const s=$('suiteScroll'),pos=s?[s.scrollLeft,s.scrollTop]:[0,0];
@@ -241,10 +324,24 @@ const SheetUI=(()=>{
      ['ANTAL','ANTAL(område)','Räknar celler som innehåller tal'],
      ['ANTALV','ANTALV(område)','Räknar alla ifyllda celler'],
      ['OM','OM(villkor; sant; falskt)','Returnerar olika värden beroende på villkor'],
+     ['OMFEL','OMFEL(värde; reservvärde)','Fångar formelfel och visar ett reservvärde'],
+     ['XLETAUPP','XLETAUPP(sök; sökvektor; returvektor; [saknas])','Modern uppslagning i rad eller kolumn'],
+     ['UNIK','UNIK(område)','Extraherar unika värden ur ett cellområde'],
+     ['SAMMANFOGA','SAMMANFOGA(avgränsare; hoppaTomma; område)','Slår ihop textvärden med avgränsare'],
+     ['VÄXLA','VÄXLA(uttryck; val1; res1; …; [standard])','Matchar ett uttryck mot flera alternativ'],
+     ['PRODUKTSUMMA','PRODUKTSUMMA(matris1; matris2)','Multiplicerar och summerar motsvarande celler'],
+     ['RANG','RANG(tal; område; [ordning])','Beräknar placering i ett talområde'],
      ['AVRUNDA','AVRUNDA(tal; decimaler)','Avrundar ett tal till angivet antal decimaler'],
      ['MIN','MIN(område)','Returnerar minsta talet'],
      ['MAX','MAX(område)','Returnerar största talet'],
+     ['MEDIAN','MEDIAN(område)','Returnerar medianen av talen'],
      ['ABS','ABS(tal)','Returnerar absolutbeloppet'],
+     ['XLOOKUP','XLOOKUP(lookup, lookup_range, return_range, [not_found])','Modern lookup function'],
+     ['IFERROR','IFERROR(value, fallback)','Returns fallback when a formula errors'],
+     ['TEXTJOIN','TEXTJOIN(delimiter, ignore_empty, range)','Joins values with a delimiter'],
+     ['UNIQUE','UNIQUE(range)','Returns unique values from a range'],
+     ['SWITCH','SWITCH(expr, val1, res1, ..., [default])','Matches an expression against cases'],
+     ['DATEDIF','DATEDIF(start, end, "D"|"M"|"Y")','Beräknar skillnad mellan två datum'],
      ['SUM','SUM(range)','Summerar tal (engelskt funktionsnamn)'],
      ['AVERAGE','AVERAGE(range)','Beräknar medelvärde (engelskt funktionsnamn)'],
      ['IF','IF(cond, true, false)','Villkorsuttryck (engelskt funktionsnamn)']
@@ -257,9 +354,10 @@ const SheetUI=(()=>{
  }
  function attachAutocomplete(val){
    const catalog=formulaCatalog();let activeIdx=0,matches=[];
-   function acceptItem(fnName){
+   function acceptItem(entry){
+     const [name,,,isNamed]=entry;
      const pos=val.selectionStart??val.value.length,before=val.value.slice(0,pos),after=val.value.slice(pos);
-     const replaced=before.replace(/[A-Za-zÅÄÖåäö_][\wÅÄÖåäö.]*$/,fnName+'(');
+     const replaced=before.replace(/[A-Za-zÅÄÖåäö_][\wÅÄÖåäö.]*$/,name+(isNamed?'':'('));
      val.value=replaced+after;val.setSelectionRange(replaced.length,replaced.length);
      hideSuggest();val.dispatchEvent(new Event('input',{bubbles:true}));val.focus();
    }
@@ -270,15 +368,17 @@ const SheetUI=(()=>{
      const m=/([A-Za-zÅÄÖåäö_][\wÅÄÖåäö.]*)$/.exec(before);
      if(!m||m[1].length<1)return;
      const q=m[1].toUpperCase();
-     matches=catalog.filter(([name])=>name.startsWith(q)).slice(0,8);
+     const named=Object.entries(model()?.namedRanges||{}).map(([k,v])=>[k,k,'Namngivet område (= '+v+')',true]);
+     matches=[...named,...catalog].filter(([name])=>name.toUpperCase().startsWith(q)).slice(0,8);
      if(!matches.length)return;
      activeIdx=0;
      suggestBox=node('div',undefined,'formula-suggest');suggestBox.setAttribute('role','listbox');
      const rect=val.getBoundingClientRect();
      suggestBox.style.left=Math.max(6,Math.min(rect.left,innerWidth-320))+'px';
      suggestBox.style.top=(rect.bottom+3)+'px';
-     matches.forEach(([name,sig,desc],idx)=>{
-       const b=button('',()=>acceptItem(name));
+     matches.forEach((entry,idx)=>{
+       const [,sig,desc]=entry;
+       const b=button('',()=>acceptItem(entry));
        b.onmousedown=e=>e.preventDefault();
        if(idx===0)b.classList.add('active');
        b.append(node('strong',sig),node('small',desc));
@@ -294,7 +394,7 @@ const SheetUI=(()=>{
        e.preventDefault();activeIdx=(activeIdx+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;
        [...suggestBox.children].forEach((el,i)=>el.classList.toggle('active',i===activeIdx));
      }else if(e.key==='Tab'||(e.key==='Enter'&&matches.length)){
-       e.preventDefault();e.stopImmediatePropagation();acceptItem(matches[activeIdx][0]);
+       e.preventDefault();e.stopImmediatePropagation();acceptItem(matches[activeIdx]);
      }else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideSuggest();}
    },true);
  }

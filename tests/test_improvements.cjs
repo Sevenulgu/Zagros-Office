@@ -290,8 +290,171 @@ function contrast(a, b) {
     });
     assert.ok(backupResult.before >= 2 && backupResult.restored === backupResult.before && backupResult.size > 200);
 
+    // 6. Zagros Office 21.0 Pro Features: Skriv Pro, Kalkyl Pro, Presentera Pro, Snapshots & Shortcuts (Ctrl+/)
+    // 6a. Keyboard Shortcuts modal via Ctrl+/
+    await page.keyboard.press('Control+/');
+    await page.locator('#dialog .shortcuts-grid').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#dialog .shortcuts-card').count(), 4);
+    await page.locator('#closeDialog').click();
+
+    // 6b. Skriv Pro: Floating toolbar, Slash menu (/), Checklist, Callout, Code, TOC, Word Goal, Typewriter, Snapshots
+    await page.evaluate(() => addDoc(makeDoc()));
+    await page.waitForFunction(() => document.body.dataset.office === 'word');
+    await page.evaluate(() => { ed.innerHTML = '<h1>Inledning</h1><p>Detta är en viktig mening för snabbformatering.</p><p><br></p>'; changed(); });
+    // Floating toolbar on text selection
+    await page.evaluate(() => {
+      const p = ed.querySelector('p');
+      const r = document.createRange();
+      r.setStart(p.firstChild, 12);
+      r.setEnd(p.firstChild, 18);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    });
+    await page.locator('#writerFloatBar').waitFor({ state: 'visible' });
+    await page.locator('#writerFloatBar button[data-float="bold"]').click();
+    assert.ok(await page.evaluate(() => ed.innerHTML.includes('<b>viktig</b>') || ed.innerHTML.includes('<strong>viktig</strong>')), 'Floating toolbar Bold must bold selection');
+
+    // Slash command menu (/check -> interactive checklist)
+    await page.evaluate(() => {
+      const lastP = ed.querySelectorAll('p')[1];
+      const r = document.createRange();
+      r.selectNodeContents(lastP);
+      r.collapse(true);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      ed.focus();
+    });
+    await page.keyboard.type('/check');
+    await page.locator('#writerSlashMenu').waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#editor .doc-checklist input[type=checkbox]').count(), 2);
+    await page.locator('#editor .doc-checklist input[type=checkbox]').first().click();
+    assert.equal(await page.locator('#editor .doc-checklist li.checked').count(), 1);
+
+    // Callout, Code Block, Auto-TOC, Word Goal, Typewriter
+    await page.evaluate(() => {
+      WriterPro.insertCallout('tip');
+      WriterPro.insertCodeBlock();
+      WriterPro.insertToc();
+    });
+    assert.equal(await page.locator('#editor .doc-callout[data-tone="tip"]').count(), 1);
+    assert.equal(await page.locator('#editor pre.doc-code').count(), 1);
+    assert.match(await page.locator('#editor .doc-toc').innerText(), /Inledning/);
+    await page.evaluate(() => { doc.layout.wordGoal = 200; OfficeStudio.wordPanel(); });
+    await page.locator('#writerWordGoalCard').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#writerWordGoalCard').innerText(), /200 ord/);
+    await page.evaluate(() => WriterPro.toggleTypewriter());
+    assert.equal(await page.evaluate(() => document.body.classList.contains('typewriter-mode')), true);
+    await page.evaluate(() => WriterPro.toggleTypewriter());
+    assert.equal(await page.evaluate(() => document.body.classList.contains('typewriter-mode')), false);
+
+    // Version Snapshots: save -> mutate -> restore
+    await page.evaluate(() => ZagrosEnhancements.openSnapshots());
+    await page.locator('#dialog input[aria-label="Namn på ögonblicksbild"]').fill('Milstolpe 1');
+    await page.getByRole('button', { name: 'Spara ögonblicksbild', exact: true }).click();
+    await page.locator('#dialog .snapshot-row').first().waitFor({ state: 'visible' });
+    await page.locator('#closeDialog').click();
+    await page.evaluate(() => { ed.innerHTML = '<p>Tillfällig ändring</p>'; changed(); });
+    assert.equal(await page.locator('#editor .doc-callout').count(), 0);
+    await page.evaluate(() => ZagrosEnhancements.openSnapshots());
+    await page.locator('#dialog .snapshot-row').first().getByRole('button', { name: 'Återställ', exact: true }).click();
+    assert.equal(await page.locator('#editor .doc-callout').count(), 1, 'Restoring snapshot must restore callout block');
+
+    // 6c. Kalkyl Pro: XLOOKUP/XLETAUPP, IFERROR/OMFEL, TEXTJOIN+UNIQUE, SWITCH, DATEDIF, &, Named Ranges, Data Bars, Sparklines, Data Validation
+    await page.evaluate(() => PapyraSuite.create('xlsx', true));
+    await page.locator('#suiteGrid').waitFor({ state: 'visible' });
+    const calcPro = await page.evaluate(async () => {
+      const b = doc.layout.suite, s = b.sheets[0];
+      b.namedRanges = { Moms: '0.25', Priser: 'B1:B3' };
+      b.namedRangesEdited = true;
+      s.cells = {
+        A1: { value: 'Äpple', edited: true }, B1: { value: 20, edited: true },
+        A2: { value: 'Päron', edited: true }, B2: { value: 35, edited: true },
+        A3: { value: 'Äpple', edited: true }, B3: { value: 45, edited: true },
+        C1: { formula: SheetCalc.normalize('XLETAUPP("Päron"; A1:A3; B1:B3; "Ej hittad")'), edited: true },
+        C2: { formula: SheetCalc.normalize('OMFEL(1/0; "Säkert")'), edited: true },
+        C3: { formula: SheetCalc.normalize('SAMMANFOGA(", "; SANT; UNIK(A1:A3))'), edited: true },
+        C4: { formula: SheetCalc.normalize('VÄXLA(2; 1; "Ett"; 2; "Två"; "Annat")'), edited: true },
+        C5: { formula: SheetCalc.normalize('DATEDIF("2024-01-01"; "2026-01-01"; "Y")'), edited: true },
+        C6: { formula: SheetCalc.normalize('SUMMA(Priser)*Moms'), edited: true },
+        C7: { formula: SheetCalc.normalize('"Tot: " & B1'), edited: true }
+      };
+      s.rules = [{ ref: 'B1:B3', op: 'databar', color: '#24a159', added: true }];
+      s.sparklines = { D1: { ref: 'B1:B3', kind: 'line', color: '#1e8e4e' } };
+      s.validations = { E1: { type: 'list', items: ['Klar', 'Pågår'] } };
+      s.featureEdit = { ...(s.featureEdit || {}), rules: true, validations: true, sparklines: true };
+      PapyraSuite.commit(b);
+      const eng = SheetCalc.engine(b);
+      const blob = await PapyraSuite.exportFile();
+      const reread = await PapyraBook.read(await OfficePackage.load(blob), {});
+      return {
+        xlookup: eng(s, 'C1').value,
+        iferror: eng(s, 'C2').value,
+        textjoinUnique: eng(s, 'C3').value,
+        sw: eng(s, 'C4').value,
+        datedif: eng(s, 'C5').value,
+        named: eng(s, 'C6').value,
+        concat: eng(s, 'C7').value,
+        savedNamed: reread.namedRanges
+      };
+    });
+    assert.equal(calcPro.xlookup, 35);
+    assert.equal(calcPro.iferror, 'Säkert');
+    assert.equal(calcPro.textjoinUnique, 'Äpple, Päron');
+    assert.equal(calcPro.sw, 'Två');
+    assert.equal(calcPro.datedif, 2);
+    assert.equal(calcPro.named, 25);
+    assert.equal(calcPro.concat, 'Tot: 20');
+    assert.equal(calcPro.savedNamed.Moms, '0.25');
+    assert.ok(await page.locator('#suiteGrid td.has-databar').count() >= 3);
+    assert.equal(await page.locator('#suiteGrid td[data-cell="D1"] svg.cell-sparkline').count(), 1);
+    await page.locator('#suiteGrid td[data-cell="E1"] .cell-val-btn').click();
+    await page.getByRole('menuitem', { name: 'Klar', exact: true }).click();
+    assert.equal(await page.locator('#suiteGrid td[data-cell="E1"] .sheet-cell-text').innerText(), 'Klar');
+
+    // 6d. Presentera Pro: Extended Shapes, Arrange/Style/Lock Inspector, Slide Footer & Numbers, Keynote Light Table, Enhanced Presenter View
+    await page.evaluate(() => PapyraSuite.create('pptx', true));
+    await page.locator('.slide-stage .slide-canvas').waitFor({ state: 'visible' });
+    await page.locator('.office-menu-tabs').getByRole('button', { name: 'Infoga', exact: true }).click();
+    await page.locator('.suite-ribbon select[aria-label="Figur"]').selectOption('roundRect');
+    await page.locator('.slide-inspector .slide-arrange-grid').waitFor({ state: 'visible' });
+    // Apply shadow & border & lock object
+    await page.locator('.slide-inspector').getByRole('button', { name: 'Lägg till skugga', exact: true }).click();
+    await page.locator('.slide-inspector select[aria-label="Kantlinje"]').selectOption('2');
+    assert.ok(await page.locator('.slide-stage .selected-object').evaluate(el => !!el.style.boxShadow && el.style.border.includes('2px')));
+    await page.locator('.slide-inspector .slide-arrange-grid').getByRole('button', { name: 'Lås', exact: true }).click();
+    assert.equal(await page.locator('.slide-stage .selected-object.locked-object').count(), 1);
+    assert.equal(await page.locator('.slide-stage .selected-object .resize-handle').count(), 0, 'Locked object must hide resize handles');
+
+    // Slide Master footer & slide numbers
+    await page.evaluate(() => SlideUI.masterDialog());
+    await page.getByLabel('Sidfot på alla bilder').fill('Zagros Pro 21');
+    await page.getByLabel('Bildnummer').selectOption('1');
+    await page.locator('#dialog').getByRole('button', { name: 'Spara', exact: true }).click();
+    assert.match(await page.locator('.slide-stage .slide-footer-bar').innerText(), /Zagros Pro 21/);
+
+    // Keynote Light Table (Bildsorterare)
+    await page.locator('.office-menu-tabs').getByRole('button', { name: 'Visa', exact: true }).click();
+    await page.locator('.suite-ribbon').getByRole('button', { name: 'Bildsorterare', exact: true }).click();
+    await page.locator('#slideLightTable').waitFor({ state: 'visible' });
+    assert.ok(await page.locator('#slideLightTable .light-table-card').count() >= 2);
+    await page.locator('#slideLightTable .light-table-card').first().dblclick();
+    await page.locator('.slide-stage .slide-canvas').waitFor({ state: 'visible' });
+
+    // Enhanced Presenter View: per-slide timer & A+ notes sizing
+    await page.evaluate(() => SlideUI.presentFrom(0, { presenter: true, curtain: true, jump: true }));
+    await page.locator('.presenter-slide-clock').waitFor({ state: 'visible' });
+    const beforeSize = await page.locator('.presenter-notes p').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    await page.locator('.presenter-notes-head').getByRole('button', { name: 'A+', exact: true }).click();
+    const afterSize = await page.locator('.presenter-notes p').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    assert.ok(afterSize > beforeSize, 'A+ should enlarge speaker notes font');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.slide-show'));
+
     assert.deepEqual(errors, []);
-    console.log('ALL IMPROVEMENTS VERIFIED: theme/contrast, Markdown live+import, CSV import, freeze panes, wheel scroll, autocomplete, Find&Replace (Kalkyl+Presentera), sheet management+ref rewrite, SVG charts, Presentera Start text/rich PPTX/8 handles/rotate/Presenter View/laser/pen, Command Palette, favorites, pinning, ZIP backup/restore.');
+    console.log('ALL 20.0 + 21.0 PRO IMPROVEMENTS VERIFIED: macOS design/themes, Skriv Pro (floating bar, / slash menu, checklist, callout, code, TOC, word goal, typewriter), Kalkyl Pro (XLOOKUP/OMFEL/UNIQUE/TEXTJOIN/SWITCH/DATEDIF/Named Ranges, data bars, sparklines, validation dropdown), Presentera Pro (shapes, arrange/lock/shadow/border, footer/numbers, Light Table, Presenter View slide timer+notes zoom), Version Snapshots, Shortcuts (Ctrl+/), Command Palette, ZIP backup/restore.');
   } finally {
     await browser.close();
   }

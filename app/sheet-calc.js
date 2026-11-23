@@ -5,10 +5,10 @@ const SheetCalc=(()=>{
   const address=(r,c)=>colName(c)+r;
   function area(a,b=a){const p=coords(a),q=coords(b);if(!p||!q)throw Error('Ogiltig celladress.');return {r1:Math.min(p.row,q.row),r2:Math.max(p.row,q.row),c1:Math.min(p.col,q.col),c2:Math.max(p.col,q.col)}}
   function enumerate(a,b){const {r1,r2,c1,c2}=area(a,b);if((r2-r1+1)*(c2-c1+1)>50000)throw Error('Markera högst 50 000 celler åt gången.');const keys=[];for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)keys.push(address(r,c));return keys}
-  const local={SUMMA:'SUM',MEDEL:'AVERAGE',ANTAL:'COUNT',ANTALV:'COUNTA',OM:'IF',AVRUNDA:'ROUND',SANT:'TRUE',FALSKT:'FALSE'};
+  const local={SUMMA:'SUM',MEDEL:'AVERAGE',ANTAL:'COUNT',ANTALV:'COUNTA',OM:'IF',AVRUNDA:'ROUND',SANT:'TRUE',FALSKT:'FALSE',OMFEL:'IFERROR',XLETAUPP:'XLOOKUP',UNIK:'UNIQUE',PRODUKTSUMMA:'SUMPRODUCT',RANG:'RANK',SAMMANFOGA:'TEXTJOIN',VÄXLA:'SWITCH'};
   function normalize(f){
     const unquoted=f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/g,'');
-    const swedish=unquoted.includes(';')||/\b(?:SUMMA|MEDEL|ANTALV?|OM|AVRUNDA)\s*\(/i.test(unquoted)||!/[A-ZÅÄÖ]+\s*\(/i.test(unquoted);
+    const swedish=unquoted.includes(';')||/\b(?:SUMMA|MEDEL|ANTALV?|OM|OMFEL|AVRUNDA|XLETAUPP|UNIK|PRODUKTSUMMA|RANG|SAMMANFOGA|VÄXLA)\s*\(/i.test(unquoted)||!/[A-ZÅÄÖ]+\s*\(/i.test(unquoted);
     return f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|[A-Za-zÅÄÖ]+(?=\s*\()|;|\d+,\d+/gi,m=>{
       if(m===';')return ',';
       if(swedish&&/^\d+,\d+$/.test(m))return m.replace(',','.');
@@ -17,22 +17,26 @@ const SheetCalc=(()=>{
   }
   function parse(formula){
     if(formula.length>8192)throw Error('#FORMEL!');
-    const token=/\s*(?:(\d+(?:\.\d*)?(?:E[+-]?\d+)?|\.\d+)|("(?:[^"]|"")*")|('(?:[^']|'')+'|\$?[A-Z_ÅÄÖ][A-Z0-9_ÅÄÖ.\$]*)|(#REF!|<>|<=|>=|[+\-*/^%=<>()!:,]))/giy;
+    const token=/\s*(?:(\d+(?:\.\d*)?(?:E[+-]?\d+)?|\.\d+)|("(?:[^"]|"")*")|('(?:[^']|'')+'|\$?[A-Z_ÅÄÖ][A-Z0-9_ÅÄÖ.\$]*)|(#REF!|<>|<=|>=|[+\-*/^%&=<>()!:,]))/giy;
     const parts=[];let at=0;
     while(at<formula.trimEnd().length){token.lastIndex=at;const m=token.exec(formula);if(!m)throw Error('#EJ STÖD!');parts.push(m.slice(1).find(x=>x!==undefined));at=token.lastIndex}
     let pos=0;const peek=()=>parts[pos],take=()=>parts[pos++];function need(v){if(take()!==v)throw Error('#FORMEL!')}
-    const rank={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'+':2,'-':2,'*':3,'/':3,'^':4};
+    const rank={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'&':2,'+':3,'-':3,'*':4,'/':4,'^':5};
     function expr(min=0){
       let t=take(),n;if(!t)throw Error('#FORMEL!');
-      if(t==='+'||t==='-')n={op:'sign',t,a:expr(4)};
+      if(t==='+'||t==='-')n={op:'sign',t,a:expr(5)};
       else if(t.toUpperCase()==='#REF!')n={error:'#REF!'};
       else if(t==='('){n=expr();need(')')}
       else if(/^[\d.]/.test(t))n={value:Number(t)};
       else if(t.startsWith('"'))n={value:t.slice(1,-1).replace(/""/g,'"')};
       else if(peek()==='('){take();const args=[];if(peek()!==')'){do{args.push(expr());if(peek()!==',')break;take()}while(true)}need(')');n={fn:t.toUpperCase(),args}}
       else{let sheet=null;if(peek()==='!'){take();sheet=t.replace(/^'|'$/g,'').replace(/''/g,"'");t=take()}
-        if(!sheet&&/^(TRUE|FALSE)$/i.test(t))n={value:t.toUpperCase()==='TRUE'};
-        else{const key=String(t).replaceAll('$','').toUpperCase();if(!coords(key))throw Error('#EJ STÖD!');n={key,sheet};if(peek()===':'){take();n.end=String(take()).replaceAll('$','').toUpperCase();if(!coords(n.end))throw Error('#REF!')}}}
+        if(!sheet&&/^(TRUE|FALSE|SANT|FALSKT)$/i.test(t))n={value:/^(TRUE|SANT)$/i.test(t)};
+        else{const key=String(t).replaceAll('$','').toUpperCase();
+          if(coords(key)){n={key,sheet};if(peek()===':'){take();n.end=String(take()).replaceAll('$','').toUpperCase();if(!coords(n.end))throw Error('#REF!')}}
+          else if(!sheet&&/^[A-Z_ÅÄÖ][A-Z0-9_ÅÄÖ.]*$/i.test(t))n={named:t};
+          else throw Error('#EJ STÖD!');
+        }}
       while(peek()==='%'){take();n={op:'percent',a:n}}
       while((rank[peek()]||0)>min){const op=take();n={op,a:n,b:expr(op==='^'?rank[op]-1:rank[op])}}return n;
     }
@@ -40,6 +44,26 @@ const SheetCalc=(()=>{
   }
   function engine(book){
     const cache=new Map(),active=new Set();const scalar=v=>Array.isArray(v)?v[0]:v;
+    const toList=v=>Array.isArray(v)?v.flat(Infinity):[v];
+    const eqVal=(a,b)=>typeof a==='string'&&typeof b==='string'?a.toLocaleLowerCase('sv')===b.toLocaleLowerCase('sv'):a===b;
+    function toDate(v){
+      v=scalar(v);
+      if(typeof v==='number'&&Number.isFinite(v))return new Date(Date.UTC(book.date1904?1904:1899,book.date1904?0:11,book.date1904?1:30)+v*86400000);
+      if(typeof v==='string'&&v.trim()){const d=new Date(v.trim());if(Number.isFinite(d.getTime()))return d}
+      throw Error('#VÄRDEFEL!');
+    }
+    function resolveNamed(name,s){
+      const map=book.namedRanges;if(!map)throw Error('#EJ STÖD!');
+      const low=name.toLocaleLowerCase('sv');
+      const entry=Object.entries(map).find(([k])=>k.toLocaleLowerCase('sv')===low);
+      if(!entry)throw Error('#EJ STÖD!');
+      const id='!named:'+low;if(active.has(id))throw Error('#CIRKEL!');
+      active.add(id);
+      try{
+        const rawRef=String(entry[1]??'').trim().replace(/^=/,'');
+        return ev(parse(normalize(rawRef)),s);
+      }finally{active.delete(id)}
+    }
     function number(v){v=scalar(v);if(v==null||v==='')return 0;const n=Number(v);if(!Number.isFinite(n))throw Error('#VÄRDEFEL!');return n}
     function cell(sheet,key){
       const id=sheet.path+'!'+key;if(cache.has(id))return cache.get(id);
@@ -50,16 +74,63 @@ const SheetCalc=(()=>{
     function ev(n,s){
       if(n.error)throw Error(n.error);
       if('value' in n)return n.value;
+      if(n.named)return resolveNamed(n.named,s);
       if(n.key){const sh=n.sheet?book.sheets.find(x=>x.name.toLowerCase()===n.sheet.toLowerCase()):s;if(!sh)throw Error('#REF!');return n.end?enumerate(n.key,n.end).map(k=>cell(sh,k)):cell(sh,n.key)}
-      if(n.fn){if(n.fn==='IF'){if(n.args.length<2||n.args.length>3)throw Error('#FORMEL!');return ev(n.args[0],s)?ev(n.args[1],s):n.args[2]?ev(n.args[2],s):false}
-        const localName=n.fn.replace(/^_XLFN\./,''),next=Formulas14.byName.get(localName);
+      if(n.fn){
+        const localName=n.fn.replace(/^_XLFN\./,'');
+        if(localName==='IF'){if(n.args.length<2||n.args.length>3)throw Error('#FORMEL!');return ev(n.args[0],s)?ev(n.args[1],s):n.args[2]?ev(n.args[2],s):false}
+        if(localName==='IFERROR'){if(n.args.length!==2)throw Error('#FORMEL!');try{return ev(n.args[0],s)}catch{return ev(n.args[1],s)}}
+        if(localName==='SWITCH'){
+          if(n.args.length<3)throw Error('#FORMEL!');
+          const target=scalar(ev(n.args[0],s));
+          for(let i=1;i+1<n.args.length;i+=2)if(eqVal(target,scalar(ev(n.args[i],s))))return ev(n.args[i+1],s);
+          if(n.args.length%2===0)return ev(n.args.at(-1),s);
+          throw Error('#SAKNAS!');
+        }
+        if(localName==='XLOOKUP'){
+          if(n.args.length<3||n.args.length>5)throw Error('#FORMEL!');
+          const needle=scalar(ev(n.args[0],s)),lk=toList(ev(n.args[1],s)),ret=toList(ev(n.args[2],s));
+          const mode=n.args[4]?number(ev(n.args[4],s)):0;
+          let idx=lk.findIndex(v=>eqVal(v,needle));
+          if(idx<0&&mode!==0&&typeof needle==='number'){
+            let best=-1;
+            lk.forEach((v,i)=>{if(typeof v!=='number')return;if(mode===-1&&v<=needle&&(best<0||v>lk[best]))best=i;if(mode===1&&v>=needle&&(best<0||v<lk[best]))best=i});
+            idx=best;
+          }
+          if(idx>=0)return ret[idx]??'';
+          if(n.args[3])return ev(n.args[3],s);
+          throw Error('#SAKNAS!');
+        }
+        if(localName==='TEXTJOIN'){
+          if(n.args.length<3)throw Error('#FORMEL!');
+          const delim=String(scalar(ev(n.args[0],s))??''),ign=Boolean(scalar(ev(n.args[1],s)));
+          const vals=n.args.slice(2).flatMap(arg=>toList(ev(arg,s)));
+          return vals.filter(v=>!ign||(v!=null&&String(v)!=='')).map(v=>v==null?'':String(v)).join(delim);
+        }
+        if(localName==='UNIQUE'){
+          if(n.args.length<1)throw Error('#FORMEL!');
+          const vals=toList(ev(n.args[0],s)).filter(v=>v!=null&&v!==''),out=[];
+          for(const v of vals)if(!out.some(x=>eqVal(x,v)))out.push(v);
+          return out.length?out:[''];
+        }
+        if(localName==='DATEDIF'){
+          if(n.args.length!==3)throw Error('#FORMEL!');
+          const d1=toDate(ev(n.args[0],s)),d2=toDate(ev(n.args[1],s)),u=String(scalar(ev(n.args[2],s))||'D').toUpperCase();
+          if(d2<d1)throw Error('#TAL!');
+          if(u==='D')return Math.round((d2-d1)/86400000);
+          const months=(d2.getUTCFullYear()-d1.getUTCFullYear())*12+(d2.getUTCMonth()-d1.getUTCMonth())-(d2.getUTCDate()<d1.getUTCDate()?1:0);
+          if(u==='M')return months;
+          if(u==='Y')return Math.floor(months/12);
+          throw Error('#VÄRDEFEL!');
+        }
+        const next=Formulas14.byName.get(localName);
         if(next)return next.run(n.args.map(arg=>ev(arg,s)));
         const extended=OfficeFormulas.byName.get(localName);
         if(extended)return OfficeFormulas.evaluate(extended,n.args.map(arg=>ev(arg,s)),book);
         const list=n.args.flatMap(x=>ev(x,s)),nums=list.filter(v=>typeof v==='number'),sum=nums.reduce((a,b)=>a+b,0);
-        switch(n.fn){case 'TRUE':return true;case 'FALSE':return false;case 'SUM':return sum;case 'AVERAGE':if(!nums.length)throw Error('#DIV/0!');return sum/nums.length;case 'COUNT':return nums.length;case 'COUNTA':return list.filter(x=>x!=null&&x!=='').length;case 'MIN':return nums.length?Math.min(...nums):0;case 'MAX':return nums.length?Math.max(...nums):0;case 'ABS':return Math.abs(number(list[0]));case 'ROUND':{const v=number(list[0]),k=10**number(list[1]);return Math.sign(v)*Math.round(Math.abs(v)*k)/k}default:throw Error('#EJ STÖD!')}}
+        switch(localName){case 'TRUE':return true;case 'FALSE':return false;case 'SUM':return sum;case 'AVERAGE':if(!nums.length)throw Error('#DIV/0!');return sum/nums.length;case 'COUNT':return nums.length;case 'COUNTA':return list.filter(x=>x!=null&&x!=='').length;case 'MIN':return nums.length?Math.min(...nums):0;case 'MAX':return nums.length?Math.max(...nums):0;case 'ABS':return Math.abs(number(list[0]));case 'ROUND':{const v=number(list[0]),k=10**number(list[1]);return Math.sign(v)*Math.round(Math.abs(v)*k)/k}default:throw Error('#EJ STÖD!')}}
       const a=scalar(ev(n.a,s));if(n.op==='sign')return number(a)*(n.t==='-'?-1:1);if(n.op==='percent')return number(a)/100;
-      const b=scalar(ev(n.b,s));switch(n.op){case '=':return a===b;case '<>':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b;case '+':return number(a)+number(b);case '-':return number(a)-number(b);case '*':return number(a)*number(b);case '/':if(number(b)===0)throw Error('#DIV/0!');return number(a)/number(b);case '^':return number(a)**number(b)}
+      const b=scalar(ev(n.b,s));switch(n.op){case '=':return a===b;case '<>':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b;case '&':return String(a??'')+String(b??'');case '+':return number(a)+number(b);case '-':return number(a)-number(b);case '*':return number(a)*number(b);case '/':if(number(b)===0)throw Error('#DIV/0!');return number(a)/number(b);case '^':return number(a)**number(b)}
     }
     return (s,k)=>{try{return {value:cell(s,k)}}catch(e){return {error:e.message,value:e.message==='#EJ STÖD!'?s.cells[k]?.cached:undefined}}};
   }

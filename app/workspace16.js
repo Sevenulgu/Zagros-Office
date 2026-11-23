@@ -18,13 +18,21 @@
     const list=node('div',undefined,'office-recents');
     const current=doc?{...infoFor(doc),name:$('title').value}:null;
     const recent=[...(current?[current]:[]),...library.filter(i=>i.id!==current?.id)];
+    function fmtUpdated(ts){
+      if(!ts)return '';
+      const d=new Date(ts),now=new Date();
+      if(d.toDateString()===now.toDateString())return 'Idag '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+      return d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+    }
     function render(){
       const q=search.value.trim().toLocaleLowerCase('sv');
       list.replaceChildren();
       for(const item of recent.filter(i=>(!filter.value||fileKind(i)===filter.value)&&[i.name,i.diskName].some(s=>s?.toLocaleLowerCase('sv').includes(q)))){
         const b=button('',protect(async()=>{dialog.close();await choose(item.id);}));
         addDocumentIcon(b,item,item.name);
-        const copy=node('span');copy.append(node('strong',item.name),node('small',item.diskName||documentTypes[fileKind(item)].label));
+        const when=fmtUpdated(item.updated);
+        const sub=(item.diskName||documentTypes[fileKind(item)].label)+(when?' · '+when:'');
+        const copy=node('span');copy.append(node('strong',item.name),node('small',sub));
         b.append(copy);if(item.id===current?.id)b.append(node('small','Öppet','office-current'));list.append(b);
       }
       if(!list.children.length)list.append(node('p','Inga dokument matchar sökningen.','dlg-note'));
@@ -33,7 +41,9 @@
     const backupRow=node('div',undefined,'office-backup-bar');
     backupRow.append(
       button('Säkerhetskopiera bibliotek (ZIP)',()=>window.ZagrosEnhancements?.exportBackupZip(),undefined,'archive'),
-      button('Återställ säkerhetskopia',()=>window.ZagrosEnhancements?.importBackupZip(),undefined,'upload')
+      button('Återställ säkerhetskopia',()=>window.ZagrosEnhancements?.importBackupZip(),undefined,'upload'),
+      button('Versionshistorik',()=>window.ZagrosEnhancements?.openSnapshots(),undefined,'history'),
+      button('Kortkommandon',()=>window.ZagrosEnhancements?.openShortcuts(),undefined,'keyboard')
     );
     body.append(row,bar,list,backupRow);render();actions.firstElementChild.focus();
   }

@@ -45,8 +45,137 @@ const SheetCommands=(()=>{
      section('Analysera data');const dl=node('dl',undefined,'sheet-stats');
      for(const [label,v] of [['Område',range()],['Ifyllda celler',values.filter(v=>v!=null&&v!=='').length],['Tal',nums.length],['Summa',sum],['Medelvärde',nums.length?sum/nums.length:'—'],['Lägsta',nums.length?Math.min(...nums):'—'],['Högsta',nums.length?Math.max(...nums):'—']])dl.append(node('dt',label),node('dd',typeof v==='number'?v.toLocaleString('sv-SE'):v));body.append(dl);
    }
-   function rule(){const operation=opt([['greaterThan','Större än'],['lessThan','Mindre än'],['equal','Lika med']]),value=input('0'),color=input('#fde1ae');value.type='number';value.step='any';value.required=true;color.type='color';
-     fields('Villkorsstyrd formatering',[['Villkor',operation],['Värde',value],['Cellfärg',color]],(op,v,c)=>patch('rules',{rules:[...s.rules||[],{ref:range(),op,value:Number(v),color:c,added:true}]},'Lade till färgregel för '+range()),'Skapa regel')}
+   function rule(){
+     ensure();
+     const operation=opt([
+       ['greaterThan','Större än'],
+       ['lessThan','Mindre än'],
+       ['equal','Lika med'],
+       ['between','Mellan två tal'],
+       ['contains','Innehåller text'],
+       ['duplicates','Dubbletter i området'],
+       ['databar','Datastapel (i cell)'],
+       ['colorscale','Färgskala (låg → hög)']
+     ]);
+     const value=input('0'),value2=input('100'),color=input('#fde1ae');
+     value.step='any';value2.type='number';value2.step='any';color.type='color';
+     function syncFields(){
+       const op=operation.value;
+       const needsVal=['greaterThan','lessThan','equal','between','contains'].includes(op);
+       const needsVal2=op==='between';
+       value.type=op==='contains'?'text':'number';
+       value.required=needsVal;
+       value2.required=needsVal2;
+       if(value.closest('label'))value.closest('label').hidden=!needsVal;
+       if(value2.closest('label'))value2.closest('label').hidden=!needsVal2;
+       if((op==='databar'||op==='colorscale')&&color.value==='#fde1ae')color.value='#30b96a';
+     }
+     operation.onchange=syncFields;
+     fields('Villkorsstyrd formatering',[['Villkor',operation],['Värde',value],['Övre värde',value2],['Cellfärg',color]],(op,v,v2,c)=>{
+       const entry={ref:range(),op,color:c,added:true};
+       if(op==='contains')entry.text=String(v||'').trim();
+       else if(op==='between'){entry.value=Number(v);entry.value2=Number(v2)}
+       else if(['greaterThan','lessThan','equal'].includes(op))entry.value=Number(v);
+       patch('rules',{rules:[...s.rules||[],entry]},'Lade till färgregel för '+range());
+     },'Skapa regel');
+     syncFields();
+     if((s.rules||[]).some(r=>r.ref===range())){
+       body.append(controls(PapyraSuite.action('Rensa regler för '+range(),()=>{
+         dialog.close();patch('rules',{rules:(s.rules||[]).filter(r=>r.ref!==range())},'Rensade regler för '+range());
+       },'trash-2')));
+     }
+   }
+   function validation(){
+     ensure();
+     const existing=s.validations?.[a.start()];
+     const kind=opt([['list','Rullgardinslista (semikolonseparerad)'],['range','Talintervall (min–max)'],['clear','Ta bort datavalidering']]);
+     if(existing?.type==='range')kind.value='range';
+     const listInput=input(existing?.items?.join('; ')||'Pågår; Klar; Väntar');
+     const minInput=input(existing?.min!=null?String(existing.min):'0');minInput.type='number';minInput.step='any';
+     const maxInput=input(existing?.max!=null?String(existing.max):'100');maxInput.type='number';maxInput.step='any';
+     function syncVal(){
+       const k=kind.value;
+       if(listInput.closest('label'))listInput.closest('label').hidden=k!=='list';
+       if(minInput.closest('label'))minInput.closest('label').hidden=k!=='range';
+       if(maxInput.closest('label'))maxInput.closest('label').hidden=k!=='range';
+     }
+     kind.onchange=syncVal;
+     fields('Datavalidering · '+range(),[['Typ av regel',kind],['Alternativ (t.ex. Ja; Nej; Kanske)',listInput],['Minsta tillåtna tal',minInput],['Största tillåtna tal',maxInput]],(k,lst,mn,mx)=>{
+       const next={...(s.validations||{})};
+       for(const cellKey of keys()){
+         if(k==='clear')delete next[cellKey];
+         else if(k==='list'){
+           const items=lst.split(/[;,\n]/).map(x=>x.trim()).filter(Boolean);
+           if(!items.length)throw Error('Ange minst ett val i rullgardinslistan.');
+           next[cellKey]={type:'list',items};
+         }else if(k==='range'){
+           const min=Number(mn),max=Number(mx);
+           if(!Number.isFinite(min)||!Number.isFinite(max)||min>max)throw Error('Ange ett giltigt talintervall där min ≤ max.');
+           next[cellKey]={type:'range',min,max};
+         }
+       }
+       patch('validations',{validations:next},k==='clear'?'Tog bort datavalidering i '+range():'Skapade datavalidering i '+range());
+     },'Spara');
+     syncVal();
+   }
+   function sparkline(){
+     ensure();
+     const targetKey=a.start(),existing=s.sparklines?.[targetKey];
+     const defaultRef=existing?.ref||(a.start()!==a.end()?range():'B2:E2');
+     const refInput=input(defaultRef);refInput.placeholder='B2:E2';
+     const styleOpt=opt([['line','Linjediagram'],['bar','Stapeldiagram']]);
+     if(existing?.kind)styleOpt.value=existing.kind;
+     const col=input(existing?.color||'#1e8e4e');col.type='color';
+     fields('Minidiagram (Sparkline) i '+targetKey,[['Dataområde',refInput],['Typ',styleOpt],['Färg',col]],(ref,kind,color)=>{
+       const parts=ref.trim().toUpperCase().split(':');
+       if(parts.length!==2||parts.some(k=>!C.coords(k)))throw Error('Ange ett giltigt cellområde, till exempel B2:E2.');
+       const next={...(s.sparklines||{}),[targetKey]:{ref:parts.join(':'),kind,color}};
+       patch('sparklines',{sparklines:next},'Infogade minidiagram i '+targetKey);
+     },'Infoga');
+     if(existing){
+       body.append(controls(PapyraSuite.action('Ta bort minidiagram',()=>{
+         const next={...(s.sparklines||{})};delete next[targetKey];
+         dialog.close();patch('sparklines',{sparklines:next},'Tog bort minidiagram i '+targetKey);
+       },'trash-2')));
+     }
+   }
+   function namedRanges(){
+     ensure();
+     section('Namngivna områden');
+     const map={...(book.namedRanges||{})};
+     const list=node('div',undefined,'dlg-list');
+     const entries=Object.entries(map);
+     if(!entries.length)list.append(node('p','Inga namngivna områden ännu. Skapa t.ex. ”Moms” = 0,25 eller ”Intakter” = B2:E2 och använd namnet direkt i formler.','dlg-note'));
+     for(const [name,ref] of entries){
+       const row=node('div',undefined,'snapshot-row');
+       const info=node('div');info.append(node('strong',name),node('small','= '+ref));
+       const acts=node('div');acts.style.display='flex';acts.style.gap='6px';
+       if(/^[A-Z]+\d+(?::[A-Z]+\d+)?$/i.test(String(ref).trim())){
+         acts.append(PapyraSuite.action('Gå till',()=>{dialog.close();a.go(String(ref).trim())}));
+       }
+       acts.append(PapyraSuite.action('Ta bort',()=>{
+         const next={...(book.namedRanges||{})};delete next[name];
+         PapyraSuite.commit({...book,namedRanges:next,namedRangesEdited:true});
+         namedRanges();
+       },'trash-2'));
+       row.append(info,acts);list.append(row);
+     }
+     const nameIn=input('');nameIn.placeholder='t.ex. Moms eller Intakter';
+     const refIn=input(range());refIn.placeholder='t.ex. B2:E2 eller 0,25';
+     const form=node('form');form.style.marginTop='12px';
+     form.append(field('Namn (bokstäver, siffror, _)',nameIn),field('Referens eller värde',refIn),controls(button('Lägg till namn',null,'primary','tag')));
+     form.onsubmit=protect(e=>{
+       e.preventDefault();
+       const nm=nameIn.value.trim(),rf=refIn.value.trim();
+       if(!/^[A-Za-zÅÄÖåäö_][A-Za-z0-9ÅÄÖåäö_.]*$/.test(nm)||C.coords(nm))throw Error('Ange ett giltigt namn som inte är en celladress.');
+       if(!rf)throw Error('Ange en cellreferens eller ett värde.');
+       const next={...(book.namedRanges||{}),[nm]:rf};
+       PapyraSuite.commit({...book,namedRanges:next,namedRangesEdited:true});
+       notify('Namnet ”'+nm+'” sparat.');
+       namedRanges();
+     });
+     body.append(list,form);nameIn.focus();
+   }
    function table(){ensure();const r=a.bounds(),ref=range(),cells={...s.cells},headers=[],seen=new Set();if(r.r1===r.r2)throw Error('Markera en rubrikrad och minst en datarad.');
      if(keys().some(k=>a.readOnly(s,k)||s.tables?.some(t=>inRange(t.ref,k))||s.merges.some(m=>inRange(m,k))))throw Error('Välj ett område utan andra tabeller eller sammanfogade celler.');
      for(let j=r.c1;j<=r.c2;j++){const k=C.address(r.r1,j),c=s.cells[k];let h=String(c?.value??'').trim()||'Kolumn '+(j-r.c1+1);
@@ -120,12 +249,12 @@ const SheetCommands=(()=>{
    function changeMode(){viewOnly=!viewOnly;$('title').readOnly=viewOnly;record=brush=null;PapyraSuite.render()}
    function shift(insert){ensure();const opts=opt(insert?[['row','Flytta celler nedåt'],['col','Flytta celler åt höger']]:[['row','Flytta celler uppåt'],['col','Flytta celler åt vänster']]);
      fields(insert?'Infoga celler':'Ta bort celler',[['Förskjutning',opts]],axis=>a.shiftCells(axis,insert),insert?'Infoga':'Fortsätt')}
-   return {shift,formula,comment,history,summary,rule,table,filter,unfilter,freeze,ink,settings,profile,tools,clip,pasteBrush,merge,calculate,decimals,setNumber,checks,changeMode,automate,transform,
+   return {shift,formula,comment,history,summary,rule,validation,sparkline,namedRanges,table,filter,unfilter,freeze,ink,settings,profile,tools,clip,pasteBrush,merge,calculate,decimals,setNumber,checks,changeMode,automate,transform,
      exportCsv:()=>PapyraFiles.exportCsv(book,s),
      repeat:()=>{writable();if(s.formatSteps?.length)a.apply(Object.assign({},...s.formatSteps))},
      view:(name,value)=>patch('view',{[name]:value},'Ändrade bladvy'),orient:value=>patch('layout',{orientation:value},'Ändrade utskriftsriktning'),
      share:async()=>PapyraFiles.shareCopy(await PapyraSuite.exportFile(),cleanName($('title').value)+'.xlsx'),
-     help:()=>show('Hjälp med kalkylblad','Klicka i en cell och skriv, eller tryck F2 för att redigera innehållet. Börja med = för formelförslag och klicka på celler för att infoga referenser. Skrolla med mushjulet för att röra dig fritt i bladet, högerklicka på bladflikar för att byta namn, duplicera eller flytta blad. Ctrl+B/I/U formaterar, Ctrl+H öppnar Sök och ersätt, och Ctrl+K öppnar kommandopaletten.'),
+     help:()=>show('Hjälp med kalkylblad','Klicka i en cell och skriv, eller tryck F2 för att redigera innehållet. Börja med = för formelförslag (XLOOKUP/XLETAUPP, OMFEL/IFERROR, UNIK/UNIQUE, TEXTJOIN, SWITCH och namngivna områden) och klicka på celler för att infoga referenser. Skapa datastaplar, färgskalor, minidiagram (Sparklines) och datavalidering via flikarna. Ctrl+K öppnar kommandopaletten och Ctrl+/ visar kortkommandon.'),
      settingsState:prefs(),viewOnly,recording:!!record};
  }
  function inRange(ref,key){if(!ref)return false;const b=C.area(...ref.split(':')),p=C.coords(key);return p.row>=b.r1&&p.row<=b.r2&&p.col>=b.c1&&p.col<=b.c2}
