@@ -154,7 +154,7 @@
     fill.onchange=()=>{cell.style.backgroundColor=fill.value;mark()};
     const logical=Surface.model(cell),width=Math.max(...logical.grid.map(r=>r.length));
     panelBody.append(node('p','Rad '+(pos+1)+' av '+table.rows.length+' · Kolumn '+(logical.places.get(cell).x+1)+' av '+width,'panel-position'),field('Tabellstil',styles),field('Färg i vald cell',fill),header,node('h3','Rader och kolumner'),buttonGroup(addRow,addCol,delRow,delCol),
-      button('Ta bort tabell',()=>{if(!confirm('Ta bort tabellen och innehållet i cellerna?'))return;table.remove();backToDesign()},'panel-delete','trash-2'))
+      button('Ta bort tabell',protect(async()=>{if(!await confirmModal('Ta bort tabell?','Ta bort tabellen och innehållet i cellerna?','Ta bort',true))return;table.remove();backToDesign()}),'panel-delete','trash-2'))
   }
   function selectedParagraphs(){
     const selector='p,h1,h2,h3,li,blockquote,div';

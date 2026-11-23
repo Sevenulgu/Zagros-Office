@@ -90,31 +90,38 @@ const Ribbon = (() => {
   }
 
   const tabItems={
-    filemenu:[['Nytt dokument',click('new'),'plus'],['Öppna',click('open'),'folder-open'],['Spara',click('save'),'hard-drive'],['Spara som …',()=>saveFile(true),'download'],['Skriv ut',click('printDocument'),'printer'],['Dokumentegenskaper','docProperties','file-text']],
+    filemenu:[['Nytt dokument',click('new'),'plus'],['Öppna',click('open'),'folder-open'],['Spara',click('save'),'hard-drive'],['Spara som …',()=>saveFile(true),'download'],['Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'],['Exportera som Markdown (.md)','mdExport','file-type'],['Skriv ut',click('printDocument'),'printer'],['Dokumentegenskaper','docProperties','file-text']],
     drawing:[['Rita eller redigera teckning',draw,'pen-line'],['Infoga bild',click('picture'),'image'],['Välj bild i dokumentet',click('objectList'),'layers']],
     references:[['Innehållsförteckning','toc','list-tree'],['Fotnot','footNote','file-text'],['Slutnot','endNote','file-text'],['Källhänvisning','inlineCitation','book-open'],['Källförteckning','references','book-open'],['Bildtext','seqCaption','image'],['Sakregister','keywordIndex','list']],
     mailings:[['Välj mottagare','ms-datasource','table-2'],['Infoga kopplingsfält','ms-mergefield','plus'],['Förhandsgranska','ms-previewmerge','scan'],['Skapa kopplade dokument','ms-mergedocs','file-text']],
-    viewmenu:[['Läsvy','reader','book-open'],['Fokus',click('focus'),'scan'],['Linjal',click('rulerToggle'),'ruler'],['Disposition',click('outline'),'list-tree'],['Zoom','zoomExact','search'],['Anpassa till fönstret',click('zoom'),'panel-left']],
-    help:[['Guide till menyn',news,'book-open'],['Kortkommandon','keySheet','list'],['Sök funktioner',click('cmdSearch'),'search'],['Om Zagros Office',click('more'),'file-text']]
+    viewmenu:[['Läsvy','reader','book-open'],['Fokus',click('focus'),'scan'],['Linjal',click('rulerToggle'),'ruler'],['Disposition',click('outline'),'list-tree'],['Växla ljust/mörkt tema',()=>ZagrosEnhancements.toggleTheme(),'sun'],['Arbetsprofil (Kontor/Skola)',()=>ZagrosEnhancements.toggleProfile(),'settings-2'],['Zoom','zoomExact','search'],['Anpassa till fönstret',click('zoom'),'panel-left']],
+    help:[['Kommandopalett (Ctrl+K)',()=>ZagrosEnhancements.openCommandPalette(),'command'],['Guide till menyn',news,'book-open'],['Kortkommandon','keySheet','list'],['Sök funktioner',click('cmdSearch'),'search'],['Sök efter uppdateringar',()=>ZagrosEnhancements.checkUpdates(),'refresh-cw'],['Om Zagros Office',click('more'),'file-text']]
   };
   for(const [tab,entries] of Object.entries(tabItems))for(const [label,what,glyph] of entries)$(tab).append(control(label,typeof what==='string'?cmd(what):what,{glyph}));
   function news(){
     section('Nyheter i Zagros Office '+PapyraRelease.version);
     for(const [name,desc] of [
-      ['Produktivitetsverktyg','Öppna Granska i skrivprogrammet, Data i kalkylbladet eller Start i presentationen. Välj Nytt i 16.0 för att se de 100 senaste verktygen i varje del.'],
-      ['Presentationer','Öppna och redigera PPTX, lägg till bilder och anteckningar och starta bildspelet med F5.'],
-      ['Kalkylblad','Öppna och redigera XLSX, ange formler, skapa diagram och lägg till blad.'],
-      ['Start i skrivprogrammet','Urklipp, Tecken, Stycke, Formatmallar, Redigera och Skrivstöd visas direkt. Välj Infoga tabell för att ange rader och kolumner.'],
-      ['Rita','Rita med penna eller överstrykningspenna och infoga teckningen på sidan. Välj teckningen för att fortsätta rita.'],
-      ['Dokumentarbete','Använd Referenser för källor och noter, Utskick för kopplade brev och Visa för disposition och läsvy.'],
-      ['Granska och dela','Skriv kommentarer i ditt profilnamn, följ textändringar i granskningsläget och dela en DOCX-kopia.'],
-      ['Skrivstöd','Diktera med Windows röstinmatning, granska texten lokalt eller installera ett Zagros Office-tillägg med egna textblock.'],
-      ['Autospara','Slå på Autospara för det öppna dokumentet. För ett nytt utkast väljer du först var originalfilen ska sparas.']
+      ['600 produktivitetsverktyg per del','Öppna Granska i Skriv, Data i Kalkyl eller Start i Presentera — eller tryck Ctrl+K för kommandopaletten. Under Nytt i 19.0 finns 300 tillägg per del, inklusive korstabeller, kopplingsfält, levande formelkolumner och bildserier.'],
+      ['Mörkt och ljust tema','Växla mellan mörkt tema, ljust tema eller följ Windows-inställningen via vänstra panelen eller Visa-fliken.'],
+      ['Kalkylblad','Virtuell rullning med mushjul, låsta rubrikrader/kolumner (Freeze panes), bladhantering (byt namn, duplicera, flytta, ta bort), formelautokomplettering, SVG-diagram, filter och direkt CSV-import/export.'],
+      ['Presentationer','Textformatering i Start, rik text i textrutor, 8 storlekshandtag, rotation, smarta stödlinjer, dra-och-släpp för bildordning, föredragshållarvy med timer och ritpenna/laserpekare.'],
+      ['Skriv och filformat','Öppna och exportera DOCX, ODT, TXT, Markdown (.md), CSV, XLSX, ODS, PPTX och ODP samt direkt PDF-export, flerspråkig stavningskontroll och säkerhetskopiering av dokumentbiblioteket.'],
+      ['Start i skrivprogrammet','Urklipp, Tecken, Stycke, Formatmallar, Redigera och Skrivstöd visas direkt med enhetliga gruppetiketter.'],
+      ['Autospara och flera filer','Slå på Autospara för att spara direkt till originalfilen. Flera filer som öppnas i Windows samlas som flikar i samma fönster.']
     ]){const item=node('section',undefined,'ribbon-guide');item.append(node('strong',name),node('p',desc));body.append(item)}
+  }
+  function readAuthor(){
+    const saved=getItem('author');if(saved)return saved;
+    try{const sp=JSON.parse(localStorage.getItem('papyraSheetPrefs')||'{}');if(sp.author)return sp.author}catch{}
+    return '';
+  }
+  function writeAuthor(name){
+    setItem('author',name);
+    try{const sp=JSON.parse(localStorage.getItem('papyraSheetPrefs')||'{}');localStorage.setItem('papyraSheetPrefs',JSON.stringify({...sp,author:name}))}catch{}
   }
   const meta=$('ribbonMeta');const auto=control('Autospara originalfilen',toggleAuto,{text:'Autospara',cls:'auto-toggle'});
   auto.id='autosaveOriginal';auto.setAttribute('role','switch');
-  const quick=control('Anpassa snabbåtkomst',quickAccess,{text:'⌄',cls:'quick-settings'});
+  const quick=control('Anpassa snabbåtkomst',quickAccess,{text:'',glyph:'chevron-down',cls:'quick-settings'});
   $('redo').after(quick);
   function quickAccess(){
     section('Anpassa snabbåtkomst');for(const [key,name] of [['undo','Ångra'],['redo','Gör om'],['printDocument','Skriv ut'],['panelSwitch','Formpanel']]){
@@ -127,16 +134,16 @@ const Ribbon = (() => {
   const mode=control('Dokumentläge',c=>menu('Dokumentläge',c,[
     ['Redigering',()=>setReview(false)],['Granskning – spåra inskriven och borttagen text',()=>setReview(true)],['Läsning','reader']]),{text:'Redigering',glyph:'pen-line'});
   function setReview(on){if(!!doc.layout.trackText!==on)run('trackText');sync()}
-  const profile=control('Min profil',()=>{const n=Edit.textbox(getItem('author')||'');n.required=true;n.maxLength=70;
-    Edit.form('Min profil',[['Namn för nya kommentarer och ändringar',n]],v=>{if(v.trim()){setItem('author',v.trim());sync()}},'Spara')},{text:'Z',cls:'ribbon-profile'});
-  const fold=control('Dölj verktygsfältet',()=>{const on=!document.body.classList.contains('folded-ribbon');setItem('ribbon-fold',on?'1':'');setFold(on)},{text:'⌃',cls:'ribbon-fold'});
-  function setFold(on){document.body.classList.toggle('folded-ribbon',on);fold.setAttribute('aria-expanded',String(!on));fold.title=on?'Visa verktygsfältet':'Dölj verktygsfältet';fold.setAttribute('aria-label',fold.title);fold.textContent=on?'⌄':'⌃'}
+  const profile=control('Min profil',()=>{const n=Edit.textbox(readAuthor());n.required=true;n.maxLength=70;
+    Edit.form('Min profil',[['Namn för nya kommentarer och ändringar',n]],v=>{if(v.trim()){writeAuthor(v.trim());sync()}},'Spara')},{text:'Z',cls:'ribbon-profile'});
+  const fold=control('Dölj verktygsfältet',()=>{const on=!document.body.classList.contains('folded-ribbon');setItem('ribbon-fold',on?'1':'');setFold(on)},{text:'',glyph:'chevron-up',cls:'ribbon-fold'});
+  function setFold(on){document.body.classList.toggle('folded-ribbon',on);fold.setAttribute('aria-expanded',String(!on));fold.title=on?'Visa verktygsfältet':'Dölj verktygsfältet';fold.setAttribute('aria-label',fold.title);fold.replaceChildren(icon(on?'chevron-down':'chevron-up'))}
   setFold(getItem('ribbon-fold')==='1');
   for(const t of document.querySelectorAll('#tabs button'))t.addEventListener('click',()=>{if(document.body.classList.contains('folded-ribbon')){setItem('ribbon-fold','');setFold(false)}});
   meta.append(auto,control('Kommentarer',comments,{glyph:'notebook-pen'}),mode,control('Dela',share,{glyph:'share',cls:'share-action'}),profile,fold);
   let timerId,flight;
   function sync(){
-    auto.setAttribute('aria-checked',String(!!doc?.autoOriginal));profile.textContent=(getItem('author')||'Z').split(/\s+/).slice(0,2).map(v=>v[0]).join('').toLocaleUpperCase('sv');
+    auto.setAttribute('aria-checked',String(!!doc?.autoOriginal));profile.textContent=(readAuthor()||'Z').split(/\s+/).slice(0,2).map(v=>v[0]).join('').toLocaleUpperCase('sv');
     mode.replaceChildren(icon('pen-line'),doc?.layout.trackText?'Granskning':'Redigering');
   }
   function schedule(){clearTimeout(timerId);if(doc?.autoOriginal)timerId=setTimeout(flush,1100)}

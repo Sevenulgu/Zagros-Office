@@ -5,3 +5,6 @@ __pycache__/
 /build/*.cmd
 /build/*.cs
 /build/*.txt
+/build/*-verification/
+/out/
+

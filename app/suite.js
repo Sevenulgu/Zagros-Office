@@ -99,10 +99,15 @@ const PapyraSuite=(()=>{
    body.append(gallery);
  }
  function commit(suite,repaint=true,typing=false){doc.layout={...doc.layout,suite};if(typing)editKind='typing';changed();if(repaint)render()}
- function more(){const kind=model().kind;RibbonTools.choices(modes[kind].name+' · Zagros Office '+PapyraRelease.version,[
+ function more(){const s=model(),kind=s.kind,items=[
    ['Spara som …',()=>saveFile(true),'download'],['Spara delningskopia …',async()=>PapyraFiles.shareCopy(await exportFile(),cleanName($('title').value)+'.'+kind),'copy'],
-   ['Skriv ut eller spara som PDF',()=>window.print(),'printer'],['Öppna fil',()=>$('open').click(),'folder-open'],
-   ['Ny presentation',()=>chooseNew('pptx'),'panels-top-left'],['Nytt kalkylblad',()=>chooseNew('xlsx'),'table-2'],['Ny text',()=>$('new').click(),'file-text']]);body.append(node('p','Utgivare: '+PapyraRelease.publisher,'dlg-note'))}
+   ['Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'],
+   ...(kind==='xlsx'?[['Exportera blad som CSV',()=>PapyraFiles.exportCsv(s,s.sheets[SheetUI.activeIndex?.()||0]||s.sheets[0]),'file-type']]:[]),
+   ['Skriv ut',()=>window.print(),'printer'],['Öppna fil',()=>$('open').click(),'folder-open'],
+   ['Ny presentation',()=>chooseNew('pptx'),'panels-top-left'],['Nytt kalkylblad',()=>chooseNew('xlsx'),'table-2'],['Ny text',()=>$('new').click(),'file-text'],
+   ['Kommandopalett (Ctrl+K)',()=>window.ZagrosEnhancements?.openCommandPalette(),'command'],
+   ['Sök efter uppdateringar',()=>window.ZagrosEnhancements?.checkUpdates(),'refresh-cw']];
+   RibbonTools.choices(modes[kind].name+' · Zagros Office '+PapyraRelease.version,items);body.append(node('p','Utgivare: '+PapyraRelease.publisher,'dlg-note'))}
  function render(){const s=model();if(!s)return;const oldBar=host.querySelector('.suite-ribbon'),oldView=host.querySelector('.suite-surface');const bar=node('div',undefined,'suite-ribbon');bar.setAttribute('aria-label',modes[s.kind].name+' – verktyg');
    const view=node('div',undefined,'suite-surface');if(oldBar&&oldView){oldBar.replaceWith(bar);oldView.replaceWith(view)}else host.append(bar,view);if(!footer.isConnected)host.append(footer);modes[s.kind].editor.render(view,bar);updateStatus()}
  function updateStatus(){const s=model();if(!s)return;const state=modes[s.kind].editor.status();statusMode.textContent=state[0];statusDetail.textContent=state[1];}
@@ -116,8 +121,17 @@ const PapyraSuite=(()=>{
  window.addEventListener('keydown',e=>{
    if(!model()||dialog.open||document.querySelector('.slide-show'))return;const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();let fn;
    if(DesktopFind.contains(e.target)&&mod&&['a','z','y','c','x','v'].includes(k))return;
-   if(mod&&!e.altKey){const history=back=>{if(model().kind==='xlsx'&&SheetCommands.viewing)return;const typing=e.target.matches('.shape-copy[contenteditable]');undoRedo(back);if(typing)SlideUI.resumeText()};
-     const acts={f:()=>modes[model().kind].editor.find(),s:()=>saveFile(e.shiftKey),o:()=>PapyraFiles.pick(),p:()=>window.print(),z:()=>history(!e.shiftKey),y:()=>history(false),n:()=>chooseNew(model().kind)};fn=acts[k];
+   if(mod&&!e.altKey){const kind=model().kind,ed=modes[kind].editor,inInput=e.target.matches('input,textarea,select');
+     const history=back=>{if(kind==='xlsx'&&SheetCommands.viewing)return;const typing=e.target.matches('.shape-copy[contenteditable]');undoRedo(back);if(typing)SlideUI.resumeText()};
+     const fmt=field=>{if(inInput)return;ed.toggleFormat?.(field)};
+     const acts={f:()=>ed.find('find'),h:()=>ed.find('replace'),k:()=>window.ZagrosEnhancements?.openCommandPalette(),s:()=>saveFile(e.shiftKey),o:()=>PapyraFiles.pick(),p:()=>window.print(),z:()=>history(!e.shiftKey),y:()=>history(false),n:()=>chooseNew(kind)};
+     if(!inInput){
+       if(k==='b')acts.b=()=>fmt('bold');
+       if(k==='i')acts.i=()=>fmt('italic');
+       if(k==='u')acts.u=()=>fmt('underline');
+       if(k==='d'&&kind==='pptx'&&!e.target.isContentEditable)acts.d=()=>SlideUI.duplicateSelected?.();
+     }
+     fn=acts[k];
      if(!fn&& !['c','v','x','a'].includes(k)){e.stopPropagation();return}}
    if(!mod&&e.key==='F5'&&model().kind==='pptx')fn=SlideUI.present;
    if(fn){e.preventDefault();e.stopImmediatePropagation();protect(fn)()}

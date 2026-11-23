@@ -1,0 +1,434 @@
+'use strict';
+const ZagrosEnhancements = (() => {
+  const THEME_KEY = 'sr-theme';
+  const PROFILE_KEY = 'sr-work-profile';
+  const RELEASES_URL = 'https://github.com/Sevenulgu/Zagros-Office/releases';
+  const mediaLight = matchMedia('(prefers-color-scheme: light)');
+
+  /* ---------- Theme (Dark / Light / System) ---------- */
+  function storedTheme() {
+    try { const v = localStorage.getItem(THEME_KEY); return ['dark', 'light', 'system'].includes(v) ? v : 'dark'; }
+    catch { return 'dark'; }
+  }
+  function effectiveTheme(pref = storedTheme()) {
+    return pref === 'system' ? (mediaLight.matches ? 'light' : 'dark') : pref;
+  }
+  function applyTheme(pref = storedTheme()) {
+    const mode = effectiveTheme(pref);
+    document.body.dataset.theme = mode;
+    const dockBtn = $('dockThemeToggle');
+    if (dockBtn) {
+      dockBtn.replaceChildren(icon(mode === 'dark' ? 'sun' : 'moon'));
+      const label = mode === 'dark' ? 'Växla till ljust tema' : 'Växla till mörkt tema';
+      dockBtn.title = label;
+      dockBtn.setAttribute('aria-label', label);
+    }
+    return mode;
+  }
+  function setTheme(pref) {
+    try { localStorage.setItem(THEME_KEY, pref); } catch {}
+    const mode = applyTheme(pref);
+    notify(pref === 'system' ? 'Följer systemets tema (' + (mode === 'light' ? 'ljust' : 'mörkt') + ').' : (mode === 'light' ? 'Ljust tema aktiverat.' : 'Mörkt tema aktiverat.'));
+    return mode;
+  }
+  function toggleTheme() {
+    return setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+  }
+  function chooseTheme() {
+    RibbonTools.choices('Välj färgtema', [
+      ['Mörkt tema (standard)', () => setTheme('dark'), 'moon'],
+      ['Ljust tema', () => setTheme('light'), 'sun'],
+      ['Följ systemets inställning', () => setTheme('system'), 'monitor']
+    ]);
+  }
+  mediaLight.addEventListener('change', () => { if (storedTheme() === 'system') applyTheme('system'); });
+
+  /* ---------- Work Profile (Alla verktyg / Ren skrivvy) ---------- */
+  function storedProfile() {
+    try { return localStorage.getItem(PROFILE_KEY) === 'clean' ? 'clean' : 'all'; }
+    catch { return 'all'; }
+  }
+  function applyProfile(pref = storedProfile()) {
+    document.body.classList.toggle('office-profile-clean', pref === 'clean');
+    return pref;
+  }
+  function toggleWorkProfile() {
+    const next = storedProfile() === 'clean' ? 'all' : 'clean';
+    try { localStorage.setItem(PROFILE_KEY, next); } catch {}
+    applyProfile(next);
+    notify(next === 'clean' ? 'Ren skrivvy aktiverad (avancerade skolpaneler dolda).' : 'Alla verktyg visas.');
+    return next;
+  }
+
+  /* ---------- Pinned Favorite Tools in Studio Sidebar ---------- */
+  const FAV_CONFIG = {
+    word: { key: 'office-favorites-Produktivitetsverktyg för text', lib: () => typeof WriterProductivity !== 'undefined' ? WriterProductivity : null },
+    xlsx: { key: 'office-favorites-Produktivitetsverktyg för kalkylblad', lib: () => typeof SheetProductivity !== 'undefined' ? SheetProductivity : null },
+    pptx: { key: 'office-favorites-Produktivitetsverktyg för presentation', lib: () => typeof SlideProductivity !== 'undefined' ? SlideProductivity : null }
+  };
+  function renderFavorites(container, kind, getContext) {
+    if (!container) return;
+    const cfg = FAV_CONFIG[kind];
+    const lib = cfg?.lib();
+    if (!cfg || !lib) return;
+    let ids = [];
+    try { const parsed = JSON.parse(localStorage.getItem(cfg.key) || '[]'); if (Array.isArray(parsed)) ids = parsed; } catch {}
+    if (!ids.length) return;
+    const matched = ids.map(id => lib.entries.find(e => e.id === id)).filter(Boolean).slice(0, 8);
+    if (!matched.length) return;
+    const wrap = node('div', undefined, 'studio-favorites');
+    OfficeStudio.group(wrap, 'Favoritverktyg');
+    for (const entry of matched) {
+      OfficeStudio.action(wrap, entry.label, 'star', () => {
+        const ctx = getContext ? getContext() : (kind === 'word' ? Edit.current() : kind === 'pptx' ? SlideUI.toolsContext() : null);
+        return entry.run(ctx);
+      });
+    }
+    container.append(wrap);
+  }
+
+  /* ---------- Live Markdown Typing Shortcuts in #editor ---------- */
+  function installMarkdownShortcuts() {
+    if (typeof ed === 'undefined' || !ed) return;
+    ed.addEventListener('keydown', e => {
+      if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (doc?.layout?.suite) return;
+      const sel = getSelection();
+      if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+      const r = sel.getRangeAt(0);
+      if (r.startContainer.nodeType !== 3 || !ed.contains(r.startContainer)) return;
+      const block = r.startContainer.parentElement?.closest('p,div');
+      if (!block || block === ed || block.closest('li,blockquote,h1,h2,h3,td,th')) return;
+      const beforeRange = document.createRange();
+      beforeRange.setStart(block, 0);
+      beforeRange.setEnd(r.startContainer, r.startOffset);
+      const prefix = beforeRange.toString();
+      const map = { '#': 'h1', '##': 'h2', '###': 'h3', '-': 'ul', '*': 'ul', '1.': 'ol', '>': 'blockquote' };
+      const target = map[prefix];
+      if (!target) return;
+      e.preventDefault();
+      beforeRange.deleteContents();
+      const next = node(target);
+      const container = (target === 'ul' || target === 'ol') ? node('li') : next;
+      if (container !== next) next.append(container);
+      while (block.firstChild) {
+        const ch = block.firstChild;
+        if (ch.nodeType === 3 && !ch.data) { ch.remove(); continue; }
+        container.append(ch);
+      }
+      if (!container.childNodes.length) container.append(node('br'));
+      block.replaceWith(next);
+      const caret = document.createRange();
+      caret.setStart(container, 0);
+      caret.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(caret);
+      changed();
+      formatState?.();
+    });
+  }
+
+  /* ---------- Full IndexedDB Library Backup & Restore (ZIP) ---------- */
+  async function blobToUint8(blob) {
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  async function serializeValue(val, zip, pathPrefix, state) {
+    if (val instanceof Blob) {
+      const idx = ++state.blobCount;
+      const blobPath = pathPrefix + '/blob-' + idx + '.bin';
+      zip.file(blobPath, await blobToUint8(val));
+      return { __zagrosBlob: blobPath, type: val.type || 'application/octet-stream' };
+    }
+    if (Array.isArray(val)) {
+      const out = [];
+      for (const item of val) out.push(await serializeValue(item, zip, pathPrefix, state));
+      return out;
+    }
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (k === 'binding' || typeof v === 'function') continue;
+        out[k] = await serializeValue(v, zip, pathPrefix, state);
+      }
+      return out;
+    }
+    return val;
+  }
+  async function deserializeValue(val, zip) {
+    if (val && typeof val === 'object' && typeof val.__zagrosBlob === 'string') {
+      const entry = zip.file(val.__zagrosBlob);
+      if (!entry) return null;
+      const bytes = await entry.async('uint8array');
+      return new Blob([bytes], { type: val.type || 'application/octet-stream' });
+    }
+    if (Array.isArray(val)) {
+      const out = [];
+      for (const item of val) out.push(await deserializeValue(item, zip));
+      return out;
+    }
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(val)) out[k] = await deserializeValue(v, zip);
+      return out;
+    }
+    return val;
+  }
+  async function exportBackupZip() {
+    if (!db) throw Error('Lokalt bibliotek är inte tillgängligt.');
+    if (dirty) await saveDraft().catch(() => {});
+    const docs = await requestResult(db.transaction('docs').objectStore('docs').getAll());
+    if (!docs.length) throw Error('Det finns inga dokument i biblioteket att säkerhetskopiera.');
+    const zip = new JSZip();
+    const manifest = { format: 'zagros-office-backup', version: 1, appVersion: PapyraRelease.version, exportedAt: new Date().toISOString(), count: docs.length, items: [] };
+    const state = { blobCount: 0 };
+    for (const d of docs) {
+      const cleanId = String(d.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const serialized = await serializeValue(d, zip, 'blobs/' + cleanId, state);
+      zip.file('docs/' + cleanId + '.json', JSON.stringify(serialized));
+      manifest.items.push({ id: d.id, file: 'docs/' + cleanId + '.json', name: d.name, fileKind: fileKind(d), updated: d.updated });
+    }
+    zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const stamp = new Date().toISOString().slice(0, 10);
+    Fieldwork.download(blob, 'Zagros-Office-Sakerhetskopia-' + stamp + '.zip');
+    notify('Säkerhetskopierade ' + docs.length + ' dokument som ZIP.');
+    return docs.length;
+  }
+  async function restoreBackupBlob(fileOrBlob) {
+    if (!db) throw Error('Lokalt bibliotek är inte tillgängligt.');
+    const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer());
+    const manifestFile = zip.file('manifest.json');
+    if (!manifestFile) throw Error('Filen är inte en giltig Zagros Office-säkerhetskopia.');
+    const manifest = JSON.parse(await manifestFile.async('string'));
+    if (manifest.format !== 'zagros-office-backup' || !Array.isArray(manifest.items)) {
+      throw Error('Okänt säkerhetskopieformat.');
+    }
+    let restored = 0;
+    let firstDoc = null;
+    for (const meta of manifest.items) {
+      const entry = zip.file(meta.file);
+      if (!entry) continue;
+      const raw = JSON.parse(await entry.async('string'));
+      const full = await deserializeValue(raw, zip);
+      if (!full || !full.id) continue;
+      full.binding = null;
+      full.autoOriginal = false;
+      await new Promise((res, rej) => {
+        const tx = db.transaction(['docs', 'index'], 'readwrite');
+        tx.objectStore('docs').put(full);
+        tx.objectStore('index').put(infoFor(full));
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+      if (!firstDoc) firstDoc = full;
+      restored++;
+    }
+    library = await all();
+    refreshList();
+    if (firstDoc && (!doc || !library.some(x => x.id === doc.id))) mount(firstDoc);
+    notify('Återställde ' + restored + ' dokument från säkerhetskopian.');
+    return restored;
+  }
+  function importBackupZip() {
+    const input = node('input');
+    input.type = 'file';
+    input.accept = '.zip,application/zip';
+    input.onchange = protect(async () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (!await confirmModal('Återställ säkerhetskopia?', 'Dokument från ”' + file.name + '” läggs till eller uppdaterar befintliga dokument med samma ID i ditt lokala bibliotek.', 'Återställ')) return;
+      await restoreBackupBlob(file);
+    });
+    input.click();
+  }
+
+  /* ---------- Opt-in Update Check ---------- */
+  function checkUpdates() {
+    section('Sök efter uppdateringar');
+    body.append(
+      node('p', 'Installerad version: Zagros Office ' + PapyraRelease.version + ' (' + PapyraRelease.publisher + ').', 'dlg-note'),
+      node('p', 'Zagros Office kör helt lokalt och skickar aldrig automatisk trafik i bakgrunden. Öppna utgivningssidan på GitHub för att se om en ny version finns tillgänglig.'),
+      controls(
+        button('Kopiera utgivningslänk', protect(async () => {
+          await navigator.clipboard?.writeText(RELEASES_URL).catch(() => {});
+          notify('Länk kopierad: ' + RELEASES_URL);
+        }), undefined, 'copy'),
+        button('Öppna GitHub Releases', () => {
+          window.open(RELEASES_URL, '_blank', 'noopener');
+          dialog.close();
+        }, 'primary', 'refresh-cw')
+      )
+    );
+  }
+
+  /* ---------- Unified Command Palette (Ctrl+K) ---------- */
+  function collectPaletteItems() {
+    const mode = document.body.dataset.office || 'word';
+    const items = [];
+    const add = (label, meta, glyph, run) => items.push({ label, meta, glyph: glyph || 'command', run, search: (label + ' ' + meta).toLocaleLowerCase('sv') });
+
+    // Core workspace & cross-suite actions
+    add('Växla färgtema (ljust / mörkt)', 'Utseende · Tema', effectiveTheme() === 'dark' ? 'sun' : 'moon', toggleTheme);
+    add('Välj färgtema (Mörkt / Ljust / System)', 'Utseende · Tema', 'monitor', chooseTheme);
+    add(storedProfile() === 'clean' ? 'Visa alla verktyg (standardprofil)' : 'Aktivera ren skrivvy (fokusprofil)', 'Arbetsprofil', 'layout-template', toggleWorkProfile);
+    add('Exportera som PDF …', 'Arkiv · Utskrift', 'printer', () => PapyraFiles.exportPdf());
+    add('Spara fil', 'Arkiv · Ctrl+S', 'download', () => saveFile(false));
+    add('Spara som …', 'Arkiv · Ctrl+Shift+S', 'copy', () => saveFile(true));
+    add('Öppna fil från datorn', 'Arkiv · Ctrl+O', 'folder-open', () => PapyraFiles.pick());
+    add('Nytt textdokument', 'Skriv', 'file-text', () => $('new').click());
+    add('Nytt kalkylblad', 'Kalkyl', 'table-2', () => $('new-xlsx').click());
+    add('Ny presentation', 'Presentera', 'panels-top-left', () => $('new-pptx').click());
+    add('Öppna dokumentbiblioteket', 'Bibliotek', 'folder-open', () => $('suiteIdentity').click());
+    add('Säkerhetskopiera hela biblioteket (ZIP)', 'Säkerhetskopia · Backup', 'archive', exportBackupZip);
+    add('Återställ säkerhetskopia (ZIP)', 'Säkerhetskopia · Import', 'upload', importBackupZip);
+    add('Sök efter uppdateringar', 'Zagros Office ' + PapyraRelease.version, 'refresh-cw', checkUpdates);
+
+    if (mode === 'word') {
+      add('Sök och ersätt i dokumentet', 'Skriv · Ctrl+H', 'search', () => findDialog('replace'));
+      add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
+      add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
+      add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Fokusläge', 'Skriv · Visa', 'scan', () => $('focus').click());
+      if (typeof WriterProductivity !== 'undefined') {
+        for (const e of WriterProductivity.entries) {
+          add(e.label, 'Skriv · ' + e.group, 'star', () => e.run(Edit.current()));
+        }
+      }
+    } else if (mode === 'xlsx') {
+      add('Sök och ersätt i arbetsboken', 'Kalkyl · Ctrl+H', 'search', () => SheetUI.find('replace'));
+      add('Exportera blad som CSV', 'Kalkyl · Export', 'file-type', () => {
+        const b = doc.layout.suite;
+        PapyraFiles.exportCsv(b, b.sheets[SheetUI.activeIndex?.() || 0] || b.sheets[0]);
+      });
+      if (typeof SheetProductivity !== 'undefined') {
+        for (const e of SheetProductivity.entries) {
+          add(e.label, 'Kalkyl · ' + e.group, 'table-2', () => {
+            const api = OfficeStudio.sheetApi?.();
+            if (api) return e.run(api);
+          });
+        }
+      }
+    } else if (mode === 'pptx') {
+      add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
+      add('Föredragshållarvy med talaranteckningar och timer', 'Presentera · Bildspel', 'monitor', () => SlideUI.presentFrom(SlideUI.toolsContext().index(), { presenter: true, curtain: true, jump: true }));
+      add('Sök och ersätt i presentationen', 'Presentera · Ctrl+H', 'search', () => SlideUI.find('replace'));
+      if (typeof SlideProductivity !== 'undefined') {
+        for (const e of SlideProductivity.entries) {
+          add(e.label, 'Presentera · ' + e.group, 'panels-top-left', () => e.run(SlideUI.toolsContext()));
+        }
+      }
+    }
+
+    // All local documents
+    if (typeof library !== 'undefined' && Array.isArray(library)) {
+      for (const d of library) {
+        const kind = fileKind(d);
+        const typeLabel = documentTypes[kind]?.label || 'Dokument';
+        add(d.name, 'Dokument · ' + typeLabel, documentTypes[kind]?.glyph || 'file-text', () => choose(d.id));
+      }
+    }
+    return items;
+  }
+
+  function openCommandPalette() {
+    const items = collectPaletteItems();
+    section('Kommandopalett');
+    const wrap = node('div', undefined, 'cmd-palette');
+    const input = node('input');
+    input.type = 'search';
+    input.placeholder = 'Skriv ett kommando, verktyg eller dokumentnamn …';
+    input.setAttribute('aria-label', 'Sök kommandon, verktyg och dokument');
+    const list = node('div', undefined, 'cmd-palette-list');
+    list.setAttribute('role', 'listbox');
+    const hint = node('p', 'Piltangenter för att välja · Enter för att köra · Esc för att stänga.', 'dlg-note');
+    wrap.append(input, list, hint);
+    body.append(wrap);
+
+    let filtered = items.slice(0, 40);
+    let activeIdx = 0;
+
+    function runItem(entry) {
+      if (!entry) return;
+      dialog.close();
+      protect(entry.run)();
+    }
+    function paint() {
+      const terms = input.value.trim().toLocaleLowerCase('sv').split(/\s+/).filter(Boolean);
+      filtered = (terms.length ? items.filter(it => terms.every(t => it.search.includes(t))) : items).slice(0, 50);
+      activeIdx = Math.min(activeIdx, Math.max(0, filtered.length - 1));
+      list.replaceChildren();
+      if (!filtered.length) {
+        list.append(node('p', 'Inga kommandon eller dokument matchar sökningen.', 'dlg-note'));
+        return;
+      }
+      filtered.forEach((entry, idx) => {
+        const b = button('', () => runItem(entry), 'cmd-palette-item' + (idx === activeIdx ? ' active' : ''), entry.glyph);
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', String(idx === activeIdx));
+        b.append(node('span', entry.label, 'cmd-title'), node('span', entry.meta, 'cmd-meta'));
+        b.onmouseenter = () => {
+          activeIdx = idx;
+          for (const [j, el] of [...list.children].entries()) {
+            el.classList.toggle('active', j === activeIdx);
+            el.setAttribute('aria-selected', String(j === activeIdx));
+          }
+        };
+        list.append(b);
+      });
+    }
+    input.oninput = () => { activeIdx = 0; paint(); };
+    input.onkeydown = e => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filtered.length) { activeIdx = (activeIdx + 1) % filtered.length; paint(); list.children[activeIdx]?.scrollIntoView({ block: 'nearest' }); }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filtered.length) { activeIdx = (activeIdx - 1 + filtered.length) % filtered.length; paint(); list.children[activeIdx]?.scrollIntoView({ block: 'nearest' }); }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        runItem(filtered[activeIdx]);
+      }
+    };
+    paint();
+    input.focus();
+  }
+
+  // Global Ctrl+K / Cmd+K shortcut (works across Skriv, Kalkyl, Presentera)
+  window.addEventListener('keydown', e => {
+    if (e.isComposing || document.querySelector('.slide-show')) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (dialog.open && body.querySelector('.cmd-palette')) { dialog.close(); return; }
+      openCommandPalette();
+    }
+  }, true);
+
+  // Initialize on load
+  applyTheme();
+  applyProfile();
+  installMarkdownShortcuts();
+  // Refresh word sidebar favorites once enhancements module loads
+  if (typeof OfficeStudio !== 'undefined' && document.body.dataset.office === 'word') {
+    OfficeStudio.wordPanel?.();
+  }
+
+  return {
+    getTheme: effectiveTheme,
+    setTheme,
+    toggleTheme,
+    chooseTheme,
+    getWorkProfile: storedProfile,
+    toggleWorkProfile,
+    toggleProfile: toggleWorkProfile,
+    openCommandPalette,
+    openPalette: openCommandPalette,
+    exportBackupZip,
+    importBackupZip,
+    restoreBackupBlob,
+    checkUpdates,
+    renderFavorites
+  };
+})();
+window.ZagrosEnhancements = ZagrosEnhancements;
+

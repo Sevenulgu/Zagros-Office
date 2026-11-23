@@ -62,11 +62,23 @@ const PapyraBook=(()=>{
     else{const base=await OfficePackage.load(await OfficePackage.blank('xlsx'));styleDoc=await xml(base,'xl/styles.xml');stylePath=OfficePackage.unique(z,'xl','papyraStyles','xml');addRel(m.relations,'styles',stylePath);override(types,stylePath,ssType+'styles+xml')}
     const styleIndex=makeStyles(styleDoc),calc=SheetCalc.engine(book);let mutated=false;
     const recalc=book.sheets.some(s=>Object.values(s.cells).some(c=>c.edited));
+    const existingEntries=new Map(children(sheets,'sheet').map(x=>[target(m.relations,m.path,x.getAttributeNS(ns.r,'id')),x]));
+    const keptPaths=new Set(book.sheets.map(s=>s.path));
+    for(const [p,entry] of existingEntries){
+      if(!keptPaths.has(p)){
+        mutated=true;const rid=entry.getAttributeNS(ns.r,'id');
+        links(m.relations).find(l=>get(l,'Id')===rid)?.remove();
+        children(types.documentElement,'Override').find(n=>get(n,'PartName')==='/'+p)?.remove();
+        entry.remove();z.remove(p);z.remove(OfficePackage.relPath(p));
+      }
+    }
     for(const sh of book.sheets){
-      const changes=Object.entries(sh.cells).filter(([,c])=>c.edited||c.fmt);const defaults=recalc?Object.entries(sh.cells).filter(([,c])=>c.formula&&!c.edited&&!c.special):[];if(!sh.geometryChanges?.length&&!sh.featureEdit&&!changes.length&&!sh.added&&!defaults.length&&!sh.charts?.some(c=>c.added||c.renamed))continue;
+      const entry=existingEntries.get(sh.path);
+      if(entry&&get(entry,'name')!==sh.name){entry.setAttribute('name',sh.name);mutated=true}
+      const changes=Object.entries(sh.cells).filter(([,c])=>c.edited||c.fmt);const defaults=recalc?Object.entries(sh.cells).filter(([,c])=>c.formula&&!c.edited&&!c.special):[];if(!sh.geometryChanges?.length&&!sh.featureEdit&&!changes.length&&!sh.added&&!defaults.length&&!sh.deletedCharts?.length&&!sh.charts?.some(c=>c.added||c.renamed||c.edited))continue;
       mutated=true;let d;
       if(sh.added){const rel=addRel(m.relations,'worksheet',sh.path),id=Math.max(0,...children(sheets,'sheet').map(x=>+get(x,'sheetId')))+1;
-        el(sheets,'s','sheet',{name:sh.name,sheetId:id}).setAttributeNS(ns.r,'r:id',rel);override(types,sh.path,ssType+'worksheet+xml');d=OfficePackage.parse('<worksheet xmlns="'+ns.s+'"><sheetData/></worksheet>')}
+        const created=el(sheets,'s','sheet',{name:sh.name,sheetId:id});created.setAttributeNS(ns.r,'r:id',rel);existingEntries.set(sh.path,created);override(types,sh.path,ssType+'worksheet+xml');d=OfficePackage.parse('<worksheet xmlns="'+ns.s+'"><sheetData/></worksheet>')}
       else d=await xml(z,sh.path);
       SheetGeometry.write(d,sh.geometryChanges);
       const r=d.documentElement,data=one(r,'sheetData'),rows=new Map(children(data,'row').map(n=>[+get(n,'r'),n])),cells=new Map(all(data,'c').map(n=>[get(n,'r'),n]));
@@ -93,6 +105,7 @@ const PapyraBook=(()=>{
       for(const row of [...rows.values()].sort((a,b)=>+get(a,'r')-+get(b,'r')))data.append(row);
       await PapyraCharts.write(z,book,sh,d,types);await SheetFeatures.write(z,d,sh,styleDoc,types);save(z,sh.path,d);
     }
+    if(book.sheetsReordered){for(const sh of book.sheets){const e=existingEntries.get(sh.path);if(e)sheets.append(e)}mutated=true}
     if(mutated){const root=m.part.documentElement;let c=one(root,'calcPr');if(!c)c=el(root,'s','calcPr',{},[...root.children].find(n=>['oleSize','customWorkbookViews','pivotCaches','extLst'].includes(n.localName))||null);
       c.setAttribute('fullCalcOnLoad','1');c.setAttribute('forceFullCalc','1');
       const chain=related(m,'calcChain');if(chain){z.remove(chain);links(m.relations).find(r=>get(r,'Type').endsWith('/calcChain'))?.remove();children(types.documentElement,'Override').find(n=>get(n,'PartName')==='/'+chain)?.remove()}

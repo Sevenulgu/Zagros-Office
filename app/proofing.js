@@ -67,29 +67,47 @@ const Spelling=(()=>{
     const [prefix,id,data]=e.data.split('|');
     if(prefix==='proof'&&requests.has(id))requests.get(id)(data);
   });
-  async function native(mode,words){
+  const langMap={sv:'sv-SE',en:'en-US',de:'de-DE',fr:'fr-FR',fi:'fi-FI',nb:'nb-NO',da:'da-DK',ar:'ar-SA'};
+  function normalizeLang(tag){
+    const raw=(tag||'sv-SE').trim();
+    if(/^[a-z]{2,3}-[A-Za-z0-9]{2,8}$/.test(raw))return raw;
+    return langMap[raw.toLowerCase()]||'sv-SE';
+  }
+  async function native(mode,words,lang='sv-SE'){
     if(!host)return null;
-    const id=uid();
+    const id=uid(),tag=normalizeLang(lang);
     return new Promise(resolve=>{
       const end=result=>{clearTimeout(timer);requests.delete(id);resolve(result);};
       const timer=setTimeout(()=>end(null),4000);requests.set(id,end);
-      try{host.postMessage([mode,id,words.map(encodeURIComponent).join(',')].join('|'));}catch{end(null);}
+      const parts=[mode,id,words.map(encodeURIComponent).join(',')];
+      if(tag!=='sv-SE')parts.push(tag);
+      try{host.postMessage(parts.join('|'));}catch{end(null);}
     });
   }
   const recase=(word,s)=>word===word.toLocaleUpperCase('sv')?s.toLocaleUpperCase('sv'):word[0]!==lower(word[0])?s[0].toLocaleUpperCase('sv')+s.slice(1):s;
-  const common=w=>Object.prototype.hasOwnProperty.call(examples,lower(w))?recase(w,examples[lower(w)]):null;
-  async function check(words){
-    const fresh=[...new Set(words)].filter(w=>!known.has(w)&&!common(w)&&!personal.has(lower(w)));
-    const answer=fresh.length?await native('proofcheck',fresh):null;
-    if(answer&&/^[01]+$/.test(answer)&&answer.length===fresh.length){
-      nativeAvailable=true;
-      if(known.size>20000)known.clear();
-      fresh.forEach((w,i)=>known.set(w,answer[i]==='1'));
+  const common=(w,lang='sv-SE')=>/^sv(?:-|$)/i.test(lang)&&Object.prototype.hasOwnProperty.call(examples,lower(w))?recase(w,examples[lower(w)]):null;
+  async function check(items){
+    const list=items.map(x=>typeof x==='string'?{word:x,lang:'sv-SE'}:{word:x.word,lang:normalizeLang(x.lang)});
+    const byLang=new Map();
+    for(const item of list){
+      const key=item.lang+':'+item.word;
+      if(known.has(key)||common(item.word,item.lang)||personal.has(lower(item.word)))continue;
+      if(!byLang.has(item.lang))byLang.set(item.lang,new Set());
+      byLang.get(item.lang).add(item.word);
     }
-    return words.map(w=>!personal.has(lower(w))&&!!(common(w)||known.get(w)));
+    for(const [lang,set] of byLang){
+      const fresh=[...set];
+      const answer=fresh.length?await native('proofcheck',fresh,lang):null;
+      if(answer&&/^[01]+$/.test(answer)&&answer.length===fresh.length){
+        nativeAvailable=true;
+        if(known.size>20000)known.clear();
+        fresh.forEach((w,i)=>known.set(lang+':'+w,answer[i]==='1'));
+      }
+    }
+    return list.map(({word,lang})=>!personal.has(lower(word))&&!!(common(word,lang)||known.get(lang+':'+word)));
   }
-  async function suggest(w){
-    const fixed=common(w),answer=await native('proofsuggest',[w]);
+  async function suggest(w,lang='sv-SE'){
+    const tag=normalizeLang(lang),fixed=common(w,tag),answer=await native('proofsuggest',[w],tag);
     return [...new Set([fixed,...(answer&&answer!=='-'?answer.split(',').map(decodeURIComponent):[])].filter(Boolean))].slice(0,6);
   }
   function *words(root=ed){
@@ -101,9 +119,11 @@ const Spelling=(()=>{
         while(i<g.nodes.length&&g.nodes[i].pos+g.nodes[i].n.length<=start)i++;
         j=Math.max(i,j);while(j<g.nodes.length&&g.nodes[j].pos+g.nodes[j].n.length<end)j++;
         if(!g.nodes[i]||!g.nodes[j])continue;
-        if(g.nodes.slice(i,j+1).some(p=>{const el=p.n.parentElement;return el.closest('[contenteditable="false"]')||el.closest('[spellcheck]')?.getAttribute('spellcheck')==='false'||!/^sv(?:-|$)/i.test(el.closest('[lang]')?.lang||'sv');}))continue;
+        const spanNodes=g.nodes.slice(i,j+1);
+        if(spanNodes.some(p=>{const el=p.n.parentElement;return el.closest('[contenteditable="false"]')||el.closest('[spellcheck]')?.getAttribute('spellcheck')==='false';}))continue;
+        const lang=normalizeLang(g.nodes[i].n.parentElement?.closest('[lang]')?.lang||'sv-SE');
         const r=document.createRange();r.setStart(g.nodes[i].n,start-g.nodes[i].pos);r.setEnd(g.nodes[j].n,end-g.nodes[j].pos);
-        yield {word:m[0],r};
+        yield {word:m[0],r,lang};
       }
     }
   }
@@ -121,8 +141,8 @@ const Spelling=(()=>{
     return null;
   }
   async function menuItems(point,add,valid){
-    const hit=at(point);if(!hit||(await check([hit.word]))[0]!==true||!valid())return;
-    const items=await suggest(hit.word);if(!valid()||!live(hit))return;
+    const hit=at(point);if(!hit||(await check([hit]))[0]!==true||!valid())return;
+    const items=await suggest(hit.word,hit.lang);if(!valid()||!live(hit))return;
     for(const value of items.slice(0,4))add(value,()=>context(hit,value));
     if(!items.length)add('Granska ”'+hit.word+'”',()=>review(hit));
   }
@@ -140,15 +160,15 @@ const Spelling=(()=>{
       while(valid()){
         while(pending.length){const h=pending.shift();if(live(h)&&!ignored.has(lower(h.word))&&!personal.has(lower(h.word))){await present(h);return;}}
         const batch=[];for(let i=0;i<64;i++){const step=it.next();if(step.done)break;batch.push(step.value);}
-        if(!batch.length){info.textContent=nativeAvailable?'Genomgången är klar.':'Genomgången av vanliga svenska stavfel är klar. Med svenskt språkstöd i Windows kontrolleras även andra ord.';card.append(button('Stäng',()=>dialog.close(),'primary'));return;}
-        const flags=await check(batch.map(h=>h.word));if(!valid())return;
+        if(!batch.length){info.textContent=nativeAvailable?'Genomgången är klar.':'Genomgången av vanliga svenska stavfel är klar. Med språkstöd i Windows kontrolleras även andra ord och språk.';card.append(button('Stäng',()=>dialog.close(),'primary'));return;}
+        const flags=await check(batch);if(!valid())return;
         batch.forEach((h,i)=>{if(flags[i])pending.push(h);});
         await new Promise(done=>setTimeout(done,0));
       }
     }
     async function present(h){
-      current=h;SearchMark.paint(h.r);info.textContent='Granska ordet ”'+h.word+'”.';
-      const choices=await suggest(h.word);if(!valid()||current!==h)return;
+      current=h;SearchMark.paint(h.r);info.textContent='Granska ordet ”'+h.word+'”'+(h.lang&&h.lang!=='sv-SE'?' ('+h.lang+')':'')+'.';
+      const choices=await suggest(h.word,h.lang);if(!valid()||current!==h)return;
       const p=node('p');p.append(node('strong',h.word));card.replaceChildren(p);
       const list=node('div',undefined,'proof-choices');list.setAttribute('aria-label','Ersättningsförslag');
       const apply=value=>{if(!live(h)){next();return;}context(h,value);next();};

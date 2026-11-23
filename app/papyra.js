@@ -54,19 +54,32 @@
   const sheetGaps=document.createElement('style');document.head.append(sheetGaps);
   let gapFrame=0;
   function alignManualPages(){
-    gapFrame=0;const breaks=[...ed.querySelectorAll(':scope > hr.page-break')];if(!doc||!breaks.length){if(sheetGaps.textContent)sheetGaps.textContent='';return}
+    gapFrame=0;const breaks=[...ed.querySelectorAll(':scope > hr.page-break')];
+    if(!doc){if(sheetGaps.textContent)sheetGaps.textContent='';return}
     const factor=zoom||1,margin=doc.layout.margin*96/25.4,pageHeight=((doc.layout.orientation==='landscape'?210:297)-2*doc.layout.margin)*96/25.4;
-    let start=ed.getBoundingClientRect().top;const rules=[];
-    for(const br of breaks){
-      const rect=br.getBoundingClientRect(),style=getComputedStyle(br),mt=parseFloat(style.marginTop)||0,used=Math.max(0,(rect.top-start)/factor-mt);
-      const remain=pageHeight-(used%pageHeight),index=[...ed.children].indexOf(br)+1;
-      rules.push('#editor>hr.page-break:nth-child('+index+'){margin-top:'+Math.round(remain+margin)+'px;margin-bottom:'+Math.round(margin)+'px}');
-      start=rect.bottom+(parseFloat(style.marginBottom)||0)*factor
+    if(!breaks.length){if(sheetGaps.textContent)sheetGaps.textContent='';}
+    else{
+      let start=ed.getBoundingClientRect().top;const rules=[];
+      for(const br of breaks){
+        const rect=br.getBoundingClientRect(),style=getComputedStyle(br),mt=parseFloat(style.marginTop)||0,used=Math.max(0,(rect.top-start)/factor-mt);
+        const remain=pageHeight-(used%pageHeight),index=[...ed.children].indexOf(br)+1;
+        rules.push('#editor>hr.page-break:nth-child('+index+'){margin-top:'+Math.round(remain+margin)+'px;margin-bottom:'+Math.round(margin)+'px}');
+        start=rect.bottom+(parseFloat(style.marginBottom)||0)*factor
+      }
+      const val='@media screen{'+rules.join('')+'}';if(sheetGaps.textContent!==val)sheetGaps.textContent=val
     }
-    const val='@media screen{'+rules.join('')+'}';if(sheetGaps.textContent!==val)sheetGaps.textContent=val
+    if(!doc.layout.suite){
+      const paperH=(doc.layout.orientation==='landscape'?210:297)*96/25.4;
+      const totalPx=$('paper')?.offsetHeight||paperH;
+      const pages=Math.max(1+breaks.length,Math.max(1,Math.ceil((totalPx-4)/paperH)));
+      $('paper')?.classList.toggle('show-page-guides',pages>1);
+      const base=(doc.layout.sheet||'A4')+' '+(doc.layout.orientation==='landscape'?'liggande':'stående');
+      const desk=$('desk'),curPage=desk?Math.min(pages,Math.max(1,1+Math.floor(desk.scrollTop/(paperH*factor)))):1;
+      $('paperSize').textContent=base+' · Sida '+curPage+' av '+pages;
+    }
   }
   function deferGaps(){if(!gapFrame)gapFrame=requestAnimationFrame(alignManualPages)}
-  new MutationObserver(deferGaps).observe(ed,{childList:true,characterData:true,subtree:true,attributes:true});new ResizeObserver(deferGaps).observe(ed);document.addEventListener('paperlayout',deferGaps);
+  new MutationObserver(deferGaps).observe(ed,{childList:true,characterData:true,subtree:true,attributes:true});new ResizeObserver(deferGaps).observe(ed);$('desk').addEventListener('scroll',deferGaps,{passive:true});document.addEventListener('paperlayout',deferGaps);
   function pageBreak(){
     if(!doc||dialog.open)return;let r=Edit.liveRange();if(!r||!ed.contains(r.commonAncestorContainer)){r=document.createRange();r.selectNodeContents(ed);r.collapse(false)}
     const el=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement,cell=el.closest('td,th'),hr=breakEl();let next;

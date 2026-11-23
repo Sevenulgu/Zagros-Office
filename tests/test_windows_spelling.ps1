@@ -1,5 +1,8 @@
 $ErrorActionPreference = 'Stop'
-$exe = (Resolve-Path 'out/Zagros-Office-16.0-Installera.exe').Path
+$release = Get-Content -Raw 'app/release.js'
+if ($release -notmatch "version:\s*'([^']+)'") { throw 'Kunde inte läsa version ur app/release.js' }
+$version = $Matches[1]
+$exe = (Resolve-Path "out/Zagros-Office-$version-Installera.exe").Path
 $assembly = [Reflection.Assembly]::LoadFrom($exe)
 $type = $assembly.GetType('WindowsSpelling',$true)
 $lookup = $type.GetMethod('Lookup',[Reflection.BindingFlags]'NonPublic,Static')

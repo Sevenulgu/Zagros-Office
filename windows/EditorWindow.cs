@@ -16,10 +16,11 @@ internal sealed class EditorWindow : Form {
     readonly string entry, profile, fragment, iconPath;
     Icon displayIcon;
     readonly List<FileSession> sessions = new List<FileSession>();
+    readonly List<string> pendingExternalFiles = new List<string>();
     readonly Dictionary<string,CoreWebView2ContextMenuItem> slideItems = new Dictionary<string,CoreWebView2ContextMenuItem>();
     CoreWebView2ContextMenuItem slideDivider;
     string slideMenuToken;
-    bool allowClose, closing;
+    bool allowClose, closing, webReady;
     string closeTicket;
     TaskCompletionSource<bool> closeDraft;
     const string FilePaths=@"Software\Skrivrum\PapyraFilkopplingar";
@@ -34,6 +35,32 @@ internal sealed class EditorWindow : Form {
         RestorePlacement();view.Dock=DockStyle.Fill;Controls.Add(view);
         fragment=String.IsNullOrEmpty(file)?"":Serve(file,false).Fragment;
         Shown+=StartEditor;FormClosing+=ClosingEditor;
+    }
+    internal void QueueExternalFiles(string[] files) {
+        if (files == null) return;
+        foreach (string f in files) {
+            if (!String.IsNullOrEmpty(f)) pendingExternalFiles.Add(f);
+        }
+    }
+    internal void OpenExternalFile(string path) {
+        if (IsDisposed) return;
+        if (InvokeRequired) {
+            try { BeginInvoke((Action<string>)OpenExternalFile, path); } catch (InvalidOperationException) {}
+            return;
+        }
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        Activate();
+        if (String.IsNullOrEmpty(path)) return;
+        if (!webReady || view.CoreWebView2 == null) {
+            pendingExternalFiles.Add(path);
+            return;
+        }
+        try {
+            var session = Serve(path, false);
+            view.CoreWebView2.PostWebMessageAsString("openfile|" + session.Fragment);
+        } catch (Exception ex) {
+            MessageBox.Show(this, ex.Message, "Zagros Office", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
     const string PlacementKey=@"Software\Skrivrum\PapyraWindow";
     void RestorePlacement() {
@@ -150,6 +177,15 @@ internal sealed class EditorWindow : Form {
                 if(a.IsUserInitiated&&a.Uri.StartsWith("ms-settings:defaultapps",StringComparison.OrdinalIgnoreCase))Process.Start(new ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=Zagros%20Office"){UseShellExecute=true});
                 else if(a.IsUserInitiated)External(a.Uri);
             };
+            core.NavigationCompleted+=(s,a)=>{
+                if(!a.IsSuccess||!OwnPage(core.Source))return;
+                webReady=true;
+                if(pendingExternalFiles.Count>0){
+                    var queued=pendingExternalFiles.ToArray();
+                    pendingExternalFiles.Clear();
+                    foreach(string p in queued)OpenExternalFile(p);
+                }
+            };
             core.NewWindowRequested+=(s,a)=>{a.Handled=true;if(a.IsUserInitiated)External(a.Uri);};
             try {
                 core.ContextMenuRequested+=SlideContextMenu;
@@ -250,9 +286,31 @@ internal sealed class EditorWindow : Form {
         Guid id;if(a.Length!=3||!Guid.TryParse(a[1],out id))return;
         string reply="cancel";try{
             if(a[0]=="proofcheck"||a[0]=="proofsuggest"){
+                string wordsPayload=a[2],lang="sv-SE";
+                int langSep=wordsPayload.IndexOf('|');
+                if(langSep>=0){
+                    string candidate=wordsPayload.Substring(langSep+1);
+                    wordsPayload=wordsPayload.Substring(0,langSep);
+                    if(System.Text.RegularExpressions.Regex.IsMatch(candidate,"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$"))lang=candidate;
+                }
                 string result;
-                try{result=await Task.Run(()=>WindowsSpelling.Lookup("sv-SE",a[2],a[0]=="proofsuggest"));}catch(Exception){result="-";}
+                try{result=await Task.Run(()=>WindowsSpelling.Lookup(lang,wordsPayload,a[0]=="proofsuggest"));}catch(Exception){result="-";}
                 if(!IsDisposed&&view.CoreWebView2!=null&&OwnPage(view.CoreWebView2.Source))view.CoreWebView2.PostWebMessageAsString("proof|"+id+"|"+result);
+                return;
+            }
+            if(a[0]=="exportpdf"){
+                using(var picker=new SaveFileDialog()){
+                    var suggested=Path.GetFileName(Uri.UnescapeDataString(a[2]));
+                    if(String.IsNullOrEmpty(suggested)||!suggested.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase))suggested="Dokument.pdf";
+                    picker.Filter="PDF-dokument (*.pdf)|*.pdf";
+                    picker.Title="Exportera som PDF i Zagros Office";
+                    picker.FileName=suggested;picker.AddExtension=true;picker.DefaultExt="pdf";
+                    if(picker.ShowDialog(this)==DialogResult.OK){
+                        bool ok=await view.CoreWebView2.PrintToPdfAsync(picker.FileName,null);
+                        reply=ok?"pdfsaved|"+Uri.EscapeDataString(Path.GetFileName(picker.FileName)):"error|"+Uri.EscapeDataString("PDF-filen kunde inte skapas.");
+                    }
+                }
+                if(!IsDisposed&&view.CoreWebView2!=null&&OwnPage(view.CoreWebView2.Source))view.CoreWebView2.PostWebMessageAsString(id.ToString()+"|"+reply);
                 return;
             }
             if(a[0]=="copydocx"){CopyDocumentFile(a[2]);view.CoreWebView2.PostWebMessageAsString(id.ToString()+"|copied");return;}
@@ -272,8 +330,8 @@ internal sealed class EditorWindow : Form {
             bool save=a[0]=="save";using(FileDialog picker=save?(FileDialog)new SaveFileDialog():new OpenFileDialog()){
                 var suggested=Path.GetFileName(Uri.UnescapeDataString(a[2]));
                 string ext=Path.GetExtension(suggested).ToLowerInvariant();
-                if(ext!=".txt"&&ext!=".pptx"&&ext!=".xlsx"&&ext!=".odt"&&ext!=".ods"&&ext!=".odp")ext=".docx";
-                picker.Filter=save?"Zagros Office (*"+ext+")|*"+ext:"Dokument (*.docx;*.txt;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
+                if(ext!=".txt"&&ext!=".md"&&ext!=".csv"&&ext!=".pptx"&&ext!=".xlsx"&&ext!=".odt"&&ext!=".ods"&&ext!=".odp")ext=".docx";
+                picker.Filter=save?"Zagros Office (*"+ext+")|*"+ext:"Dokument (*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
                 picker.Title=save?"Spara dokument i Zagros Office":"Öppna i Zagros Office";if(save){picker.FileName=suggested;picker.AddExtension=true;picker.DefaultExt=ext.Substring(1);}
                 if(picker.ShowDialog(this)==DialogResult.OK){var session=Serve(picker.FileName,save);reply=session.Fragment+"|"+Uri.EscapeDataString(Path.GetFileName(picker.FileName));}
             }

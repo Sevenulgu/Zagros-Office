@@ -19,6 +19,10 @@ const SheetFeatures=(()=>{
    const r=d.documentElement,rels=await X.rels(z,sh.path),view=X.one(X.one(r,'sheetViews'),'sheetView');
    sh.orientation=X.one(r,'pageSetup')?.getAttribute('orientation')||'portrait';
    sh.gridlines=view?.getAttribute('showGridLines')!=='0';sh.zoom=Number(view?.getAttribute('zoomScale'))||100;
+   const pane=X.one(view,'pane');
+   if(pane&&pane.getAttribute('state')==='frozen'){
+     sh.freeze={rows:Number(pane.getAttribute('ySplit'))||0,cols:Number(pane.getAttribute('xSplit'))||0};
+   }else sh.freeze=null;
    sh.comments={};const cp=relat(rels,sh.path,'comments');
    if(cp){const comments=await X.xml(z,cp),authors=X.all(comments,'author');for(const c of X.all(comments,'comment'))sh.comments[c.getAttribute('ref')]={text:X.all(c,'t').map(n=>n.textContent).join(''),author:authors[+c.getAttribute('authorId')]?.textContent||'Zagros Office'};}
    const tableFilters=[];sh.tables=[];for(const e of X.all(r,'tablePart')){const p=X.target(rels,sh.path,e.getAttributeNS(R,'id'));if(!p)continue;const t=(await X.xml(z,p)).documentElement;tableFilters.push([X.one(t,'autoFilter'),t.getAttribute('displayName')]);sh.tables.push({path:p,ref:t.getAttribute('ref'),name:t.getAttribute('displayName'),color:X.one(t,'tableStyleInfo')?.getAttribute('name')||'TableStyleMedium4'});}
@@ -95,7 +99,17 @@ const SheetFeatures=(()=>{
    if(!sh.featureEdit)return;
    const root=d.documentElement,rels=await X.rels(z,sh.path);
    if(sh.featureEdit.merges){X.one(root,'mergeCells')?.remove();if(sh.merges.length){const ms=part(root,'mergeCells',{count:sh.merges.length});for(const ref of sh.merges)X.el(ms,'s','mergeCell',{ref})}}
-   if(sh.featureEdit.view){let vs=X.one(root,'sheetViews')||part(root,'sheetViews'),v=X.one(vs,'sheetView')||X.el(vs,'s','sheetView',{workbookViewId:0});v.setAttribute('zoomScale',sh.zoom||100);v.setAttribute('showGridLines',sh.gridlines===false?0:1)}
+   if(sh.featureEdit.view||sh.featureEdit.freeze){
+     let vs=X.one(root,'sheetViews')||part(root,'sheetViews'),v=X.one(vs,'sheetView')||X.el(vs,'s','sheetView',{workbookViewId:0});
+     if(sh.featureEdit.view){v.setAttribute('zoomScale',sh.zoom||100);v.setAttribute('showGridLines',sh.gridlines===false?0:1);}
+     X.one(v,'pane')?.remove();
+     if(sh.freeze&&(sh.freeze.rows>0||sh.freeze.cols>0)){
+       const attrs={state:'frozen',topLeftCell:SheetCalc.address((sh.freeze.rows||0)+1,(sh.freeze.cols||0)+1),activePane:sh.freeze.rows&&sh.freeze.cols?'bottomRight':sh.freeze.rows?'bottomLeft':'topRight'};
+       if(sh.freeze.cols>0)attrs.xSplit=sh.freeze.cols;
+       if(sh.freeze.rows>0)attrs.ySplit=sh.freeze.rows;
+       X.el(v,'s','pane',attrs,v.firstElementChild);
+     }
+   }
    if(sh.featureEdit.layout)(X.one(root,'pageSetup')||part(root,'pageSetup')).setAttribute('orientation',sh.orientation);
    if(sh.featureEdit.comments)await writeComments(z,sh,root,rels,types);
    if(sh.featureEdit.ink)await writeInk(z,sh,root,rels,types);

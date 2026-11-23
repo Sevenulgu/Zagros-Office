@@ -34,7 +34,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     go('D8');cell('D8').click();p.locator('#formulaValue').fill('=B3*2');p.locator('#formulaValue').press('Enter')
     go('B3');click('Cellverktyg');click('Infoga celler');click('Infoga')
     assert cell('B4').inner_text()=='12';go('D8');expect(p.locator('#formulaValue')).to_have_value('=B4*2')
-    go('B3');click('Cellverktyg');click('Ta bort celler');p.once('dialog',lambda d:d.accept());click('Fortsätt')
+    go('B3');click('Cellverktyg');click('Ta bort celler');click('Fortsätt');p.locator('#dialog').get_by_role('button',name='Ta bort',exact=True).click()
     go('D8');expect(p.locator('#formulaValue')).to_have_value('=B3*2');cell('D8').press('Delete')
     go('H2');click('Tilläggsverktyg');click('Hantera Zagros Office-tillägg');p.get_by_label('Lektionsstart',exact=True).check();click('Startfråga')
     expect(cell('H2')).to_contain_text('Vad minns du')

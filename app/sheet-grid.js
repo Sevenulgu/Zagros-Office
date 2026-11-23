@@ -40,20 +40,48 @@ const SheetGrid=(()=>{
     }
     function sizes(d){
       let width=45;const px=(axis,i)=>d&&axis===d.axis&&i>=d.first&&i<=d.last?d.size:G.size(s,axis,i);
-      for(const col of table.querySelectorAll('col[data-index]')){const w=px('col',+col.dataset.index);col.style.width=w+'px';width+=w;}
+      const colLeft=new Map();
+      for(const col of table.querySelectorAll('col[data-index]')){
+        const idx=+col.dataset.index,w=px('col',idx);
+        colLeft.set(idx,width);col.style.width=w+'px';width+=w;
+      }
       table.style.width=width+'px';
-      for(const tr of table.tBodies[0].rows)tr.style.setProperty('--sheet-row-height',px('row',+tr.dataset.index)+'px');
+      const fr=Math.min(10,s.freeze?.rows||0),fc=Math.min(6,s.freeze?.cols||0);
+      let topAcc=27;
+      for(const tr of table.tBodies[0].rows){
+        const rIdx=+tr.dataset.index,rh=px('row',rIdx);
+        tr.style.setProperty('--sheet-row-height',rh+'px');
+        const isFrozenRow=fr>0&&rIdx<=fr;
+        for(const cell of tr.cells){
+          if(cell.tagName==='TH'){
+            if(isFrozenRow){cell.style.top=topAcc+'px';cell.style.position='sticky';cell.style.zIndex='4'}
+            continue;
+          }
+          const p=C.coords(cell.dataset.cell||''),isFrozenCol=fc>0&&p&&p.col<=fc;
+          cell.classList.toggle('frozen-row',isFrozenRow&&rIdx===fr);
+          cell.classList.toggle('frozen-col',isFrozenCol&&p.col===fc);
+          if(isFrozenRow){cell.style.position='sticky';cell.style.top=topAcc+'px'}
+          if(isFrozenCol){cell.style.position='sticky';cell.style.left=(colLeft.get(p.col)||45)+'px'}
+        }
+        if(isFrozenRow)topAcc+=rh;
+      }
     }
     function draw(){
-      const {top,left}=a.window(),right=Math.min(16384,left+11),bottom=Math.min(1048576,top+31);
+      const {top,left}=a.window(),fr=Math.min(10,s.freeze?.rows||0),fc=Math.min(6,s.freeze?.cols||0);
+      const rowList=[],colList=[];
+      for(let r=1;r<=fr;r++)rowList.push(r);
+      for(let r=Math.max(top,fr+1);r<=Math.min(1048576,Math.max(top,fr+1)+31-fr);r++)rowList.push(r);
+      for(let c=1;c<=fc;c++)colList.push(c);
+      for(let c=Math.max(left,fc+1);c<=Math.min(16384,Math.max(left,fc+1)+11-fc);c++)colList.push(c);
+      const right=colList.at(-1),bottom=rowList.at(-1);
       table.replaceChildren();visible=[];const cols=node('colgroup'),labels=node('col');labels.style.width='45px';cols.append(labels);table.append(cols);
       const head=table.createTHead().insertRow(),corner=node('th','◩');corner.tabIndex=-1;corner.dataset.selectUsed='';corner.title='Markera använt område';head.append(corner);
-      for(let j=left;j<=right;j++){const c=node('col');c.dataset.index=j;cols.append(c);head.append(headerCell('col',j));}
+      for(const j of colList){const c=node('col');c.dataset.index=j;cols.append(c);head.append(headerCell('col',j));}
       const body=table.createTBody(),hidden=new Set(s.hiddenRows||[]),calc=C.engine(a.model());
-      for(let i=top;i<=bottom;i++){const row=body.insertRow();row.hidden=hidden.has(i);row.dataset.index=i;row.append(headerCell('row',i));
-        for(let j=left;j<=right;j++){
+      for(const i of rowList){const row=body.insertRow();row.hidden=hidden.has(i);row.dataset.index=i;row.append(headerCell('row',i));
+        for(const j of colList){
           const k=C.address(i,j),ref=s.merges.find(ref=>SheetCommands.inRange(ref,k)),merged=ref&&C.area(...ref.split(':'));
-          if(merged&&(i!==Math.max(merged.r1,top)||j!==Math.max(merged.c1,left)))continue;
+          if(merged&&(i!==Math.max(merged.r1,rowList[0])||j!==Math.max(merged.c1,colList[0])))continue;
           const cell=row.insertCell();if(merged){cell.rowSpan=Math.min(merged.r2,bottom)-i+1;cell.colSpan=Math.min(merged.c2,right)-j+1;}
           cell.dataset.cell=k;cell.setAttribute('aria-label',k);visible.push({cell,p:{row:i,col:j},key:k});a.paintCell(cell,k,s,calc);
         }
@@ -68,6 +96,23 @@ const SheetGrid=(()=>{
       const next=Math.max(1,Math.min(max,from+dir));if(next===from)return;
       a.moveWindow(axis,next);draw();scroll[offset]=dir<0?0:vertical?scroll.scrollHeight:scroll.scrollWidth;
     }
+    scroll.addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey)return;
+      const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX,dy=e.shiftKey?0:e.deltaY;
+      if(Math.abs(dy)>=Math.abs(dx)&&dy!==0){
+        const atTop=scroll.scrollTop<=0,atBottom=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-2;
+        if((dy>0&&atBottom)||(dy<0&&atTop)){
+          const w=a.window(),step=dy>0?3:-3,next=Math.max(1,Math.min(G.limit('row')-31,w.top+step));
+          if(next!==w.top){e.preventDefault();a.moveWindow('row',next);draw();}
+        }
+      }else if(dx!==0){
+        const atLeft=scroll.scrollLeft<=0,atRight=scroll.scrollLeft+scroll.clientWidth>=scroll.scrollWidth-2;
+        if((dx>0&&atRight)||(dx<0&&atLeft)){
+          const w=a.window(),step=dx>0?2:-2,next=Math.max(1,Math.min(G.limit('col')-11,w.left+step));
+          if(next!==w.left){e.preventDefault();a.moveWindow('col',next);draw();}
+        }
+      }
+    },{passive:false});
     function commands(kind){
       const editable=writable(),edit=(rows)=>rows.map(([label,run,icon])=>({label,run,icon,enabled:editable}));
       const result=[{label:'Kopiera',icon:'copy',run:()=>cmd.clip('copy'),enabled:true},

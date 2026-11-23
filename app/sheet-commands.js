@@ -59,12 +59,41 @@ const SheetCommands=(()=>{
      keys();const overlapping=(s.tables||[]).filter(t=>{const q=C.area(...t.ref.split(':'));return q.r1<=r.r2&&q.r2>=r.r1&&q.c1<=r.c2&&q.c2>=r.c1});
      if(overlapping.length&&overlapping[0].ref!==range())throw Error('Markera hela tabellen för att filtrera dess rader.');
      const tableName=overlapping[0]?.name,cols=[];for(let j=r.c1;j<=r.c2;j++)cols.push([String(j-r.c1),String(s.cells[C.address(r.r1,j)]?.value||C.colName(j))]);
-     const col=opt(cols),value=input();fields('Filtrera rader',[['Kolumn',col],['Visa exakt värde',value]],(j,v)=>{
-       const hidden=new Set(s.filterBase||s.hiddenRows||[]),calc=C.engine(book);
-       for(let row=r.r1+1;row<=r.r2;row++)if(String(calc(s,C.address(row,r.c1+Number(j))).value??'').toLocaleLowerCase('sv')!==v.toLocaleLowerCase('sv'))hidden.add(row);
-       patch('filter',{filter:{ref:range(),col:+j,value:v,tableName},changedTableFilters:[...new Set([...(s.changedTableFilters||[]),s.filter?.tableName,tableName].filter(Boolean))],filterTableOnly:!!tableName&&(!s.filter||!!s.filter.tableName),filterBase:s.filterBase||s.hiddenRows||[],hiddenRows:[...hidden]},'Filtrerade '+range())
-     },'Filtrera')}
+     const col=opt(cols),op=opt([['equals','Lika med'],['contains','Innehåller'],['startsWith','Börjar med'],['gt','Större än (tal)'],['lt','Mindre än (tal)'],['notEmpty','Ej tom']]),value=input();
+     const chips=node('div',undefined,'filter-chips');chips.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px';
+     const calc=C.engine(book);
+     function refreshChips(){
+       chips.replaceChildren();const j=Number(col.value),seen=new Set();
+       for(let row=r.r1+1;row<=r.r2;row++){const txt=String(calc(s,C.address(row,r.c1+j)).value??'').trim();if(txt)seen.add(txt);if(seen.size>=24)break}
+       for(const v of seen){
+         const chip=PapyraSuite.action(v,()=>{value.value=v;op.value='equals'});
+         chip.className='btn-chip';chips.append(chip);
+       }
+     }
+     col.onchange=refreshChips;refreshChips();
+     fields('Filtrera rader',[['Kolumn',col],['Villkor',op],['Visa exakt värde',value]],(j,mode,v)=>{
+       const hidden=new Set(s.filterBase||s.hiddenRows||[]),needle=v.toLocaleLowerCase('sv'),num=Number(v.replace(',','.'));
+       for(let row=r.r1+1;row<=r.r2;row++){
+         const rawVal=calc(s,C.address(row,r.c1+Number(j))).value,txt=String(rawVal??''),low=txt.toLocaleLowerCase('sv');
+         let keep=true;
+         if(mode==='equals')keep=low===needle;
+         else if(mode==='contains')keep=low.includes(needle);
+         else if(mode==='startsWith')keep=low.startsWith(needle);
+         else if(mode==='gt')keep=typeof rawVal==='number'&&Number.isFinite(num)&&rawVal>num;
+         else if(mode==='lt')keep=typeof rawVal==='number'&&Number.isFinite(num)&&rawVal<num;
+         else if(mode==='notEmpty')keep=txt.trim()!=='';
+         if(!keep)hidden.add(row);
+       }
+       patch('filter',{filter:{ref:range(),col:+j,op:mode,value:v,tableName},changedTableFilters:[...new Set([...(s.changedTableFilters||[]),s.filter?.tableName,tableName].filter(Boolean))],filterTableOnly:!!tableName&&(!s.filter||!!s.filter.tableName),filterBase:s.filterBase||s.hiddenRows||[],hiddenRows:[...hidden]},'Filtrerade '+range())
+     },'Filtrera');
+     if(chips.children.length)body.querySelector('form')?.insertBefore(chips,body.querySelector('.dlg-actions'));
+   }
    function unfilter(){const base=s.filterBase||(s.hiddenRows||[]).filter(row=>{const r=C.area(...s.filter.ref.split(':'));return row<=r.r1||row>r.r2});patch('filter',{filter:null,filterBase:null,hiddenRows:base,filterTableOnly:!!s.filter.tableName,changedTableFilters:[...new Set([...(s.changedTableFilters||[]),s.filter.tableName].filter(Boolean))]},'Tog bort filter')}
+   function freeze(kind){
+     ensure();const p=C.coords(a.start());
+     const next=kind==='row'?{rows:1,cols:0}:kind==='col'?{rows:0,cols:1}:kind==='cell'?{rows:Math.max(0,p.row-1),cols:Math.max(0,p.col-1)}:null;
+     patch('freeze',{freeze:next&&(next.rows||next.cols)?next:null},next&&(next.rows||next.cols)?'Låste fönsterrutor':'Låste upp fönsterrutor');
+   }
    function ink(){ensure();section('Rita vid '+a.start());const pad=node('canvas');pad.width=576;pad.height=240;pad.className='sheet-ink';pad.setAttribute('aria-label','Rityta');
      const g=pad.getContext('2d'),color=input('#215b59');color.type='color';let drawing=false,marked=false;const point=e=>{const r=pad.getBoundingClientRect();return [(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height]};
      pad.onpointerdown=e=>{drawing=marked=true;pad.setPointerCapture(e.pointerId);g.beginPath();g.lineWidth=4;g.lineCap='round';g.strokeStyle=color.value;const [x,y]=point(e);g.moveTo(x-.2,y);g.lineTo(x,y);g.stroke()};
@@ -83,7 +112,7 @@ const SheetCommands=(()=>{
    function calculate(fn){a.autosum(fn)}
    function checks(){const calc=C.engine(book),bad=Object.keys(s.cells).filter(k=>s.cells[k].formula&&calc(s,k).error);if(!bad.length){show('Kontrollera formler','Inga formelfel hittades på bladet.');return}
      options('Kontrollera formler',bad.slice(0,200).map(k=>[k+' · '+calc(s,k).error,()=>a.go(k)]))}
-   function profile(){fields('Lokal profil',[['Namn på kommentarer',input(prefs().author||'Zagros Office')]],v=>{setPref('author',v.trim().slice(0,100)||'Zagros Office');PapyraSuite.render()},'Spara')}
+   function profile(){const current=getItem('author')||prefs().author||'Zagros Office';fields('Lokal profil',[['Namn på kommentarer',input(current)]],v=>{const clean=v.trim().slice(0,100)||'Zagros Office';setPref('author',clean);setItem('author',clean);PapyraSuite.render()},'Spara')}
    function settings(){const layout=opt([['normal','Normal'],['compact','Kompakt']]);layout.value=prefs().density||'normal';
      const toggle=(key,label)=>{const select=opt([['on','På'],['off','Av']]);select.setAttribute('aria-label',label);select.value=prefs()[key]===false?'off':'on';return select};
      fields('Inställningar för kalkylblad',[['Menyns täthet',layout],['Fyllningshandtag',toggle('fillHandle','Fyllningshandtag')],['Rulla automatiskt när jag drar',toggle('autoScroll','Rulla automatiskt när jag drar')]],(v,handle,scroll)=>{setPref('density',v);setPref('fillHandle',handle==='on');setPref('autoScroll',scroll==='on');PapyraSuite.render()},'Spara')}
@@ -91,11 +120,12 @@ const SheetCommands=(()=>{
    function changeMode(){viewOnly=!viewOnly;$('title').readOnly=viewOnly;record=brush=null;PapyraSuite.render()}
    function shift(insert){ensure();const opts=opt(insert?[['row','Flytta celler nedåt'],['col','Flytta celler åt höger']]:[['row','Flytta celler uppåt'],['col','Flytta celler åt vänster']]);
      fields(insert?'Infoga celler':'Ta bort celler',[['Förskjutning',opts]],axis=>a.shiftCells(axis,insert),insert?'Infoga':'Fortsätt')}
-   return {shift,formula,comment,history,summary,rule,table,filter,unfilter,ink,settings,profile,tools,clip,pasteBrush,merge,calculate,decimals,setNumber,checks,changeMode,automate,transform,
+   return {shift,formula,comment,history,summary,rule,table,filter,unfilter,freeze,ink,settings,profile,tools,clip,pasteBrush,merge,calculate,decimals,setNumber,checks,changeMode,automate,transform,
+     exportCsv:()=>PapyraFiles.exportCsv(book,s),
      repeat:()=>{writable();if(s.formatSteps?.length)a.apply(Object.assign({},...s.formatSteps))},
      view:(name,value)=>patch('view',{[name]:value},'Ändrade bladvy'),orient:value=>patch('layout',{orientation:value},'Ändrade utskriftsriktning'),
      share:async()=>PapyraFiles.shareCopy(await PapyraSuite.exportFile(),cleanName($('title').value)+'.xlsx'),
-     help:()=>show('Hjälp med kalkylblad','Klicka i en cell och skriv, eller tryck F2 för att redigera innehållet. Dra över celler för att markera. Dra den gröna rutan i markeringens hörn för att fylla. Dra i kanten på en rad- eller kolumnrubrik för att ändra storlek, eller dubbelklicka på kanten för att anpassa till innehållet. Högerklicka för fler val. Ctrl+Z ångrar och Ctrl+S sparar arbetsboken.'),
+     help:()=>show('Hjälp med kalkylblad','Klicka i en cell och skriv, eller tryck F2 för att redigera innehållet. Börja med = för formelförslag och klicka på celler för att infoga referenser. Skrolla med mushjulet för att röra dig fritt i bladet, högerklicka på bladflikar för att byta namn, duplicera eller flytta blad. Ctrl+B/I/U formaterar, Ctrl+H öppnar Sök och ersätt, och Ctrl+K öppnar kommandopaletten.'),
      settingsState:prefs(),viewOnly,recording:!!record};
  }
  function inRange(ref,key){if(!ref)return false;const b=C.area(...ref.split(':')),p=C.coords(key);return p.row>=b.r1&&p.row<=b.r2&&p.col>=b.c1&&p.col<=b.c2}
