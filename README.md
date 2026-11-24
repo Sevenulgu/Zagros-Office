@@ -1,5 +1,13 @@
 # Zagros Office
 
+[![Senaste version på GitHub](https://img.shields.io/github/v/release/Sevenulgu/Zagros-Office?label=Senaste%20version&color=0071e3&style=for-the-badge)](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
+[![Ladda ner för Windows](https://img.shields.io/badge/Ladda%20ner-Zagros%20Office%2022.0.0%20(.exe)-1e8e4e?style=for-the-badge&logo=windows)](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Installera.exe)
+
+> **Senaste version: `22.0.0`**
+> - **Direkt nedladdning (.exe):** [Ladda ner Zagros-Office-22.0.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Installera.exe)
+> - **ZIP-paket (inkl. funktionsguide):** [Ladda ner Zagros-Office-22.0.0-Windows.zip](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Windows.zip)
+> - **Alltid senaste utgåvan på GitHub:** [Öppna senaste release (`releases/latest`)](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
+
 Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för textdokument (**Skriv**), kalkylblad (**Kalkyl**) och presentationer (**Presentera**). Programmet öppnar och sparar **DOCX, ODT, TXT, MD, XLSX, ODS, CSV, PPTX och ODP**, samt exporterar direkt till **PDF**. Seven Ülgü är utgivare.
 
 Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Sevenulgu/Zagros-Office).
@@ -45,9 +53,11 @@ Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 
 
 ## Installation
 
-[Ladda ner Zagros Office 22.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Windows.zip).
+- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-22.0.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Installera.exe)
+- **ZIP-paket:** [Ladda ner Zagros Office 22.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Windows.zip)
+- **Senaste versionen på GitHub:** [https://github.com/Sevenulgu/Zagros-Office/releases/latest](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
 
-Stäng tidigare versioner, extrahera **Zagros-Office-22.0.0-Windows.zip** och kör **Zagros-Office-22.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner och kör **Zagros-Office-22.0.0-Installera.exe** direkt (eller extrahera **Zagros-Office-22.0.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 

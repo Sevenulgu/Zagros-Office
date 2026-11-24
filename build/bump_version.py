@@ -58,8 +58,23 @@ def main():
     if README.exists():
         readme_text = README.read_text(encoding='utf-8')
         readme_text = re.sub(
+            r'Senaste version:\s*`\d+\.\d+(?:\.\d+)?`',
+            f'Senaste version: `{new_ver}`',
+            readme_text,
+        )
+        readme_text = re.sub(
+            r'Zagros%20Office%20\d+\.\d+(?:\.\d+)?',
+            f'Zagros%20Office%20{new_ver}',
+            readme_text,
+        )
+        readme_text = re.sub(
             r'Zagros Office \d+\.\d+(?:\.\d+)? för Windows',
             f'Zagros Office {new_ver} för Windows',
+            readme_text,
+        )
+        readme_text = re.sub(
+            r'/releases/download/v\d+\.\d+(?:\.\d+)?/Zagros-Office-\d+\.\d+(?:\.\d+)?-Installera\.exe',
+            f'/releases/download/v{new_ver}/Zagros-Office-{new_ver}-Installera.exe',
             readme_text,
         )
         readme_text = re.sub(

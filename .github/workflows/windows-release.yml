@@ -81,6 +81,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Zagros-Office-Windows
@@ -92,10 +93,28 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          file="Zagros-Office-$VERSION-Windows.zip"
+          zip_file="Zagros-Office-$VERSION-Windows.zip"
+          exe_file="Zagros-Office-$VERSION-Installera.exe"
+          python3 -c "import zipfile; zipfile.ZipFile('$zip_file').extract('$exe_file')"
+          feature_ver="$(echo "$VERSION" | cut -d. -f1,2)"
+          notes_file="release-notes.md"
+          cat > "$notes_file" <<EOF
+          ## Ladda ner Zagros Office $VERSION för Windows
+          - **Direkt installationsfil (.exe):** [$exe_file](https://github.com/$GH_REPO/releases/download/$tag/$exe_file)
+          - **ZIP-paket (inkl. funktionsguide):** [$zip_file](https://github.com/$GH_REPO/releases/download/$tag/$zip_file)
+
+          Verifierad med automatiska Playwright-tester och skannad utan hot av Microsoft Defender.
+
+          ---
+
+          EOF
+          if [ -f "docs/Nyheter-$feature_ver.md" ]; then
+            cat "docs/Nyheter-$feature_ver.md" >> "$notes_file"
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-            gh release upload "$tag" "$file" --clobber
+            gh release upload "$tag" "$exe_file" "$zip_file" --clobber
+            gh release edit "$tag" --title "Zagros Office $VERSION för Windows" --notes-file "$notes_file" --latest
           else
-            gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Zagros Office $VERSION för Windows" --notes "Packa upp ZIP-filen och öppna installationsprogrammet. Funktionsguiden ingår."
+            gh release create "$tag" "$exe_file" "$zip_file" --target "$GITHUB_SHA" --title "Zagros Office $VERSION för Windows" --notes-file "$notes_file" --latest
           fi
