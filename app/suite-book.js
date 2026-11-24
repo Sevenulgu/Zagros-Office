@@ -27,7 +27,12 @@ const PapyraBook=(()=>{
       sheet.complexRanges=['dataValidation','conditionalFormatting','hyperlink'].flatMap(tag=>all(d,tag).flatMap(n=>(get(n,'sqref')||get(n,'ref')||'').split(/\s+/))).filter(ref=>/^[A-Z]+\d+(?::[A-Z]+\d+)?$/.test(ref));
       Object.assign(sheet,SheetGeometry.read(d));await SheetFeatures.read(z,d,sheet,styleDoc);sheet.charts=await PapyraCharts.read(z,d,path);sheets.push(sheet);
     }
-    if(!sheets.some(s=>!s.hidden))throw Error('Arbetsboken saknar synliga kalkylblad.');return {kind:'xlsx',hasNamedRanges:all(m.part,'definedName').length>0,date1904:['1','true'].includes(get(one(m.part.documentElement,'workbookPr'),'date1904')),sheets,styles,structureLocked:['1','true'].includes(get(one(m.part.documentElement,'workbookProtection'),'lockStructure'))};
+    const namedRanges={};
+    for(const dn of all(m.part,'definedName')){
+      const nm=get(dn,'name'),val=dn.textContent?.trim();
+      if(nm&&val&&!nm.startsWith('_xlnm.'))namedRanges[nm]=val;
+    }
+    if(!sheets.some(s=>!s.hidden))throw Error('Arbetsboken saknar synliga kalkylblad.');return {kind:'xlsx',hasNamedRanges:all(m.part,'definedName').length>0,namedRanges,date1904:['1','true'].includes(get(one(m.part.documentElement,'workbookPr'),'date1904')),sheets,styles,structureLocked:['1','true'].includes(get(one(m.part.documentElement,'workbookProtection'),'lockStructure'))};
   }
   function makeStyles(d){
     const r=d.documentElement,cache=new Map(),xfs=one(r,'cellXfs'),fonts=one(r,'fonts'),fills=one(r,'fills');
@@ -106,6 +111,16 @@ const PapyraBook=(()=>{
       await PapyraCharts.write(z,book,sh,d,types);await SheetFeatures.write(z,d,sh,styleDoc,types);save(z,sh.path,d);
     }
     if(book.sheetsReordered){for(const sh of book.sheets){const e=existingEntries.get(sh.path);if(e)sheets.append(e)}mutated=true}
+    if(book.namedRangesEdited){
+      const root=m.part.documentElement;
+      one(root,'definedNames')?.remove();
+      const entries=Object.entries(book.namedRanges||{});
+      if(entries.length){
+        const dns=el(root,'s','definedNames',{},[...root.children].find(n=>['calcPr','oleSize','customWorkbookViews','pivotCaches','extLst'].includes(n.localName))||null);
+        for(const [nm,rf] of entries)el(dns,'s','definedName',{name:nm}).textContent=String(rf).trim().replace(/^=/,'');
+      }
+      mutated=true;
+    }
     if(mutated){const root=m.part.documentElement;let c=one(root,'calcPr');if(!c)c=el(root,'s','calcPr',{},[...root.children].find(n=>['oleSize','customWorkbookViews','pivotCaches','extLst'].includes(n.localName))||null);
       c.setAttribute('fullCalcOnLoad','1');c.setAttribute('forceFullCalc','1');
       const chain=related(m,'calcChain');if(chain){z.remove(chain);links(m.relations).find(r=>get(r,'Type').endsWith('/calcChain'))?.remove();children(types.documentElement,'Override').find(n=>get(n,'PartName')==='/'+chain)?.remove()}

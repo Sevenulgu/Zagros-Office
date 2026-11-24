@@ -90,24 +90,30 @@ const Ribbon = (() => {
   }
 
   const tabItems={
-    filemenu:[['Nytt dokument',click('new'),'plus'],['Öppna',click('open'),'folder-open'],['Spara',click('save'),'hard-drive'],['Spara som …',()=>saveFile(true),'download'],['Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'],['Exportera som Markdown (.md)','mdExport','file-type'],['Skriv ut',click('printDocument'),'printer'],['Dokumentegenskaper','docProperties','file-text']],
+    filemenu:[['Nytt dokument',click('new'),'plus'],['Öppna',click('open'),'folder-open'],['Spara',click('save'),'hard-drive'],['Spara som …',()=>saveFile(true),'download'],['Versionshistorik',()=>window.ZagrosEnhancements?.openSnapshots(),'history'],['Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'],['Exportera som Markdown (.md)','mdExport','file-type'],['Skriv ut',click('printDocument'),'printer'],['Dokumentegenskaper','docProperties','file-text']],
+    insert:[['Checklista',()=>window.WriterPro?.insertChecklist(),'check-square'],['Faktaruta',()=>RibbonTools.choices('Infoga faktaruta',[['Information (blå)',()=>window.WriterPro?.insertCallout('info'),'info'],['Tips (grön)',()=>window.WriterPro?.insertCallout('tip'),'sparkles'],['Varning (gul)',()=>window.WriterPro?.insertCallout('warn'),'shield-check']]),'info'],['Kodblock',()=>window.WriterPro?.insertCodeBlock(),'code'],['Innehållsförteckning',()=>window.WriterPro?.insertToc(),'list-tree'],['Symboler & emoji',()=>window.WriterPro?.openSymbolPicker(),'smile']],
+    design:[['Vattenstämpel',()=>window.WriterPro?.openWatermarkDialog(),'shield-check'],['Sidfärg',()=>window.WriterPro?.openPageColorDialog(),'droplet']],
     drawing:[['Rita eller redigera teckning',draw,'pen-line'],['Infoga bild',click('picture'),'image'],['Välj bild i dokumentet',click('objectList'),'layers']],
-    references:[['Innehållsförteckning','toc','list-tree'],['Fotnot','footNote','file-text'],['Slutnot','endNote','file-text'],['Källhänvisning','inlineCitation','book-open'],['Källförteckning','references','book-open'],['Bildtext','seqCaption','image'],['Sakregister','keywordIndex','list']],
+    references:[['Innehållsförteckning',()=>window.WriterPro?.insertToc(),'list-tree'],['Fotnot','footNote','file-text'],['Slutnot','endNote','file-text'],['Källhänvisning','inlineCitation','book-open'],['Källförteckning','references','book-open'],['Bildtext','seqCaption','image'],['Sakregister','keywordIndex','list']],
     mailings:[['Välj mottagare','ms-datasource','table-2'],['Infoga kopplingsfält','ms-mergefield','plus'],['Förhandsgranska','ms-previewmerge','scan'],['Skapa kopplade dokument','ms-mergedocs','file-text']],
-    viewmenu:[['Läsvy','reader','book-open'],['Fokus',click('focus'),'scan'],['Linjal',click('rulerToggle'),'ruler'],['Disposition',click('outline'),'list-tree'],['Växla ljust/mörkt tema',()=>ZagrosEnhancements.toggleTheme(),'sun'],['Arbetsprofil (Kontor/Skola)',()=>ZagrosEnhancements.toggleProfile(),'settings-2'],['Zoom','zoomExact','search'],['Anpassa till fönstret',click('zoom'),'panel-left']],
-    help:[['Kommandopalett (Ctrl+K)',()=>ZagrosEnhancements.openCommandPalette(),'command'],['Guide till menyn',news,'book-open'],['Kortkommandon','keySheet','list'],['Sök funktioner',click('cmdSearch'),'search'],['Sök efter uppdateringar',()=>ZagrosEnhancements.checkUpdates(),'refresh-cw'],['Om Zagros Office',click('more'),'file-text']]
+    review:[['Läs upp högt',()=>window.WriterPro?.startReadAloud(),'volume-2']],
+    viewmenu:[['Läsvy','reader','book-open'],['Fokus',click('focus'),'scan'],['Skrivmaskinsläge',()=>window.WriterPro?.toggleTypewriter(),'align-center'],['Ordmål',()=>window.WriterPro?.setWordGoal(),'target'],['Linjal',click('rulerToggle'),'ruler'],['Disposition',click('outline'),'list-tree'],['Växla ljust/mörkt tema',()=>ZagrosEnhancements.toggleTheme(),'sun'],['Arbetsprofil (Kontor/Skola)',()=>ZagrosEnhancements.toggleProfile(),'settings-2'],['Zoom','zoomExact','search'],['Anpassa till fönstret',click('zoom'),'panel-left']],
+    help:[['Kommandopalett (Ctrl+K)',()=>ZagrosEnhancements.openCommandPalette(),'command'],['Kortkommandon',()=>window.ZagrosEnhancements?.openShortcuts(),'keyboard'],['Guide till menyn',news,'book-open'],['Sök funktioner',click('cmdSearch'),'search'],['Sök efter uppdateringar',()=>ZagrosEnhancements.checkUpdates(),'refresh-cw'],['Om Zagros Office',click('more'),'file-text']]
   };
   for(const [tab,entries] of Object.entries(tabItems))for(const [label,what,glyph] of entries)$(tab).append(control(label,typeof what==='string'?cmd(what):what,{glyph}));
+  {const colLbl=node('label','Spalter ');const colSel=node('select');colSel.id='columnSelect';colSel.setAttribute('aria-label','Antal spalter');
+    for(const [v,t] of [['1','1 spalt'],['2','2 spalter'],['3','3 spalter']])colSel.add(new Option(t,v));
+    colSel.onchange=()=>window.WriterPro?.setColumns(colSel.value);colLbl.append(colSel);$('layout')?.append(colLbl);}
   function news(){
     section('Nyheter i Zagros Office '+PapyraRelease.version);
     for(const [name,desc] of [
-      ['600 produktivitetsverktyg per del','Öppna Granska i Skriv, Data i Kalkyl eller Start i Presentera — eller tryck Ctrl+K för kommandopaletten. Under Nytt i 19.0 finns 300 tillägg per del, inklusive korstabeller, kopplingsfält, levande formelkolumner och bildserier.'],
-      ['Mörkt och ljust tema','Växla mellan mörkt tema, ljust tema eller följ Windows-inställningen via vänstra panelen eller Visa-fliken.'],
-      ['Kalkylblad','Virtuell rullning med mushjul, låsta rubrikrader/kolumner (Freeze panes), bladhantering (byt namn, duplicera, flytta, ta bort), formelautokomplettering, SVG-diagram, filter och direkt CSV-import/export.'],
-      ['Presentationer','Textformatering i Start, rik text i textrutor, 8 storlekshandtag, rotation, smarta stödlinjer, dra-och-släpp för bildordning, föredragshållarvy med timer och ritpenna/laserpekare.'],
-      ['Skriv och filformat','Öppna och exportera DOCX, ODT, TXT, Markdown (.md), CSV, XLSX, ODS, PPTX och ODP samt direkt PDF-export, flerspråkig stavningskontroll och säkerhetskopiering av dokumentbiblioteket.'],
-      ['Start i skrivprogrammet','Urklipp, Tecken, Stycke, Formatmallar, Redigera och Skrivstöd visas direkt med enhetliga gruppetiketter.'],
-      ['Autospara och flera filer','Slå på Autospara för att spara direkt till originalfilen. Flera filer som öppnas i Windows samlas som flikar i samma fönster.']
+      ['Förfinad macOS-känsla & snabbmallar','Taktila knappar, mjukt frostat meddelandepiller, levande sparstatus-indikator, zoomreglage i statusraden och en ny mallväljare i startsidan med 6 färdiga mallar för Skriv, Kalkyl och Presentera.'],
+      ['Skriv Pro','Svävande formaterings- och tabellverktygsrad, /-kommandon, interaktiva checklistor, faktarutor, kodblock, klickbar innehållsförteckning, symbol- & emojiväljare, vattenstämpel, sidfärg, 1–3 spalter, uppläsning (Läs upp högt), ordmål och skrivmaskinsläge.'],
+      ['Kalkyl Pro','Toppformler på svenska & engelska (LETARAD/VLOOKUP, XLETAUPP/XLOOKUP, INDEX, PASSA/MATCH, SUMMA.OM, ANTAL.OM, MEDEL.OM, OMFEL, UNIK, SAMMANFOGA, IDAG, NU), Pivottabell, Ta bort dubbletter, Text till kolumner, Transponera, Klistra in endast värden (Ctrl+Skift+V), cellstilar, datastaplar, minidiagram och datavalidering.'],
+      ['Presentera Pro','Redigerbara tabeller direkt på presentationsbilder, stödrutnät, Keynote-snabbstilar på objekt, Bildsorterare (Light Table), fler vektorfigurer, kantlinjer, skuggor, opacitet, justerings-/låskontroller, sidmall med bildnummer och föredragshållarvy med bildtimer.'],
+      ['Versionshistorik & kortkommandon','Spara och återställ ögonblicksbilder direkt per dokument i Skriv, Kalkyl och Presentera, öppna Spotlight-kommandopaletten med Ctrl+K och kortkommandon med Ctrl+/.'],
+      ['600 produktivitetsverktyg per del','Öppna Granska i Skriv, Data i Kalkyl eller Start i Presentera — inklusive korstabeller, kopplingsfält, levande formelkolumner och bildserier.'],
+      ['Autospara och öppna filformat','Öppna och exportera DOCX, ODT, TXT, Markdown (.md), CSV, XLSX, ODS, PPTX, ODP samt PDF helt lokalt.']
     ]){const item=node('section',undefined,'ribbon-guide');item.append(node('strong',name),node('p',desc));body.append(item)}
   }
   function readAuthor(){

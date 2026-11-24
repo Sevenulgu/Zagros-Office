@@ -261,6 +261,164 @@ const ZagrosEnhancements = (() => {
     );
   }
 
+  /* ---------- Version Snapshots / Versionshistorik ---------- */
+  function snapshotSummary(snap) {
+    if (snap.kind === 'xlsx') {
+      const n = snap.layout?.suite?.sheets?.length || 1;
+      return n + (n === 1 ? ' blad' : ' blad');
+    }
+    if (snap.kind === 'pptx') {
+      const n = snap.layout?.suite?.slides?.length || 1;
+      return n + (n === 1 ? ' bild' : ' bilder');
+    }
+    const tmp = document.createElement('div');
+    tmp.innerHTML = snap.html || '';
+    const t = (tmp.textContent || '').trim();
+    const w = t ? t.split(/\s+/).filter(Boolean).length : 0;
+    return w.toLocaleString('sv-SE') + ' ord';
+  }
+  async function saveSnapshot(customLabel = '') {
+    if (!doc) return null;
+    const isSuite = !!doc.layout?.suite;
+    const label = String(customLabel || '').trim() || ('Ögonblicksbild ' + new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }));
+    const snap = {
+      id: uid(),
+      time: Date.now(),
+      label,
+      kind: fileKind(doc),
+      name: short($('title').value),
+      html: isSuite ? null : ed.innerHTML,
+      layout: structuredClone(doc.layout)
+    };
+    const prev = Array.isArray(doc.snapshots) ? doc.snapshots : [];
+    doc.snapshots = [snap, ...prev].slice(0, 20);
+    dirty = true;
+    await saveDraft().catch(() => {});
+    notify('Ögonblicksbild sparad: ' + label);
+    return snap;
+  }
+  async function restoreSnapshot(snapId) {
+    if (!doc || !Array.isArray(doc.snapshots)) return false;
+    const snap = doc.snapshots.find(s => s.id === snapId);
+    if (!snap) return false;
+    doc.name = snap.name || doc.name;
+    $('title').value = doc.name;
+    doc.layout = structuredClone(snap.layout);
+    if (doc.layout?.suite) {
+      PapyraSuite.commit(structuredClone(doc.layout.suite));
+    } else {
+      ed.innerHTML = snap.html || '<p><br></p>';
+      changed();
+      OfficeStudio?.wordPanel?.();
+    }
+    dirty = true;
+    await saveDraft().catch(() => {});
+    notify('Återställde versionen ”' + snap.label + '”.');
+    return true;
+  }
+  function openSnapshots() {
+    if (!doc) return;
+    section('Versionshistorik');
+    const note = node('p', 'Spara namngivna ögonblicksbilder av dokumentet lokalt så att du alltid kan hoppa tillbaka till ett tidigare läge.', 'dlg-note');
+    const labelIn = Edit.textbox('');
+    labelIn.placeholder = 'Namn på ny ögonblicksbild (t.ex. ”Utkast före redigering”)';
+    labelIn.setAttribute('aria-label', 'Namn på ögonblicksbild');
+    const form = node('form');
+    form.style.cssText = 'display:flex;gap:8px;align-items:center;margin:8px 0 12px';
+    labelIn.style.flex = '1';
+    const saveBtn = button('Spara ögonblicksbild', null, 'primary', 'history');
+    saveBtn.type = 'submit';
+    form.append(labelIn, saveBtn);
+    form.onsubmit = protect(async e => {
+      e.preventDefault();
+      await saveSnapshot(labelIn.value);
+      openSnapshots();
+    });
+    const list = node('div', undefined, 'snapshot-list');
+    const snaps = Array.isArray(doc.snapshots) ? doc.snapshots : [];
+    if (!snaps.length) {
+      list.append(node('p', 'Inga sparade ögonblicksbilder för det här dokumentet ännu.', 'dlg-note'));
+    } else {
+      for (const s of snaps) {
+        const row = node('div', undefined, 'snapshot-row');
+        const info = node('div');
+        info.append(node('strong', s.label), node('small', new Date(s.time).toLocaleString('sv-SE') + ' · ' + snapshotSummary(s)));
+        const acts = node('div');
+        acts.style.cssText = 'display:flex;gap:6px;flex:none';
+        acts.append(
+          button('Återställ', protect(async () => {
+            dialog.close();
+            await restoreSnapshot(s.id);
+          }), undefined, 'refresh-cw'),
+          button('', protect(async () => {
+            doc.snapshots = (doc.snapshots || []).filter(x => x.id !== s.id);
+            dirty = true;
+            await saveDraft().catch(() => {});
+            openSnapshots();
+          }), undefined, 'trash-2')
+        );
+        acts.lastChild.title = 'Ta bort ögonblicksbild';
+        acts.lastChild.setAttribute('aria-label', 'Ta bort ögonblicksbild');
+        row.append(info, acts);
+        list.append(row);
+      }
+    }
+    body.append(note, form, list);
+    labelIn.focus();
+  }
+
+  /* ---------- Keyboard Shortcuts Cheat Sheet (Ctrl+/) ---------- */
+  function openShortcuts() {
+    section('Kortkommandon i Zagros Office');
+    const groups = [
+      ['Globalt', [
+        ['Kommandopalett (Spotlight)', 'Ctrl+K'],
+        ['Kortkommandon', 'Ctrl+/'],
+        ['Spara / Spara som', 'Ctrl+S / Ctrl+Skift+S'],
+        ['Öppna fil', 'Ctrl+O'],
+        ['Skriv ut / PDF', 'Ctrl+P'],
+        ['Sök och ersätt', 'Ctrl+H'],
+        ['Ångra / Gör om', 'Ctrl+Z / Ctrl+Y']
+      ]],
+      ['Skriv', [
+        ['Snabbinfoga block (rubrik, checklista, /symbol)', '/ på tom rad'],
+        ['Svävande formateringsrad', 'Markera text'],
+        ['Kontextuell tabellrad (+ rad/kolumn)', 'Klicka i en tabell'],
+        ['Markdown-rubriker & listor', '#  ##  -  > + Mellanslag'],
+        ['Fet / Kursiv / Understruken', 'Ctrl+B / I / U']
+      ]],
+      ['Kalkyl', [
+        ['Formel & autokomplettering', '= i cell'],
+        ['Klistra in endast värden', 'Ctrl+Skift+V'],
+        ['Redigera markerad cell', 'F2'],
+        ['Utöka markering', 'Skift + Piltangenter'],
+        ['Fet / Kursiv / Understruken', 'Ctrl+B / I / U'],
+        ['Bladmeny (byt namn, duplicera)', 'Högerklick på bladflik']
+      ]],
+      ['Presentera', [
+        ['Starta bildspel', 'F5'],
+        ['Laserpekare / Ritpenna', 'L / P (i bildspel)'],
+        ['Rensa ritning / Mörklägg', 'C / B (i bildspel)'],
+        ['Rotera i 15°-steg', 'Skift + Dra rotationshandtag'],
+        ['Fri placering utan stödlinjer', 'Alt + Dra objekt']
+      ]]
+    ];
+    const grid = node('div', undefined, 'shortcuts-grid');
+    for (const [title, rows] of groups) {
+      const card = node('section', undefined, 'shortcuts-card');
+      card.append(node('h3', title));
+      const dl = node('dl');
+      for (const [desc, keys] of rows) {
+        const row = node('div', undefined, 'sc-row');
+        row.append(node('span', desc), node('kbd', keys));
+        dl.append(row);
+      }
+      card.append(dl);
+      grid.append(card);
+    }
+    body.append(grid);
+  }
+
   /* ---------- Unified Command Palette (Ctrl+K) ---------- */
   function collectPaletteItems() {
     const mode = document.body.dataset.office || 'word';
@@ -270,6 +428,8 @@ const ZagrosEnhancements = (() => {
     // Core workspace & cross-suite actions
     add('Växla färgtema (ljust / mörkt)', 'Utseende · Tema', effectiveTheme() === 'dark' ? 'sun' : 'moon', toggleTheme);
     add('Välj färgtema (Mörkt / Ljust / System)', 'Utseende · Tema', 'monitor', chooseTheme);
+    add('Versionshistorik (spara / återställ ögonblicksbild)', 'Arkiv · Historik', 'history', openSnapshots);
+    add('Kortkommandon (Ctrl+/)', 'Hjälp · Genvägar', 'keyboard', openShortcuts);
     add(storedProfile() === 'clean' ? 'Visa alla verktyg (standardprofil)' : 'Aktivera ren skrivvy (fokusprofil)', 'Arbetsprofil', 'layout-template', toggleWorkProfile);
     add('Exportera som PDF …', 'Arkiv · Utskrift', 'printer', () => PapyraFiles.exportPdf());
     add('Spara fil', 'Arkiv · Ctrl+S', 'download', () => saveFile(false));
@@ -278,12 +438,27 @@ const ZagrosEnhancements = (() => {
     add('Nytt textdokument', 'Skriv', 'file-text', () => $('new').click());
     add('Nytt kalkylblad', 'Kalkyl', 'table-2', () => $('new-xlsx').click());
     add('Ny presentation', 'Presentera', 'panels-top-left', () => $('new-pptx').click());
-    add('Öppna dokumentbiblioteket', 'Bibliotek', 'folder-open', () => $('suiteIdentity').click());
+    add('Öppna dokumentbiblioteket & mallar', 'Bibliotek · Mallar', 'folder-open', () => $('suiteIdentity').click());
     add('Säkerhetskopiera hela biblioteket (ZIP)', 'Säkerhetskopia · Backup', 'archive', exportBackupZip);
     add('Återställ säkerhetskopia (ZIP)', 'Säkerhetskopia · Import', 'upload', importBackupZip);
     add('Sök efter uppdateringar', 'Zagros Office ' + PapyraRelease.version, 'refresh-cw', checkUpdates);
 
     if (mode === 'word') {
+      add('Symboler & emoji', 'Skriv · Infoga', 'smile', () => window.WriterPro?.openSymbolPicker());
+      add('Vattenstämpel på sidan', 'Skriv · Design', 'droplet', () => window.WriterPro?.openWatermarkDialog());
+      add('Sidfärg (pappersbakgrund)', 'Skriv · Design', 'palette', () => window.WriterPro?.openPageColorDialog());
+      add('Spalter: 2 spalter (tidningslayout)', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(2));
+      add('Spalter: 3 spalter', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(3));
+      add('Spalter: 1 spalt (standard)', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(1));
+      add('Läs upp högt (talsyntes)', 'Skriv · Granska', 'volume-2', () => window.WriterPro?.startReadAloud());
+      add('Infoga checklista', 'Skriv · Block', 'check-square', () => window.WriterPro?.insertChecklist());
+      add('Infoga faktaruta (Information)', 'Skriv · Block', 'info', () => window.WriterPro?.insertCallout('info'));
+      add('Infoga faktaruta (Tips)', 'Skriv · Block', 'sparkles', () => window.WriterPro?.insertCallout('tip'));
+      add('Infoga faktaruta (Varning)', 'Skriv · Block', 'shield-check', () => window.WriterPro?.insertCallout('warn'));
+      add('Infoga kodblock', 'Skriv · Block', 'code', () => window.WriterPro?.insertCodeBlock());
+      add('Infoga innehållsförteckning (TOC)', 'Skriv · Referenser', 'list-tree', () => window.WriterPro?.insertToc());
+      add('Sätt ordmål för dokumentet', 'Skriv · Mål', 'target', () => window.WriterPro?.setWordGoal());
+      add('Växla skrivmaskinsläge (centrerad markör)', 'Skriv · Visa', 'align-center', () => window.WriterPro?.toggleTypewriter());
       add('Sök och ersätt i dokumentet', 'Skriv · Ctrl+H', 'search', () => findDialog('replace'));
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
@@ -295,6 +470,16 @@ const ZagrosEnhancements = (() => {
         }
       }
     } else if (mode === 'xlsx') {
+      add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Ta bort dubbletter', 'Kalkyl · Data', 'copy-x', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).removeDuplicates(); });
+      add('Text till kolumner (dela text)', 'Kalkyl · Data', 'split', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).textToColumns(); });
+      add('Transponera markering (rader ↔ kolumner)', 'Kalkyl · Data', 'repeat', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).transpose(); });
+      add('Klistra in endast värden (Ctrl+Skift+V)', 'Kalkyl · Start', 'clipboard-list', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pasteValues(); });
+      add('Cellstilar (snabbformat)', 'Kalkyl · Start', 'wand', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).cellStyles(); });
+      add('Minidiagram (Sparkline) i cell', 'Kalkyl · Infoga', 'activity', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).sparkline(); });
+      add('Datavalidering (rullgardinslista / intervall)', 'Kalkyl · Data', 'shield-check', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).validation(); });
+      add('Namngivna områden', 'Kalkyl · Formler', 'tag', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).namedRanges(); });
+      add('Villkorsstyrd formatering (datastapel / färgskala)', 'Kalkyl · Start', 'highlighter', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).rule(); });
       add('Sök och ersätt i arbetsboken', 'Kalkyl · Ctrl+H', 'search', () => SheetUI.find('replace'));
       add('Exportera blad som CSV', 'Kalkyl · Export', 'file-type', () => {
         const b = doc.layout.suite;
@@ -309,6 +494,10 @@ const ZagrosEnhancements = (() => {
         }
       }
     } else if (mode === 'pptx') {
+      add('Infoga tabell på presentationsbild', 'Presentera · Infoga', 'table-2', () => SlideUI.addTableDialog());
+      add('Visa / dölj stödrutnät på bilden', 'Presentera · Visa', 'grid', () => SlideUI.toggleGrid());
+      add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
+      add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
       add('Föredragshållarvy med talaranteckningar och timer', 'Presentera · Bildspel', 'monitor', () => SlideUI.presentFrom(SlideUI.toolsContext().index(), { presenter: true, curtain: true, jump: true }));
       add('Sök och ersätt i presentationen', 'Presentera · Ctrl+H', 'search', () => SlideUI.find('replace'));
@@ -393,7 +582,7 @@ const ZagrosEnhancements = (() => {
     input.focus();
   }
 
-  // Global Ctrl+K / Cmd+K shortcut (works across Skriv, Kalkyl, Presentera)
+  // Global Ctrl+K (Spotlight Command Palette) & Ctrl+/ (Keyboard Shortcuts)
   window.addEventListener('keydown', e => {
     if (e.isComposing || document.querySelector('.slide-show')) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -401,13 +590,36 @@ const ZagrosEnhancements = (() => {
       e.stopImmediatePropagation();
       if (dialog.open && body.querySelector('.cmd-palette')) { dialog.close(); return; }
       openCommandPalette();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (dialog.open && body.querySelector('.shortcuts-grid')) { dialog.close(); return; }
+      openShortcuts();
     }
   }, true);
+
+  /* ---------- Live Save Indicator Dot (Saved = Green / Saving = Amber) ---------- */
+  function installSaveDotSync() {
+    const sync = () => {
+      const el = $('saveStatus');
+      const txt = (el?.textContent || '').toLocaleLowerCase('sv');
+      const isDirty = (typeof dirty !== 'undefined' && !!dirty) || /sparar|osparade|väntar/.test(txt);
+      document.body.classList.toggle('doc-dirty', isDirty);
+    };
+    const el = $('saveStatus');
+    if (el) new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
+    document.addEventListener('documentedited', sync);
+    document.addEventListener('draftmounted', sync);
+    sync();
+  }
 
   // Initialize on load
   applyTheme();
   applyProfile();
   installMarkdownShortcuts();
+  installSaveDotSync();
   // Refresh word sidebar favorites once enhancements module loads
   if (typeof OfficeStudio !== 'undefined' && document.body.dataset.office === 'word') {
     OfficeStudio.wordPanel?.();
@@ -423,6 +635,10 @@ const ZagrosEnhancements = (() => {
     toggleProfile: toggleWorkProfile,
     openCommandPalette,
     openPalette: openCommandPalette,
+    openSnapshots,
+    saveSnapshot,
+    restoreSnapshot,
+    openShortcuts,
     exportBackupZip,
     importBackupZip,
     restoreBackupBlob,

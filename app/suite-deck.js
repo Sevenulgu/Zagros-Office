@@ -162,12 +162,15 @@ const PapyraDeck=(()=>{
     const sp=el(s,'p','spPr'),geom=el(sp,'a','prstGeom',{prst:o.geom||'rect'});el(geom,'a','avLst');return s;
   }
   function updateShape(s,o,deck){
-    const ch=o.added?{description:true,transform:true,pos:true,text:true,font:true,align:true,underline:true,size:true,bold:true,italic:true,color:true,fill:true}:o.change||{},sp=one(s,'spPr');
+    const ch=o.added?{description:true,transform:true,pos:true,text:true,font:true,align:true,underline:true,size:true,bold:true,italic:true,color:true,fill:true,style:true}:o.change||{},sp=one(s,'spPr');
     if(ch.description){const nv=all(s,'cNvPr')[0];if(o.description)nv.setAttribute('descr',o.description);else nv.removeAttribute('descr');}
     if(ch.pos||ch.transform){const xf=one(sp,'xfrm')||el(sp,'a','xfrm',{},sp.firstElementChild),off=one(xf,'off')||el(xf,'a','off'),ext=one(xf,'ext')||el(xf,'a','ext');
       if(ch.transform){if(o.rotation)xf.setAttribute('rot',Math.round(o.rotation*60000));else xf.removeAttribute('rot');for(const k of ['flipH','flipV']){if(o[k])xf.setAttribute(k,'1');else xf.removeAttribute(k);}}
       off.setAttribute('x',Math.round(o.x*deck.cx/100));off.setAttribute('y',Math.round(o.y*deck.cy/100));ext.setAttribute('cx',Math.round(o.w*deck.cx/100));ext.setAttribute('cy',Math.round(o.h*deck.cy/100))}
-    if(ch.fill&&o.fill)setFill(sp,o.fill);if(o.kind==='text'&&(ch.text||ch.size||ch.font||ch.align||ch.underline||ch.bold||ch.italic||ch.color))setText(s,o.text,o,ch);
+    if(ch.fill&&o.fill)setFill(sp,o.fill);
+    if(ch.style){one(sp,'ln')?.remove();if(o.borderWidth>0){const ln=el(sp,'a','ln',{w:String(Math.round(o.borderWidth*12700))},one(sp,'effectLst')||one(sp,'extLst')||null);setFill(ln,o.borderColor||'#334155')}}
+    if(o.kind==='text'&&(ch.text||ch.size||ch.font||ch.align||ch.underline||ch.bold||ch.italic||ch.color))setText(s,o.text,o,ch);
+    else if(o.kind==='table'&&Array.isArray(o.rows)){const flat=o.rows.map(r=>r.join('  |  ')).join('\n');setText(s,flat,{...o,size:o.size||14,color:o.color||'#1e293b',align:'l'},{text:true,size:true,color:true,align:true})}
   }
   async function write(z,deck,assets){
     const m=await main(z,'pptx'),types=await xml(z,'[Content_Types].xml'),base=await X.load(await X.blank('pptx'));
