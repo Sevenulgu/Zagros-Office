@@ -5,11 +5,19 @@ const SheetCalc=(()=>{
   const address=(r,c)=>colName(c)+r;
   function area(a,b=a){const p=coords(a),q=coords(b);if(!p||!q)throw Error('Ogiltig celladress.');return {r1:Math.min(p.row,q.row),r2:Math.max(p.row,q.row),c1:Math.min(p.col,q.col),c2:Math.max(p.col,q.col)}}
   function enumerate(a,b){const {r1,r2,c1,c2}=area(a,b);if((r2-r1+1)*(c2-c1+1)>50000)throw Error('Markera högst 50 000 celler åt gången.');const keys=[];for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)keys.push(address(r,c));return keys}
-  const local={SUMMA:'SUM',MEDEL:'AVERAGE',ANTAL:'COUNT',ANTALV:'COUNTA',OM:'IF',AVRUNDA:'ROUND',SANT:'TRUE',FALSKT:'FALSE',OMFEL:'IFERROR',XLETAUPP:'XLOOKUP',UNIK:'UNIQUE',PRODUKTSUMMA:'SUMPRODUCT',RANG:'RANK',SAMMANFOGA:'TEXTJOIN',VÄXLA:'SWITCH'};
+  const local={
+    SUMMA:'SUM',MEDEL:'AVERAGE',ANTAL:'COUNT',ANTALV:'COUNTA',OM:'IF',AVRUNDA:'ROUND',SANT:'TRUE',FALSKT:'FALSE',
+    OMFEL:'IFERROR',XLETAUPP:'XLOOKUP',LETARAD:'VLOOKUP',PASSA:'MATCH',UNIK:'UNIQUE',PRODUKTSUMMA:'SUMPRODUCT',
+    RANG:'RANK',SAMMANFOGA:'TEXTJOIN',VÄXLA:'SWITCH',
+    'SUMMA.OM':'SUMIF','ANTAL.OM':'COUNTIF','MEDEL.OM':'AVERAGEIF',
+    'SUMMA.OMF':'SUMIFS','ANTAL.OMF':'COUNTIFS','MEDEL.OMF':'AVERAGEIFS',
+    VÄNSTER:'LEFT',HÖGER:'RIGHT',EXTEXT:'MID',LÄNGD:'LEN',VERSALER:'UPPER',GEMENER:'LOWER',RENSA:'TRIM',
+    IDAG:'TODAY',NU:'NOW',DATUM:'DATE',ÅR:'YEAR',MÅNAD:'MONTH',DAG:'DAY',OCH:'AND',ELLER:'OR',ICKE:'NOT'
+  };
   function normalize(f){
     const unquoted=f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/g,'');
-    const swedish=unquoted.includes(';')||/\b(?:SUMMA|MEDEL|ANTALV?|OM|OMFEL|AVRUNDA|XLETAUPP|UNIK|PRODUKTSUMMA|RANG|SAMMANFOGA|VÄXLA)\s*\(/i.test(unquoted)||!/[A-ZÅÄÖ]+\s*\(/i.test(unquoted);
-    return f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|[A-Za-zÅÄÖ]+(?=\s*\()|;|\d+,\d+/gi,m=>{
+    const swedish=unquoted.includes(';')||/\b(?:SUMMA(?:\.OMF?)?|MEDEL(?:\.OMF?)?|ANTAL(?:V|\.OMF?)?|OM|OMFEL|AVRUNDA|XLETAUPP|LETARAD|PASSA|UNIK|PRODUKTSUMMA|RANG|SAMMANFOGA|VÄXLA|VÄNSTER|HÖGER|EXTEXT|LÄNGD|VERSALER|GEMENER|RENSA|IDAG|NU|DATUM|ÅR|MÅNAD|DAG|OCH|ELLER|ICKE)\s*\(/i.test(unquoted)||!/[A-ZÅÄÖ][A-ZÅÄÖ0-9.]*\s*\(/i.test(unquoted);
+    return f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|[A-Za-zÅÄÖ][A-Za-zÅÄÖ0-9.]*(?=\s*\()|;|\d+,\d+/gi,m=>{
       if(m===';')return ',';
       if(swedish&&/^\d+,\d+$/.test(m))return m.replace(',','.');
       return local[m.toUpperCase()]||m;
@@ -64,6 +72,33 @@ const SheetCalc=(()=>{
         return ev(parse(normalize(rawRef)),s);
       }finally{active.delete(id)}
     }
+    function evalMatrix(n,s){
+      if(n.named){
+        const map=book.namedRanges;if(!map)throw Error('#EJ STÖD!');
+        const low=n.named.toLocaleLowerCase('sv'),entry=Object.entries(map).find(([k])=>k.toLocaleLowerCase('sv')===low);
+        if(!entry)throw Error('#EJ STÖD!');
+        const id='!named:'+low;if(active.has(id))throw Error('#CIRKEL!');
+        active.add(id);
+        try{return evalMatrix(parse(normalize(String(entry[1]??'').trim().replace(/^=/,''))),s)}
+        finally{active.delete(id)}
+      }
+      if(n.key){
+        const sh=n.sheet?book.sheets.find(x=>x.name.toLowerCase()===n.sheet.toLowerCase()):s;
+        if(!sh)throw Error('#REF!');
+        const b=area(n.key,n.end||n.key),rows=b.r2-b.r1+1,cols=b.c2-b.c1+1;
+        if(rows*cols>50000)throw Error('Markera högst 50 000 celler åt gången.');
+        const data=[];
+        for(let r=b.r1;r<=b.r2;r++){const row=[];for(let c=b.c1;c<=b.c2;c++)row.push(cell(sh,address(r,c)));data.push(row)}
+        return {rows,cols,data};
+      }
+      const flat=toList(ev(n,s));
+      return {rows:flat.length,cols:1,data:flat.map(v=>[v])};
+    }
+    function cmpOrder(a,b){
+      if(typeof a==='number'&&typeof b==='number')return a-b;
+      if(typeof a==='string'&&typeof b==='string')return a.localeCompare(b,'sv');
+      return NaN;
+    }
     function number(v){v=scalar(v);if(v==null||v==='')return 0;const n=Number(v);if(!Number.isFinite(n))throw Error('#VÄRDEFEL!');return n}
     function cell(sheet,key){
       const id=sheet.path+'!'+key;if(cache.has(id))return cache.get(id);
@@ -100,6 +135,54 @@ const SheetCalc=(()=>{
           if(idx>=0)return ret[idx]??'';
           if(n.args[3])return ev(n.args[3],s);
           throw Error('#SAKNAS!');
+        }
+        if(localName==='VLOOKUP'){
+          if(n.args.length<3||n.args.length>4)throw Error('#FORMEL!');
+          const needle=scalar(ev(n.args[0],s)),mat=evalMatrix(n.args[1],s),colIdx=Math.trunc(number(ev(n.args[2],s)));
+          const approx=n.args[3]!==undefined?Boolean(scalar(ev(n.args[3],s))):true;
+          if(colIdx<1||colIdx>mat.cols)throw Error('#REF!');
+          let hit=-1;
+          if(!approx){
+            hit=mat.data.findIndex(row=>eqVal(row[0],needle));
+          }else{
+            for(let r=0;r<mat.rows;r++){
+              const c=cmpOrder(mat.data[r][0],needle);
+              if(Number.isNaN(c))continue;
+              if(c<=0)hit=r; else break;
+            }
+          }
+          if(hit>=0)return mat.data[hit][colIdx-1]??'';
+          throw Error('#SAKNAS!');
+        }
+        if(localName==='MATCH'){
+          if(n.args.length<2||n.args.length>3)throw Error('#FORMEL!');
+          const needle=scalar(ev(n.args[0],s)),list=toList(ev(n.args[1],s)),type=n.args[2]!==undefined?Math.trunc(number(ev(n.args[2],s))):1;
+          let hit=-1;
+          if(type===0){hit=list.findIndex(v=>eqVal(v,needle))}
+          else if(type>0){for(let i=0;i<list.length;i++){const c=cmpOrder(list[i],needle);if(Number.isNaN(c))continue;if(c<=0)hit=i;else break}}
+          else{for(let i=0;i<list.length;i++){const c=cmpOrder(list[i],needle);if(Number.isNaN(c))continue;if(c>=0)hit=i;else break}}
+          if(hit>=0)return hit+1;
+          throw Error('#SAKNAS!');
+        }
+        if(localName==='INDEX'){
+          if(n.args.length<2||n.args.length>3)throw Error('#FORMEL!');
+          const mat=evalMatrix(n.args[0],s);
+          let r=Math.trunc(number(ev(n.args[1],s))),c=n.args[2]!==undefined?Math.trunc(number(ev(n.args[2],s))):1;
+          if(mat.rows===1&&mat.cols>1&&n.args.length===2){c=r;r=1}
+          if(r===0&&c>=1&&c<=mat.cols)return mat.data.map(row=>row[c-1]);
+          if(c===0&&r>=1&&r<=mat.rows)return mat.data[r-1];
+          if(r<1||r>mat.rows||c<1||c>mat.cols)throw Error('#REF!');
+          return mat.data[r-1][c-1]??'';
+        }
+        if(localName==='CONCAT'){
+          if(n.args.length<1)throw Error('#FORMEL!');
+          return n.args.flatMap(arg=>toList(ev(arg,s))).map(v=>v==null?'':String(v)).join('');
+        }
+        if(localName==='TODAY'||localName==='NOW'){
+          if(n.args.length)throw Error('#FORMEL!');
+          const d=new Date(),origin=Date.UTC(book.date1904?1904:1899,book.date1904?0:11,book.date1904?1:30);
+          const days=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-origin)/86400000);
+          return localName==='TODAY'?days:days+(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400;
         }
         if(localName==='TEXTJOIN'){
           if(n.args.length<3)throw Error('#FORMEL!');

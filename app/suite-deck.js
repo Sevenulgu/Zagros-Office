@@ -170,6 +170,7 @@ const PapyraDeck=(()=>{
     if(ch.fill&&o.fill)setFill(sp,o.fill);
     if(ch.style){one(sp,'ln')?.remove();if(o.borderWidth>0){const ln=el(sp,'a','ln',{w:String(Math.round(o.borderWidth*12700))},one(sp,'effectLst')||one(sp,'extLst')||null);setFill(ln,o.borderColor||'#334155')}}
     if(o.kind==='text'&&(ch.text||ch.size||ch.font||ch.align||ch.underline||ch.bold||ch.italic||ch.color))setText(s,o.text,o,ch);
+    else if(o.kind==='table'&&Array.isArray(o.rows)){const flat=o.rows.map(r=>r.join('  |  ')).join('\n');setText(s,flat,{...o,size:o.size||14,color:o.color||'#1e293b',align:'l'},{text:true,size:true,color:true,align:true})}
   }
   async function write(z,deck,assets){
     const m=await main(z,'pptx'),types=await xml(z,'[Content_Types].xml'),base=await X.load(await X.blank('pptx'));

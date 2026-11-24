@@ -14,6 +14,9 @@ const Formulas14=(()=>{
     if(name==='NORMSDIST')return formulajs.NORMSDIST(a,true);
     if(name==='ACOT')return Math.atan2(1,a);
     if(name==='ERF'&&args.length===2)return formulajs.ERF(b)-formulajs.ERF(a);
+    if(name==='SUMIF')return aggregateIfs('SUMIFS',[args.length>=3?args[2]:args[0],args[0],args[1]]);
+    if(name==='COUNTIF')return aggregateIfs('COUNTIFS',[args[0],args[1]]);
+    if(name==='AVERAGEIF')return aggregateIfs('AVERAGEIFS',[args.length>=3?args[2]:args[0],args[0],args[1]]);
     if(name==='SUMIFS'||name==='COUNTIFS'||name==='AVERAGEIFS')return aggregateIfs(name,args);
     const result=formulajs[name](...args);
     return ['BASE','OCT2HEX','BIN2HEX'].includes(name)&&typeof result==='string'?result.toUpperCase():result;

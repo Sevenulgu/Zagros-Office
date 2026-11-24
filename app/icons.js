@@ -42,4 +42,13 @@ glyphs['eye-off']=[['path',{d:'M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 1
 glyphs['align-center']=[['path',{d:'M18 6H6M21 12H3M17 18H7'}]];
 glyphs.sparkles=[['path',{d:'m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z'}]];
 glyphs.info=[['circle',{cx:12,cy:12,r:9}],['path',{d:'M12 16v-4M12 8h.01'}]];
+glyphs['volume-2']=[['polygon',{points:'11 5 6 9 2 9 2 15 6 15 11 19 11 5'}],['path',{d:'M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14'}]];
+glyphs.smile=[['circle',{cx:12,cy:12,r:9}],['path',{d:'M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'}]];
+glyphs.droplet=[['path',{d:'M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z'}]];
+glyphs.grid=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M3 9h18M3 15h18M9 3v18M15 3v18'}]];
+glyphs['copy-x']=[['rect',{x:8,y:8,width:13,height:13,rx:2}],['path',{d:'M4 16H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1M12 12l5 5m0-5-5 5'}]];
+glyphs.split=[['path',{d:'M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.17-2.83L3 3m12 6 6-6'}]];
+glyphs.repeat=[['path',{d:'m17 2 4 4-4 4'}],['path',{d:'M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4'}],['path',{d:'M21 13v1a4 4 0 0 1-4 4H3'}]];
+glyphs.pivot=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M3 9h18M9 3v18M13 15h4v-4M13 15l4-4'}]];
+glyphs.wand=[['path',{d:'m15 4-1 2 2 1-2 1 1 2-2-1-1 2-1-2-2 1 1-2-2-1 2-1-1-2 2 1 1-2 1 2 2-1Z'}],['path',{d:'M3 21l9-9'}]];
 function icon(name){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round',class:'ico','aria-hidden':'true'}))s.setAttribute(k,v);for(const [tag,attrs] of glyphs[name]||[]){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);s.append(e)}return s}

@@ -381,13 +381,15 @@ const ZagrosEnhancements = (() => {
         ['Ångra / Gör om', 'Ctrl+Z / Ctrl+Y']
       ]],
       ['Skriv', [
-        ['Snabbinfoga block (rubrik, checklista, kod)', '/ på tom rad'],
+        ['Snabbinfoga block (rubrik, checklista, /symbol)', '/ på tom rad'],
         ['Svävande formateringsrad', 'Markera text'],
+        ['Kontextuell tabellrad (+ rad/kolumn)', 'Klicka i en tabell'],
         ['Markdown-rubriker & listor', '#  ##  -  > + Mellanslag'],
         ['Fet / Kursiv / Understruken', 'Ctrl+B / I / U']
       ]],
       ['Kalkyl', [
         ['Formel & autokomplettering', '= i cell'],
+        ['Klistra in endast värden', 'Ctrl+Skift+V'],
         ['Redigera markerad cell', 'F2'],
         ['Utöka markering', 'Skift + Piltangenter'],
         ['Fet / Kursiv / Understruken', 'Ctrl+B / I / U'],
@@ -436,12 +438,19 @@ const ZagrosEnhancements = (() => {
     add('Nytt textdokument', 'Skriv', 'file-text', () => $('new').click());
     add('Nytt kalkylblad', 'Kalkyl', 'table-2', () => $('new-xlsx').click());
     add('Ny presentation', 'Presentera', 'panels-top-left', () => $('new-pptx').click());
-    add('Öppna dokumentbiblioteket', 'Bibliotek', 'folder-open', () => $('suiteIdentity').click());
+    add('Öppna dokumentbiblioteket & mallar', 'Bibliotek · Mallar', 'folder-open', () => $('suiteIdentity').click());
     add('Säkerhetskopiera hela biblioteket (ZIP)', 'Säkerhetskopia · Backup', 'archive', exportBackupZip);
     add('Återställ säkerhetskopia (ZIP)', 'Säkerhetskopia · Import', 'upload', importBackupZip);
     add('Sök efter uppdateringar', 'Zagros Office ' + PapyraRelease.version, 'refresh-cw', checkUpdates);
 
     if (mode === 'word') {
+      add('Symboler & emoji', 'Skriv · Infoga', 'smile', () => window.WriterPro?.openSymbolPicker());
+      add('Vattenstämpel på sidan', 'Skriv · Design', 'droplet', () => window.WriterPro?.openWatermarkDialog());
+      add('Sidfärg (pappersbakgrund)', 'Skriv · Design', 'palette', () => window.WriterPro?.openPageColorDialog());
+      add('Spalter: 2 spalter (tidningslayout)', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(2));
+      add('Spalter: 3 spalter', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(3));
+      add('Spalter: 1 spalt (standard)', 'Skriv · Sidlayout', 'columns-3', () => window.WriterPro?.setColumns(1));
+      add('Läs upp högt (talsyntes)', 'Skriv · Granska', 'volume-2', () => window.WriterPro?.startReadAloud());
       add('Infoga checklista', 'Skriv · Block', 'check-square', () => window.WriterPro?.insertChecklist());
       add('Infoga faktaruta (Information)', 'Skriv · Block', 'info', () => window.WriterPro?.insertCallout('info'));
       add('Infoga faktaruta (Tips)', 'Skriv · Block', 'sparkles', () => window.WriterPro?.insertCallout('tip'));
@@ -461,6 +470,12 @@ const ZagrosEnhancements = (() => {
         }
       }
     } else if (mode === 'xlsx') {
+      add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Ta bort dubbletter', 'Kalkyl · Data', 'copy-x', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).removeDuplicates(); });
+      add('Text till kolumner (dela text)', 'Kalkyl · Data', 'split', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).textToColumns(); });
+      add('Transponera markering (rader ↔ kolumner)', 'Kalkyl · Data', 'repeat', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).transpose(); });
+      add('Klistra in endast värden (Ctrl+Skift+V)', 'Kalkyl · Start', 'clipboard-list', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pasteValues(); });
+      add('Cellstilar (snabbformat)', 'Kalkyl · Start', 'wand', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).cellStyles(); });
       add('Minidiagram (Sparkline) i cell', 'Kalkyl · Infoga', 'activity', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).sparkline(); });
       add('Datavalidering (rullgardinslista / intervall)', 'Kalkyl · Data', 'shield-check', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).validation(); });
       add('Namngivna områden', 'Kalkyl · Formler', 'tag', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).namedRanges(); });
@@ -479,6 +494,8 @@ const ZagrosEnhancements = (() => {
         }
       }
     } else if (mode === 'pptx') {
+      add('Infoga tabell på presentationsbild', 'Presentera · Infoga', 'table-2', () => SlideUI.addTableDialog());
+      add('Visa / dölj stödrutnät på bilden', 'Presentera · Visa', 'grid', () => SlideUI.toggleGrid());
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
@@ -583,10 +600,26 @@ const ZagrosEnhancements = (() => {
     }
   }, true);
 
+  /* ---------- Live Save Indicator Dot (Saved = Green / Saving = Amber) ---------- */
+  function installSaveDotSync() {
+    const sync = () => {
+      const el = $('saveStatus');
+      const txt = (el?.textContent || '').toLocaleLowerCase('sv');
+      const isDirty = (typeof dirty !== 'undefined' && !!dirty) || /sparar|osparade|väntar/.test(txt);
+      document.body.classList.toggle('doc-dirty', isDirty);
+    };
+    const el = $('saveStatus');
+    if (el) new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
+    document.addEventListener('documentedited', sync);
+    document.addEventListener('draftmounted', sync);
+    sync();
+  }
+
   // Initialize on load
   applyTheme();
   applyProfile();
   installMarkdownShortcuts();
+  installSaveDotSync();
   // Refresh word sidebar favorites once enhancements module loads
   if (typeof OfficeStudio !== 'undefined' && document.body.dataset.office === 'word') {
     OfficeStudio.wordPanel?.();

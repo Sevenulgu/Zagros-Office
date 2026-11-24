@@ -121,17 +121,20 @@ const OfficeStudio = (() => {
     group(panel,'Granska texten');
     action(panel,'Kontrollera stavningen','spell-check',()=>$('spell').click());
     action(panel,'Sök och ersätt','search',()=>$('search').click());
+    action(panel,'Läs upp högt','volume-2',()=>window.WriterPro?.startReadAloud());
     action(panel,'Visa textstatistik','list',()=>$('stats').click());
     action(panel,'Sätt ordmål','target',()=>window.WriterPro?.setWordGoal());
-    group(panel,'Kommentarer & historik');
-    action(panel,'Öppna kommentarer','notebook-pen',()=>$('ribbonMeta').querySelector('[aria-label="Kommentarer"]').click());
-    action(panel,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
-    group(panel,'Dokumentdesign');
+    group(panel,'Infoga & design');
+    action(panel,'Symboler & emoji','smile',()=>window.WriterPro?.openSymbolPicker());
+    action(panel,'Vattenstämpel','shield-check',()=>window.WriterPro?.openWatermarkDialog());
     action(panel,'Öppna formpanelen','palette',()=>$('panelSwitch').click());
     const twOn=window.WriterPro?.isTypewriter?.();
     action(panel,twOn?'Stäng av skrivmaskinsläge':'Skrivmaskinsläge','align-center',()=>window.WriterPro?.toggleTypewriter());
     const isClean=root.classList.contains('office-profile-clean');
     action(panel,isClean?'Visa alla verktyg':'Ren skrivvy','layout-template',()=>{window.ZagrosEnhancements?.toggleWorkProfile();wordPanel()});
+    group(panel,'Kommentarer & historik');
+    action(panel,'Öppna kommentarer','notebook-pen',()=>$('ribbonMeta').querySelector('[aria-label="Kommentarer"]').click());
+    action(panel,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
     window.ZagrosEnhancements?.renderFavorites(panel,'word');
   }
   let activeSheetApi=null;
@@ -175,7 +178,9 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    action(panel,'Cellstilar (snabbformat)','wand',commands.cellStyles);
     action(panel,'Sammanfatta markeringen','list',commands.summary);
+    action(panel,'Pivottabell (gruppera data)','pivot',commands.pivotTable);
     action(panel,'Skapa diagram','chart-no-axes-column',api.charts);
     action(panel,'Minidiagram (Sparkline)','activity',commands.sparkline);
     action(panel,'Datavalidering','shield-check',commands.validation);

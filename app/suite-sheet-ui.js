@@ -320,27 +320,52 @@ const SheetUI=(()=>{
  function formulaCatalog(){
    const base=[
      ['SUMMA','SUMMA(område)','Summerar tal i ett cellområde'],
+     ['SUMMA.OM','SUMMA.OM(område; villkor; [summaområde])','Summerar celler som uppfyller ett villkor'],
+     ['SUMMA.OMF','SUMMA.OMF(summa; område1; villkor1; …)','Summerar celler som uppfyller flera villkor'],
      ['MEDEL','MEDEL(område)','Beräknar medelvärdet av tal'],
+     ['MEDEL.OM','MEDEL.OM(område; villkor; [medelområde])','Beräknar medelvärde efter ett villkor'],
      ['ANTAL','ANTAL(område)','Räknar celler som innehåller tal'],
      ['ANTALV','ANTALV(område)','Räknar alla ifyllda celler'],
+     ['ANTAL.OM','ANTAL.OM(område; villkor)','Räknar celler som matchar ett villkor'],
+     ['ANTAL.OMF','ANTAL.OMF(område1; villkor1; …)','Räknar celler som matchar flera villkor'],
      ['OM','OM(villkor; sant; falskt)','Returnerar olika värden beroende på villkor'],
      ['OMFEL','OMFEL(värde; reservvärde)','Fångar formelfel och visar ett reservvärde'],
+     ['LETARAD','LETARAD(sök; tabell; kolumn; [ungefärlig])','Slår upp ett värde i tabellens första kolumn'],
      ['XLETAUPP','XLETAUPP(sök; sökvektor; returvektor; [saknas])','Modern uppslagning i rad eller kolumn'],
+     ['INDEX','INDEX(område; rad; [kolumn])','Returnerar värdet på angiven rad och kolumn'],
+     ['PASSA','PASSA(sök; område; [matchtyp])','Returnerar positionen för ett värde i ett område'],
      ['UNIK','UNIK(område)','Extraherar unika värden ur ett cellområde'],
      ['SAMMANFOGA','SAMMANFOGA(avgränsare; hoppaTomma; område)','Slår ihop textvärden med avgränsare'],
+     ['CONCAT','CONCAT(värde1; värde2; …)','Slår ihop text eller cellområden utan avgränsare'],
      ['VÄXLA','VÄXLA(uttryck; val1; res1; …; [standard])','Matchar ett uttryck mot flera alternativ'],
      ['PRODUKTSUMMA','PRODUKTSUMMA(matris1; matris2)','Multiplicerar och summerar motsvarande celler'],
      ['RANG','RANG(tal; område; [ordning])','Beräknar placering i ett talområde'],
      ['AVRUNDA','AVRUNDA(tal; decimaler)','Avrundar ett tal till angivet antal decimaler'],
+     ['VÄNSTER','VÄNSTER(text; [antal])','Hämtar tecken från början av text'],
+     ['HÖGER','HÖGER(text; [antal])','Hämtar tecken från slutet av text'],
+     ['EXTEXT','EXTEXT(text; start; antal)','Hämtar en delsträng ur text'],
+     ['LÄNGD','LÄNGD(text)','Returnerar antal tecken i text'],
+     ['VERSALER','VERSALER(text)','Gör om text till stora bokstäver'],
+     ['GEMENER','GEMENER(text)','Gör om text till små bokstäver'],
+     ['RENSA','RENSA(text)','Tar bort onödiga blanksteg'],
+     ['IDAG','IDAG()','Returnerar dagens datum som serienummer'],
+     ['NU','NU()','Returnerar aktuellt datum och klockslag'],
      ['MIN','MIN(område)','Returnerar minsta talet'],
      ['MAX','MAX(område)','Returnerar största talet'],
      ['MEDIAN','MEDIAN(område)','Returnerar medianen av talen'],
      ['ABS','ABS(tal)','Returnerar absolutbeloppet'],
+     ['VLOOKUP','VLOOKUP(lookup, table, col_index, [approx])','Vertical lookup in first column of table'],
+     ['MATCH','MATCH(lookup, range, [match_type])','Returns relative position of a value'],
      ['XLOOKUP','XLOOKUP(lookup, lookup_range, return_range, [not_found])','Modern lookup function'],
+     ['SUMIF','SUMIF(range, criteria, [sum_range])','Sums cells matching a condition'],
+     ['COUNTIF','COUNTIF(range, criteria)','Counts cells matching a condition'],
+     ['AVERAGEIF','AVERAGEIF(range, criteria, [avg_range])','Averages cells matching a condition'],
      ['IFERROR','IFERROR(value, fallback)','Returns fallback when a formula errors'],
      ['TEXTJOIN','TEXTJOIN(delimiter, ignore_empty, range)','Joins values with a delimiter'],
      ['UNIQUE','UNIQUE(range)','Returns unique values from a range'],
      ['SWITCH','SWITCH(expr, val1, res1, ..., [default])','Matches an expression against cases'],
+     ['TODAY','TODAY()','Current date as Excel serial number'],
+     ['NOW','NOW()','Current date and time as Excel serial number'],
      ['DATEDIF','DATEDIF(start, end, "D"|"M"|"Y")','Beräknar skillnad mellan två datum'],
      ['SUM','SUM(range)','Summerar tal (engelskt funktionsnamn)'],
      ['AVERAGE','AVERAGE(range)','Beräknar medelvärde (engelskt funktionsnamn)'],
@@ -398,11 +423,28 @@ const SheetUI=(()=>{
      }else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideSuggest();}
    },true);
  }
+ function createSheet(shObj,label){
+   const b=model(),sheets=[...b.sheets,shObj];
+   index=sheets.length-1;start=end='A1';kind=anchor=null;top=left=1;
+   commitSheets(sheets,label||'Skapade blad '+shObj.name);
+ }
+ function selectionPlainValues(){
+   const r=bounds(),calc=C.engine(model()),s=sheet(),out=[];
+   for(let i=r.r1;i<=r.r2;i++){
+     const row=[];
+     for(let j=r.c1;j<=r.c2;j++){
+       const v=calc(s,C.address(i,j)).value;
+       row.push(v==null?'':typeof v==='boolean'?(v?'SANT':'FALSKT'):String(v));
+     }
+     out.push(row.join('\t'));
+   }
+   return out.join('\n');
+ }
  function render(view,tools){
    hideSuggest();
    if(!model().sheets[index]||model().sheets[index].hidden)reset();
    const s=sheet(),f=style(s.cells[start]);const {action,select,color}=PapyraSuite;
-   const api={sheet,model,bounds,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog};
+   const api={sheet,model,bounds,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog,createSheet};
    const selection=()=>({start,end,kind,anchor});
    function set(first,last,axis=null,origin=null){start=first;end=last;kind=axis;anchor=origin;}
    api.mouse=SheetMouseTools.create({...api,style,display,commit:commitSheet,selectRect:r=>set(C.address(r.r1,r.c1),C.address(r.r2,r.c2)),
@@ -443,11 +485,15 @@ const SheetUI=(()=>{
    }
    repaintSelection=SheetGrid.mount(table,scroll,{...api,paintCell,set,selection,showSelection,finish,begin:td=>{if(!inline)begin(td,null,refreshRibbon)},
      window:()=>({top,left}),moveWindow:(axis,i)=>{if(axis==='row')top=i;else left=i;}});
-   table.onkeydown=protect(e=>{if(e.defaultPrevented||inline||e.ctrlKey||e.metaKey||e.altKey)return;const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],PageDown:[32,0],PageUp:[-32,0]}[e.key];
+   table.onkeydown=protect(e=>{
+     if(e.defaultPrevented||inline)return;
+     if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v'){e.preventDefault();SheetCommands.create(api).pasteValues();return}
+     if(e.ctrlKey||e.metaKey||e.altKey)return;
+     const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],PageDown:[32,0],PageUp:[-32,0]}[e.key];
      if(d){e.preventDefault();nav(...d,e.shiftKey&&e.key!=='Tab');return}if(SheetCommands.viewing)return;if(['Delete','Backspace'].includes(e.key)){e.preventDefault();clear();return}
      const td=e.target.closest('td');if(td&&(e.key==='F2'||e.key==='Enter'||e.key.length===1)){e.preventDefault();begin(td,e.key.length===1?e.key:null,refreshRibbon)}});
-   table.oncut=protect(e=>{if(inline)return;SheetCommands.writable();e.preventDefault();e.clipboardData.setData('text/plain',selectionText());clear()});
-   table.oncopy=e=>{if(inline)return;e.preventDefault();try{e.clipboardData.setData('text/plain',selectionText())}catch(err){notify(err.message)}};
+   table.oncut=protect(e=>{if(inline)return;SheetCommands.writable();e.preventDefault();const txt=selectionText();SheetCommands.rememberCopy(selectionPlainValues(),txt);e.clipboardData.setData('text/plain',txt);clear()});
+   table.oncopy=e=>{if(inline)return;e.preventDefault();try{const txt=selectionText();SheetCommands.rememberCopy(selectionPlainValues(),txt);e.clipboardData.setData('text/plain',txt)}catch(err){notify(err.message)}};
    table.onpaste=protect(e=>{if(inline)return;e.preventDefault();paste(e.clipboardData.getData('text/plain'))});
    scroll.append(table);view.append(scroll);
    if(s.charts?.length){const dock=node('details',undefined,'chart-dock'),summary=node('summary','Diagram på bladet ('+s.charts.length+')');dock.append(summary);dock.ontoggle=()=>{dock.replaceChildren(summary);if(!dock.open)return;for(const ch of s.charts){const fig=node('figure');fig.append(node('figcaption',ch.title),PapyraCharts.preview(model(),sheet(),ch));dock.append(fig)}};view.append(dock)}

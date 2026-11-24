@@ -800,11 +800,177 @@
   body #dialog .cmd-browser>input {background:var(--studio-input);color:var(--studio-text);border-color:var(--studio-line-strong)}
   body #contextMenu .menu-rule {background:var(--studio-line-strong)}
   body :is(.toolwrap, .suite-ribbon) select :is(option, optgroup) {background:var(--studio-panel);color:var(--studio-text)}
-  body #toast{
-    background:rgba(28, 28, 31, 0.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    color:#fff;border:1px solid rgba(255, 255, 255, 0.14);border-radius:10px;
-    box-shadow:0 8px 28px rgba(0, 0, 0, 0.38);
+  /* macOS 22.0 Tactile Feel, Micro-Motion, Frosted Pill Toast & Live Save Dot */
+  @keyframes macPopIn{
+    from{opacity:0;transform:translateY(4px) scale(0.985)}
+    to{opacity:1;transform:translateY(0) scale(1)}
   }
+  @keyframes macFloatIn{
+    from{opacity:0;transform:translate(-50%,-94%) scale(0.97)}
+    to{opacity:1;transform:translate(-50%,-100%) scale(1)}
+  }
+  body #dialog[open]{animation:macPopIn .15s cubic-bezier(.2,.8,.2,1)}
+  body .slash-menu:not([hidden]),body .formula-suggest,body #contextMenu:not([hidden]){animation:macPopIn .12s cubic-bezier(.2,.8,.2,1)}
+  body .writer-float-bar:not([hidden]),body .writer-table-bar:not([hidden]){animation:macFloatIn .12s cubic-bezier(.2,.8,.2,1)}
+  body :is(.topbar #save,.topbar .share-action,#rail .rail-primary,.studio-dock-button,.writer-float-bar button,.writer-table-bar button,.starter-card,.slide-presets-grid button):active:enabled{
+    transform:scale(0.97);
+  }
+  body .topbar #saveStatus{display:inline-flex;align-items:center;gap:5px}
+  body .topbar #saveStatus::before{
+    content:'';width:6.5px;height:6.5px;border-radius:50%;flex:none;
+    background:var(--studio-success);box-shadow:0 0 0 2px rgba(48,209,88,.22);
+  }
+  body.doc-dirty .topbar #saveStatus::before{
+    background:#ff9f0a;box-shadow:0 0 0 2px rgba(255,159,10,.26);
+  }
+  body #toast{
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(28, 28, 31, 0.94);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    color:#f5f5f7;border:1px solid rgba(255, 255, 255, 0.14);border-radius:999px;
+    padding:8px 16px;font-size:12.5px;font-weight:520;letter-spacing:-0.01em;
+    box-shadow:0 10px 30px rgba(0, 0, 0, 0.42);animation:macPopIn .16s cubic-bezier(.2,.8,.2,1);
+  }
+  body #toast[hidden]{display:none}
+  body #toast::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--studio-accent);flex:none}
+  body[data-theme=light] #toast{
+    background:rgba(30, 30, 34, 0.92);color:#ffffff;border-color:rgba(0, 0, 0, 0.16);
+    box-shadow:0 10px 28px rgba(0, 0, 0, 0.22);
+  }
+
+  /* Studio Desk Atmosphere & Elevated Paper / Slide Feel */
+  body #desk{
+    background:radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.03), transparent 65%), var(--studio-bg);
+  }
+  body[data-theme=light] #desk{
+    background:radial-gradient(ellipse at 50% 0%, rgba(0,113,227,0.03), transparent 65%), var(--studio-bg);
+  }
+  body .slide-stage{
+    background:radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.03), transparent 70%);
+  }
+  body[data-theme=light] .slide-stage{
+    background:radial-gradient(ellipse at 50% 35%, rgba(207,64,32,0.03), transparent 70%);
+  }
+
+  /* Skriv Document Typography, Multi-Column, Watermark, Contextual Table Bar & Read Aloud */
+  body #paper{position:relative;overflow:hidden}
+  body #paper[data-watermark]::after{
+    content:attr(data-watermark);position:absolute;inset:0;display:grid;place-items:center;
+    font-size:clamp(44px,7vw,78px);font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(100,116,139,0.13);transform:rotate(-32deg);pointer-events:none;user-select:none;z-index:1;
+    white-space:nowrap;
+  }
+  #editor[data-cols="2"]{column-count:2;column-gap:11mm;column-rule:1px solid rgba(0,0,0,0.09)}
+  #editor[data-cols="3"]{column-count:3;column-gap:8mm;column-rule:1px solid rgba(0,0,0,0.09)}
+  #editor blockquote{
+    border-left:3.5px solid #0071e3;padding:6px 14px;margin:10px 0;
+    background:rgba(0,113,227,0.045);border-radius:0 7px 7px 0;color:#2c3a4b;font-style:italic;
+  }
+  #editor table{border-collapse:collapse;width:100%;margin:10px 0}
+  #editor table th{background:#f2f5f9;font-weight:650;color:#1d2733}
+  #editor table.zebra-table tbody tr:nth-child(even) td{background:#f7f9fc}
+  .writer-table-bar{
+    position:fixed;z-index:64;display:flex;align-items:center;gap:3px;padding:4px 7px;
+    background:var(--studio-surface);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    color:var(--studio-text);border:1px solid var(--studio-line-strong);border-radius:10px;
+    box-shadow:var(--mac-shadow);transform:translate(-50%,-100%);
+  }
+  .writer-table-bar[hidden]{display:none}
+  .writer-table-bar button{
+    min-height:26px;padding:3px 8px;border:0;border-radius:6px;background:transparent;
+    color:var(--studio-text);font-size:11.5px;font-weight:550;white-space:nowrap;
+  }
+  .writer-table-bar button:hover{background:var(--studio-strong);color:#fff}
+  .writer-table-bar button.danger:hover{background:var(--studio-danger);color:#fff}
+  .read-aloud-bar{
+    position:fixed;right:20px;bottom:48px;z-index:66;display:flex;align-items:center;gap:6px;
+    padding:7px 11px;border-radius:999px;
+    background:var(--studio-surface);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    color:var(--studio-text);border:1px solid var(--studio-line-strong);box-shadow:var(--mac-shadow);
+    animation:macPopIn .15s cubic-bezier(.2,.8,.2,1);
+  }
+  .read-aloud-bar[hidden]{display:none}
+  .read-aloud-bar .ico{color:var(--studio-accent);width:15px;height:15px}
+  .read-aloud-bar button,.read-aloud-bar select{
+    min-height:26px;padding:3px 8px;border-radius:999px;font-size:12px;
+    background:var(--studio-card);color:var(--studio-text);border:1px solid var(--studio-line-strong);
+  }
+  .read-aloud-bar button:hover{background:var(--studio-hover)}
+
+  /* Symbol & Emoji Picker */
+  .symbol-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+  .symbol-tabs button{min-height:30px;padding:4px 11px;border-radius:7px;font-size:12.5px}
+  .symbol-tabs button[aria-pressed=true]{background:var(--studio-strong)!important;color:#fff!important;border-color:var(--studio-strong)!important}
+  .symbol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;max-height:42vh;overflow:auto;padding:2px}
+  .symbol-grid button.symbol-btn{
+    min-height:40px;padding:4px;font-size:18px;display:grid;place-items:center;border-radius:8px;
+  }
+  .symbol-grid button.symbol-btn:hover{background:var(--studio-strong)!important;color:#fff!important}
+
+  /* Zoom Slider in Statusbar */
+  body .statusbar #zoomSlider{
+    width:82px;height:4px;accent-color:var(--studio-accent);cursor:pointer;margin:0 4px;
+    vertical-align:middle;
+  }
+
+  /* Kalkyl Grid Tactile Polish */
+  body #suiteGrid tbody tr:hover td:not(.in-range):not(.table-heading){background-color:rgba(30,142,78,0.035)}
+  body #suiteGrid td.in-range{box-shadow:inset 0 0 0 999px rgba(30,142,78,0.08)}
+  body #suiteGrid td.active-cell{outline:2px solid #1e8e4e;outline-offset:-2px;z-index:2;position:relative}
+  body #suiteWorkspace .formula-strip #cellAddress{
+    font-family:ui-monospace,"SF Mono",Consolas,monospace;font-weight:600;text-align:center;color:var(--studio-accent);
+  }
+
+  /* Presentera Alignment Grid, Editable Slide Tables & Quick Style Presets */
+  .slide-canvas.show-grid::after{
+    content:'';position:absolute;inset:0;pointer-events:none;z-index:9;
+    background-image:
+      linear-gradient(to right, rgba(255,138,101,0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,138,101,0.22) 1px, transparent 1px);
+    background-size:10% 10%;
+  }
+  .canvas-object.slide-table-obj{overflow:hidden;padding:0!important}
+  table.slide-table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-size:inherit}
+  table.slide-table th,table.slide-table td{
+    border:1px solid rgba(100,116,139,0.38);padding:0.45cqw 0.65cqw;text-align:left;vertical-align:middle;
+    overflow:hidden;word-break:break-word;
+  }
+  table.slide-table th{background:rgba(15,23,42,0.12);font-weight:700}
+  .slide-presets-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0 8px}
+  .slide-presets-grid button{min-height:28px;padding:4px 7px;font-size:11.5px;border-radius:7px}
+
+  /* Theme-aware #inspector surface-tools / wrap-panel / more-table (Table & Image tools) */
+  body #inspector :is(.surface-tools,.wrap-panel,.more-table){
+    background:var(--studio-panel-2);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:10px;
+  }
+  body #inspector .surface-tools small{color:var(--studio-muted);font-size:11px;margin-bottom:4px}
+  body #inspector :is(.surface-tools button,.more-grid button){
+    background:var(--studio-card);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:7px;
+  }
+  body #inspector :is(.surface-tools button,.more-grid button):hover:enabled{
+    background:var(--studio-hover);border-color:var(--studio-accent);color:var(--studio-text);
+  }
+  body #inspector .more-table summary{color:var(--studio-text)}
+  body #inspector .more-table[open]{box-shadow:none;border-color:var(--studio-accent)}
+  body #inspector .wrap-panel h3{color:var(--studio-muted)}
+  body #inspector .wrap-choice{background:var(--studio-card);color:var(--studio-text);border-color:var(--studio-line)}
+  body #inspector .wrap-choice[aria-pressed=true]{background:var(--studio-accent-soft);border-color:var(--studio-accent);color:var(--studio-text);box-shadow:inset 0 0 0 1px var(--studio-accent)}
+
+  /* macOS iWork Starter Templates Hub inside Workspace Dialog */
+  body #dialog[open] .office-launchers .launcher{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+  body #dialog[open] .office-launchers .launcher small.launcher-sub{font-size:11.5px;opacity:.82;font-weight:400;color:inherit}
+  .office-starters-head{margin:14px 0 7px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--studio-muted);font-weight:650}
+  .office-starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  body #dialog[open] .office-starters .starter-card{
+    display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 11px;text-align:left;min-width:0;
+    background:var(--studio-card);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:10px;
+    box-shadow:var(--mac-bezel);
+  }
+  body #dialog[open] .office-starters .starter-card:hover{background:var(--studio-hover);border-color:var(--studio-accent)}
+  body #dialog[open] .office-starters .starter-card .starter-top{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;width:100%;min-width:0}
+  body #dialog[open] .office-starters .starter-card .starter-top span{min-width:0;overflow-wrap:anywhere}
+  body #dialog[open] .office-starters .starter-card .starter-top .ico{width:15px;height:15px;color:var(--studio-accent);flex:none}
+  body #dialog[open] .office-starters .starter-card small{font-size:11px;color:var(--studio-muted);line-height:1.35}
+  body #dialog[open] .office-recents button{justify-content:flex-start}
 }
 
 @media screen and (max-width:1100px){
@@ -837,5 +1003,9 @@
   body[data-office=pptx]:not(.hide-nav) #rail{display:none}
   body .slides-work{grid-template-columns:0 minmax(0,1fr) 0}
   body .sheet-tabs{overflow-x:auto}
+  body .statusbar #zoomSlider{display:none}
 }
-@media print{.studio-dock,.studio-panel,.studio-outline,.studio-notes,.formula-suggest,.snap-guide,.laser-dot,.writer-float-bar,.slash-menu{display:none!important}}
+@media print{
+  .studio-dock,.studio-panel,.studio-outline,.studio-notes,.formula-suggest,.snap-guide,.laser-dot,.writer-float-bar,.writer-table-bar,.slash-menu,.read-aloud-bar{display:none!important}
+  #paper[data-watermark]::after{content:attr(data-watermark);position:fixed;inset:0;display:grid;place-items:center;font-size:72pt;font-weight:800;letter-spacing:.14em;color:rgba(100,116,139,0.12);transform:rotate(-32deg);pointer-events:none}
+}

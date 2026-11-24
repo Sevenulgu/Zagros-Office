@@ -379,7 +379,8 @@ const WriterPro = (() => {
     { id: 'toc', label: 'Innehållsförteckning', hint: 'Auto-TOC', glyph: 'list-tree', keys: 'innehållsförteckning toc rubriker', run: b => insertToc(b) },
     { id: 'hr', label: 'Avdelare', hint: 'Linje', glyph: 'minus', keys: 'avdelare linje hr streck', run: b => { const hr = node('hr'); insertBlockEl(hr, b, null, true); } },
     { id: 'pagebreak', label: 'Sidbrytning', hint: 'Ny sida', glyph: 'between-horizontal-start', keys: 'sidbrytning ny sida pagebreak', run: b => { b.textContent = ''; placeCaret(b, false); $('pagebreak')?.click(); } },
-    { id: 'date', label: 'Dagens datum', hint: new Date().toLocaleDateString('sv-SE'), glyph: 'calendar-days', keys: 'datum idag dagens date', run: b => { const p = node('p', new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' })); b.replaceWith(p); placeCaret(p, true); changed(); } }
+    { id: 'date', label: 'Dagens datum', hint: new Date().toLocaleDateString('sv-SE'), glyph: 'calendar-days', keys: 'datum idag dagens date', run: b => { const p = node('p', new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' })); b.replaceWith(p); placeCaret(p, true); changed(); } },
+    { id: 'symbol', label: 'Symbol eller emoji', hint: '€ → ✅', glyph: 'smile', keys: 'symbol emoji tecken valuta pil', run: b => { b.textContent = ''; placeCaret(b, false); openSymbolPicker(); } }
   ];
 
   function replaceWithTag(block, tag) {
@@ -603,7 +604,350 @@ const WriterPro = (() => {
     return typewriter;
   }
 
+  /* ---------- Contextual Table Toolbar (.writer-table-bar) ---------- */
+  const tableBar = node('div', undefined, 'writer-table-bar');
+  tableBar.id = 'writerTableBar';
+  tableBar.setAttribute('role', 'toolbar');
+  tableBar.setAttribute('aria-label', 'Tabellverktyg');
+  tableBar.hidden = true;
+  let activeTableCell = null;
+
+  function activeTableContext() {
+    const sel = getSelection();
+    if (!sel || !sel.rangeCount || !ed.contains(sel.anchorNode)) return null;
+    const el = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const cell = el?.closest('td,th');
+    const table = cell?.closest('table');
+    if (!cell || !table || !ed.contains(table)) return null;
+    return { table, row: cell.parentElement, cell, colIndex: cell.cellIndex };
+  }
+
+  function addTableAct(id, label, text, cls, fn) {
+    const b = button(text, e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const ctx = activeTableContext() || (activeTableCell && ed.contains(activeTableCell) ? {
+        table: activeTableCell.closest('table'),
+        row: activeTableCell.parentElement,
+        cell: activeTableCell,
+        colIndex: activeTableCell.cellIndex
+      } : null);
+      if (!ctx || !ctx.table || !ctx.row) return;
+      fn(ctx);
+      changed();
+      scheduleTableBar();
+    }, cls);
+    b.type = 'button';
+    b.dataset.tableAct = id;
+    b.title = label;
+    b.setAttribute('aria-label', 'Tabellverktyg: ' + label);
+    b.onmousedown = e => e.preventDefault();
+    tableBar.append(b);
+  }
+
+  function cloneEmptyRow(refRow) {
+    const tr = node('tr');
+    const count = refRow.cells.length || 3;
+    for (let i = 0; i < count; i++) {
+      const td = node('td');
+      td.append(node('br'));
+      tr.append(td);
+    }
+    return tr;
+  }
+
+  addTableAct('row-above', 'Infoga rad ovanför', '+ Rad ↑', '', ({ row }) => {
+    const tr = cloneEmptyRow(row);
+    row.before(tr);
+    placeCaret(tr.cells[0], false);
+  });
+  addTableAct('row-below', 'Infoga rad nedanför', '+ Rad ↓', '', ({ row }) => {
+    const tr = cloneEmptyRow(row);
+    row.after(tr);
+    placeCaret(tr.cells[0], false);
+  });
+  addTableAct('col-after', 'Infoga kolumn till höger', '+ Kolumn', '', ({ table, colIndex }) => {
+    for (const r of table.rows) {
+      const tag = r.cells[0]?.tagName === 'TH' ? 'th' : 'td';
+      const cell = node(tag);
+      cell.append(node('br'));
+      const ref = r.cells[colIndex + 1] || null;
+      r.insertBefore(cell, ref);
+    }
+  });
+  addTableAct('del-row', 'Ta bort aktuell rad', '− Rad', '', ({ table, row }) => {
+    if (table.rows.length <= 1) { table.remove(); hideTableBar(); return; }
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    if (next?.cells?.[0]) placeCaret(next.cells[0], false);
+  });
+  addTableAct('del-col', 'Ta bort aktuell kolumn', '− Kol', '', ({ table, colIndex }) => {
+    if ((table.rows[0]?.cells.length || 0) <= 1) { table.remove(); hideTableBar(); return; }
+    for (const r of table.rows) if (r.cells[colIndex]) r.cells[colIndex].remove();
+  });
+  addTableAct('zebra', 'Växla zebraränder i tabellen', 'Randig', '', ({ table }) => {
+    table.classList.toggle('zebra-table');
+  });
+  addTableAct('del-table', 'Ta bort hela tabellen', 'Ta bort', 'danger', ({ table }) => {
+    const p = node('p'); p.append(node('br'));
+    table.replaceWith(p);
+    hideTableBar();
+    placeCaret(p, false);
+  });
+  document.body.append(tableBar);
+
+  function hideTableBar() { tableBar.hidden = true; activeTableCell = null; }
+
+  let tableTimer = null;
+  function scheduleTableBar() {
+    clearTimeout(tableTimer);
+    if (pointerDragging) { hideTableBar(); return; }
+    tableTimer = setTimeout(() => {
+      if (pointerDragging || !isWriter() || dialog.open || !$('contextMenu')?.hidden || !floatBar.hidden || !slashMenu.hidden) {
+        hideTableBar();
+        return;
+      }
+      const ctx = activeTableContext();
+      if (!ctx) { hideTableBar(); return; }
+      activeTableCell = ctx.cell;
+      const rect = ctx.table.getBoundingClientRect();
+      if (!rect || rect.height === 0) { hideTableBar(); return; }
+      const half = 210;
+      const x = Math.max(half + 10, Math.min(innerWidth - half - 10, rect.left + rect.width / 2));
+      const y = Math.max(66, rect.top - 8);
+      tableBar.style.left = x + 'px';
+      tableBar.style.top = y + 'px';
+      tableBar.hidden = false;
+    }, 65);
+  }
+
+  document.addEventListener('selectionchange', scheduleTableBar);
+  $('desk')?.addEventListener('scroll', hideTableBar, { passive: true });
+  document.addEventListener('contextmenu', hideTableBar, true);
+  document.addEventListener('draftleaving', hideTableBar);
+  document.addEventListener('pointerdown', e => {
+    if (!tableBar.hidden && !tableBar.contains(e.target) && !ed.contains(e.target)) hideTableBar();
+  });
+
+  /* ---------- Symbol & Emoji Picker ---------- */
+  const SYMBOL_GROUPS = {
+    'Valuta & matte': [
+      '€', '£', '$', '¥', 'kr', '‰', '±', '×', '÷', '≠', '≤', '≥', '≈', '∞', '°', '℃',
+      '½', '¼', '¾', '⅓', '⅔', '√', '∑', '∏', 'π', 'Δ', 'Ω', 'μ', 'α', 'β', '²', '³'
+    ],
+    'Pilar & typografi': [
+      '→', '←', '↑', '↓', '↔', '⇒', '⇐', '⇔', '↗', '↘', '•', '◦', '▪', '–', '—', '…',
+      '«', '»', '”', '’', '©', '®', '™', '§', '¶', '†', '‡', '№', '★', '☆', '◆', '●'
+    ],
+    'Kontor & status': [
+      '✅', '❌', '⚠️', 'ℹ️', '⭐', '📌', '📍', '📅', '🕒', '📊', '📈', '📉', '💡', '🔥', '🎯', '🚀',
+      '📝', '📎', '📁', '🔒', '🔓', '✉️', '📞', '💬', '👍', '👏', '🤝', '🎉', '🧭', '🛠️', '✨', '📋'
+    ]
+  };
+
+  function openSymbolPicker() {
+    if (!isWriter()) return;
+    remember();
+    section('Symboler och emoji');
+    const groupNames = Object.keys(SYMBOL_GROUPS);
+    let activeGroup = groupNames[0];
+    const tabs = node('div', undefined, 'symbol-tabs');
+    const grid = node('div', undefined, 'symbol-grid');
+    grid.id = 'symbolPickerGrid';
+
+    function paintSymbols() {
+      tabs.replaceChildren();
+      for (const name of groupNames) {
+        const b = button(name, () => { activeGroup = name; paintSymbols(); });
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(name === activeGroup));
+        tabs.append(b);
+      }
+      grid.replaceChildren();
+      for (const ch of SYMBOL_GROUPS[activeGroup]) {
+        const btn = button(ch, () => {
+          dialog.close();
+          restore();
+          document.execCommand('insertText', false, ch);
+          remember();
+          changed();
+          notify('Infogade ' + ch);
+        }, 'symbol-btn');
+        btn.type = 'button';
+        btn.title = 'Infoga ' + ch;
+        btn.setAttribute('aria-label', 'Infoga ' + ch);
+        grid.append(btn);
+      }
+    }
+    paintSymbols();
+    body.append(tabs, grid, node('p', 'Klicka på en symbol eller emoji för att infoga den vid markören.', 'dlg-note'));
+  }
+
+  /* ---------- Watermark, Page Color & Multi-Column Layout ---------- */
+  function syncPaperVisuals() {
+    const paper = $('paper');
+    if (!paper || !doc) return;
+    const wm = (doc.layout?.watermark || '').trim();
+    if (wm) paper.dataset.watermark = wm;
+    else delete paper.dataset.watermark;
+    const bg = (doc.layout?.pageBg || '').trim();
+    paper.style.backgroundColor = bg || '';
+    const cols = Number(doc.layout?.columns) || 1;
+    if (cols > 1) ed.dataset.cols = String(Math.min(3, cols));
+    else delete ed.dataset.cols;
+    const colSel = $('columnSelect');
+    if (colSel) colSel.value = String(cols > 1 ? Math.min(3, cols) : 1);
+  }
+
+  function setColumns(n) {
+    if (!isWriter()) return;
+    const cols = Math.max(1, Math.min(3, Number(n) || 1));
+    doc.layout.columns = cols;
+    syncPaperVisuals();
+    changed();
+    notify(cols === 1 ? 'En spalt aktiverad.' : cols + ' spalter aktiverade.');
+  }
+
+  function openWatermarkDialog() {
+    if (!isWriter()) return;
+    const inp = Edit.textbox(doc.layout?.watermark || '');
+    inp.placeholder = 't.ex. UTKAST, KONFIDENTIELLT eller EXEMPEL (tomt = ingen)';
+    const presets = node('div');
+    presets.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px';
+    for (const txt of ['', 'UTKAST', 'KONFIDENTIELLT', 'EXEMPEL', 'INTERNT']) {
+      const chip = button(txt || 'Ingen vattenstämpel', e => { e.preventDefault(); inp.value = txt; }, 'btn-chip');
+      chip.type = 'button';
+      presets.append(chip);
+    }
+    Edit.form('Vattenstämpel', [['Text på vattenstämpel', inp]], v => {
+      doc.layout.watermark = String(v || '').trim().slice(0, 40);
+      syncPaperVisuals();
+      changed();
+      notify(doc.layout.watermark ? 'Vattenstämpel satt till ”' + doc.layout.watermark + '”.' : 'Vattenstämpel borttagen.');
+    }, 'Använd');
+    body.insertBefore(presets, body.querySelector('.dlg-actions') || null);
+  }
+
+  function openPageColorDialog() {
+    if (!isWriter()) return;
+    const cur = doc.layout?.pageBg || '#ffffff';
+    const picker = node('input');
+    picker.type = 'color';
+    picker.value = /^#[a-f\d]{6}$/i.test(cur) ? cur : '#ffffff';
+    const swatches = node('div');
+    swatches.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px';
+    for (const [label, hex] of [['Vit (standard)', '#ffffff'], ['Varmt papper', '#fdfaf3'], ['Mjuk grå', '#f4f6f8'], ['Sepia', '#f7f1e3'], ['Ljusblå', '#f2f7fc']]) {
+      const chip = button(label, e => { e.preventDefault(); picker.value = hex; }, 'btn-chip');
+      chip.type = 'button';
+      swatches.append(chip);
+    }
+    Edit.form('Sidfärg', [['Välj pappersfärg', picker]], v => {
+      doc.layout.pageBg = v === '#ffffff' ? '' : v;
+      syncPaperVisuals();
+      changed();
+      notify(doc.layout.pageBg ? 'Sidfärg uppdaterad.' : 'Standardvit sidfärg återställd.');
+    }, 'Använd');
+    body.insertBefore(swatches, body.querySelector('.dlg-actions') || null);
+  }
+
+  document.addEventListener('paperlayout', syncPaperVisuals);
+  document.addEventListener('draftmounted', syncPaperVisuals);
+
+  /* ---------- Read Aloud (Läs upp högt) ---------- */
+  const readBar = node('div', undefined, 'read-aloud-bar');
+  readBar.id = 'readAloudBar';
+  readBar.setAttribute('role', 'region');
+  readBar.setAttribute('aria-label', 'Uppläsning');
+  readBar.hidden = true;
+  let readPaused = false, readRate = 1.0, readText = '';
+
+  const readLabel = node('span', 'Läser upp …');
+  const readPauseBtn = button('Pausa', () => {
+    if (!window.speechSynthesis) return;
+    if (readPaused) { window.speechSynthesis.resume(); readPaused = false; readPauseBtn.textContent = 'Pausa'; readLabel.textContent = 'Läser upp …'; }
+    else { window.speechSynthesis.pause(); readPaused = true; readPauseBtn.textContent = 'Fortsätt'; readLabel.textContent = 'Pausad'; }
+  });
+  readPauseBtn.type = 'button';
+  const rateSel = node('select');
+  rateSel.setAttribute('aria-label', 'Uppläsningshastighet');
+  for (const r of [0.8, 1.0, 1.25, 1.5]) rateSel.add(new Option(String(r).replace('.', ',') + '×', String(r)));
+  rateSel.value = '1';
+  rateSel.onchange = () => { readRate = Number(rateSel.value) || 1; if (!readBar.hidden && readText) speakNow(readText); };
+  const readStopBtn = button('Stoppa', () => stopReadAloud());
+  readStopBtn.type = 'button';
+  readBar.append(icon('volume-2'), readLabel, readPauseBtn, rateSel, readStopBtn);
+  document.body.append(readBar);
+
+  function speakNow(text) {
+    readText = text;
+    readPaused = false;
+    readPauseBtn.textContent = 'Pausa';
+    readLabel.textContent = 'Läser upp …';
+    readBar.hidden = false;
+    if (typeof window.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.slice(0, 12000));
+      u.lang = ed?.lang || 'sv-SE';
+      u.rate = readRate;
+      const expectedText = text;
+      u.onend = () => { if (readText === expectedText && !readPaused) readBar.hidden = true; };
+      u.onerror = ev => { if (ev?.error !== 'canceled' && ev?.error !== 'interrupted' && readText === expectedText) readBar.hidden = true; };
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  function startReadAloud() {
+    if (!isWriter()) return;
+    const selText = getSelection()?.toString().trim();
+    const text = selText || (ed?.innerText || '').trim();
+    if (!text) { notify('Skriv eller markera text som ska läsas upp.'); return; }
+    speakNow(text);
+    notify(selText ? 'Läser upp markerad text.' : 'Läser upp dokumentet.');
+  }
+
+  function stopReadAloud() {
+    readBar.hidden = true;
+    readPaused = false;
+    try { window.speechSynthesis?.cancel(); } catch {}
+  }
+  document.addEventListener('draftleaving', stopReadAloud);
+
+  /* ---------- Interactive Zoom Slider in Statusbar ---------- */
+  function mountZoomSlider() {
+    const zoomBtn = $('zoom');
+    if (!zoomBtn || $('zoomSlider')) return;
+    const slider = node('input');
+    slider.type = 'range';
+    slider.id = 'zoomSlider';
+    slider.min = '50';
+    slider.max = '200';
+    slider.step = '5';
+    slider.value = String(Math.round((typeof zoom === 'number' ? zoom : 1) * 100));
+    slider.title = 'Zooma dokumentet';
+    slider.setAttribute('aria-label', 'Zoomreglage');
+    slider.oninput = () => {
+      const pct = Number(slider.value) || 100;
+      zoomMode = 'manual';
+      zoom = pct / 100;
+      document.documentElement.style.setProperty('--zoom', zoom);
+      zoomBtn.textContent = Math.round(pct) + ' %';
+    };
+    zoomBtn.after(slider);
+    const syncSlider = () => {
+      if (typeof zoom === 'number' && Number.isFinite(zoom)) {
+        slider.value = String(Math.max(50, Math.min(200, Math.round(zoom * 100))));
+      }
+    };
+    document.addEventListener('paperlayout', syncSlider);
+    $('zoomOut')?.addEventListener('click', () => setTimeout(syncSlider, 0));
+    $('zoomIn')?.addEventListener('click', () => setTimeout(syncSlider, 0));
+    zoomBtn.addEventListener('click', () => setTimeout(syncSlider, 0));
+  }
+
   document.body.classList.toggle('typewriter-mode', typewriter);
+  mountZoomSlider();
+  if (typeof doc !== 'undefined' && doc) syncPaperVisuals();
 
   return {
     insertChecklist,
@@ -617,7 +961,15 @@ const WriterPro = (() => {
     updateWordGoalUI,
     toggleTypewriter,
     isTypewriter: () => typewriter,
+    openSymbolPicker,
+    openWatermarkDialog,
+    openPageColorDialog,
+    setColumns,
+    syncPaperVisuals,
+    startReadAloud,
+    stopReadAloud,
     hideFloatBar,
+    hideTableBar,
     hideSlashMenu
   };
 })();

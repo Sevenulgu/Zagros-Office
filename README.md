@@ -6,23 +6,27 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
-### Design & Arbetsyta (macOS-inspirerad Pro-design)
-- **Apple Graphite Dark & Sequoia Light:** Neutral mörk och ljus palett med frostat glas-toppfält, hårfina `1px`-avdelare, Safari/Pages-inspirerade dokumentflikar, grön `Autospara`-växlare och verifierad WCAG AA-kontrast i hela gränssnittet.
+### Design, känsla & snabbmallar (macOS-inspirerad Pro-design)
+- **Apple Graphite Dark & Sequoia Light:** Neutral mörk och ljus palett med frostat glas-toppfält, hårfina `1px`-avdelare, Safari/Pages-inspirerade dokumentflikar, taktil knapprespons, frostat glas-notiser, levande spara-prick, grön `Autospara`-växlare och verifierad WCAG AA-kontrast.
+- **Snabbmallar i dokumenthubben (iWork-känsla):** Skapa direkt från 6 färdiga mallar — **Affärsbrev**, **Mötesprotokoll**, **CV / Meritförteckning**, **Hushållsbudget**, **Projektplan** och **Företagspresentation**.
 - **Spotlight-kommandopalett (`Ctrl+K`) & Kortkommandon (`Ctrl+/`):** Sök och kör kommandon, alla 600 produktivitetsverktyg per modul och dina lokala dokument direkt med tangentbordet.
 - **Versionshistorik (Ögonblicksbilder):** Spara namngivna ögonblicksbilder direkt per dokument i Skriv, Kalkyl och Presentera och återställ med ett klick.
 - **Skrivstöd, Kalkylstöd & Presentationsstöd:** Direktsynkade mätvärden (ord/tecken/lästid + ordmål i Skriv, summa/medel/antal/min/max i Kalkyl), fästa **Favoritverktyg** i sidopanelen samt snabbväxling till **Ren skrivvy**.
 - **Fäst dokument & lokal ZIP-säkerhetskopiering:** Högerklicka på dokument i sidofältet för att fästa överst, byta namn, duplicera eller ta bort, och säkerhetskopiera/återställ hela biblioteket som ZIP.
 
 ### Skriv Pro (Textdokument)
+- **Kontextuell tabellverktygsrad, symbolväljare & sidlayout:** Flytande tabellverktygsrad (`+ Rad ↑/↓`, `+ Kolumn`, `− Rad/Kol`, `Randig`), kategoriserad **symbol- och emojiväljare** (`/symbol`), diagonal **vattenstämpel** (skärm & PDF/utskrift), **sidfärg**, **1/2/3 spalter**, **läs upp högt** (talsyntes) och steglöst **zoomreglage** i statusfältet.
 - **Svävande formateringslist & `/`-kommandon:** Markera text för direktformatering (`B/I/U/S`, inline-kod, överstrykning, H1/H2, länk, kommentar) eller skriv `/` på en tom rad för att infoga rubriker, listor, **interaktiva checklistor**, **faktarutor (Info/Tips/Varning)**, **kodblock**, tabeller och **klickbar innehållsförteckning (TOC)**.
 - **Ordmål, skrivmaskinsläge & Markdown:** Sätt dokumentets skrivmål med förloppsindikator, håll markören mjukt centrerad, importera/exportera `.md`, exportera direkt till **PDF** och använd flerspråkig stavningskontroll.
 
 ### Kalkyl Pro (Kalkylblad)
-- **Moderna formler & namngivna områden:** Stöd för `XLOOKUP`/`XLETAUPP`, `IFERROR`/`OMFEL`, `UNIQUE`/`UNIK`, `TEXTJOIN`/`SAMMANFOGA`, `SWITCH`/`VÄXLA`, `DATEDIF`, `PRODUKTSUMMA`, `MEDIAN`, `RANG`, `&`-sammanfogning samt namngivna områden med autokomplettering och XLSX `<definedNames>`-stöd.
+- **Pivottabell, dataverktyg & cellstilar:** Skapa färdigformaterade **Pivottabeller** med andelsberäkning på nytt blad, **Ta bort dubbletter**, **Text till kolumner**, **Transponera** (rader ↔ kolumner), **Klistra in endast värden (`Ctrl+Skift+V`)**, 1-klicks **Cellstilar** och snabb `%`-knapp.
+- **Excel- & svenska formler samt namngivna områden:** Stöd för `LETARAD`/`VLOOKUP`, `INDEX`, `PASSA`/`MATCH`, `XLETAUPP`/`XLOOKUP`, `SUMMA.OM`/`SUMIF`, `ANTAL.OM`/`COUNTIF`, `MEDEL.OM`/`AVERAGEIF`, `SUMMA.OMF`/`SUMIFS`, `OMFEL`/`IFERROR`, `UNIK`/`UNIQUE`, `SAMMANFOGA`/`TEXTJOIN`, `CONCAT`, `VÄXLA`/`SWITCH`, `IDAG`/`TODAY`, `NU`/`NOW`, `DATEDIF`, `PRODUKTSUMMA`, `MEDIAN`, `RANG`, svenska text-/datumalias, `&`-sammanfogning samt namngivna områden med XLSX `<definedNames>`-stöd.
 - **Datastaplar, färgskalor, Minidiagram (Sparklines) & Datavalidering:** Visuella datastaplar och färgskalor i celler, skarpa SVG-minidiagram (linje/stapel), interaktiva rullgardinslistor och talintervall med OOXML-export.
 - **Lås fönsterrutor, bladhantering & SVG-diagram:** Freeze panes med mushjulsskrollning, full bladflikshantering (byt namn med formeluppdatering, duplicera, flytta, CSV-export, ta bort), 7 redigerbara SVG-diagramtyper och utökad filtrering.
 
 ### Presentera Pro (Presentationer)
+- **Redigerbara bildtabeller, snabbstilar & stödrutnät:** Infoga och redigera tabeller direkt på presentationsbilden (med `+ Rad`/`+ Kolumn` i inspektorn), applicera Keynote-snabbstilar med ett klick (*Kort*, *Accent*, *Mörkt kort*, *Citat*, *Varning*), aktivera **Stödrutnät** och använd **Bildzoom** (`Anpassa`, `75 %–125 %`).
 - **Bildsorterare (Keynote Light Table) & Sidmall:** Rutnätsvy med dra-och-släpp för bildordning, global sidfot och automatiska bildnummer på alla bilder.
 - **Vektorfigurer, Ordna & Utseende:** Rundad rektangel, pil, romb, stjärna, triangel och pratbubbla. Komplett **Ordna**-rutnät (justering, framåt/bakåt, lås/lås upp) och **Utseende** (opacitet, kantlinje, skugga) samt 8 handtag, rotation och smarta stödlinjer.
 - **Textformatering & förbättrad föredragshållarvy:** Rik inline-formatering i textrutor med PPTX-stöd, split-vy med total- och bildtimer, `A−`/`A+` anteckningsstorlek, laserpekare (`L`) och ritpenna (`P`).
@@ -37,13 +41,13 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 | --- | --- | --- |
 | ![Skriv](docs/Skriv.png) | ![Kalkyl](docs/Kalkyl.png) | ![Presentera](docs/Presentera.png) |
 
-Se även versionshistoriken: [Nyheter i 21.0](docs/Nyheter-21.0.md), [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
+Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 21.0](docs/Nyheter-21.0.md), [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
 
 ## Installation
 
-[Ladda ner Zagros Office 21.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v21.0.0/Zagros-Office-21.0.0-Windows.zip).
+[Ladda ner Zagros Office 22.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v22.0.0/Zagros-Office-22.0.0-Windows.zip).
 
-Stäng tidigare versioner, extrahera **Zagros-Office-21.0.0-Windows.zip** och kör **Zagros-Office-21.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner, extrahera **Zagros-Office-22.0.0-Windows.zip** och kör **Zagros-Office-22.0.0-Installera.exe**. Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 
