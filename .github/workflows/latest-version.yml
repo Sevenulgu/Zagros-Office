@@ -1,0 +1,78 @@
+name: Visa senaste versionen
+on:
+  workflow_run:
+    workflows: ['Bygg och testa Zagros Office', 'Paketera Windowsversion']
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/latest-version.yml', 'app/release.js']
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+concurrency:
+  group: zagros-version-list
+  cancel-in-progress: false
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Läs enbart GitHubs metadata. Kör aldrig kod eller paket från en PR.
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo
+            const base = {owner, repo}
+            const url = 'https://github.com/' + owner + '/' + repo
+            const {data: release} = await github.rest.repos.getLatestRelease(base)
+            const version = release.tag_name.replace(/^v/, '')
+            const valid = /^\d+\.\d+(?:\.\d+)?$/
+            if (!valid.test(version)) throw Error('Okänd version på senaste utgåvan')
+            const compare = (a,b) => a.localeCompare(b, 'en', {numeric: true})
+            const pulls = await github.paginate(github.rest.pulls.list, {...base, state:'open', base:'main', per_page:100})
+            let preview
+            for (const pr of pulls) {
+              if (pr.head.repo?.full_name !== owner + '/' + repo) continue
+              const {data} = await github.rest.actions.listWorkflowRuns({
+                ...base, workflow_id:'papyra-13.yml', event:'pull_request', status:'success',
+                branch:pr.head.ref, per_page:10
+              })
+              for (const run of data.workflow_runs) {
+                if (run.head_repository?.full_name !== owner + '/' + repo) continue
+                if (run.pull_requests?.length && !run.pull_requests.some(p => p.number === pr.number)) continue
+                const response = await github.rest.actions.listWorkflowRunArtifacts({...base, run_id:run.id, per_page:100})
+                const item = response.data.artifacts.find(a => !a.expired && /^Zagros-Office-\d+\.\d+(?:\.\d+)?-Windows$/.test(a.name))
+                if (!item) continue
+                const v = item.name.split('-')[2]
+                if (compare(v, version) > 0 && (!preview || compare(v, preview.v) > 0)) {
+                  preview = {v, pr:pr.number, link:url + '/actions/runs/' + run.id + '/artifacts/' + item.id}
+                }
+                break
+              }
+            }
+            const rows = [
+              '<!-- zagros-versions -->',
+              '## [Ladda ner senaste utgåvan för Windows](' + url + '/releases/latest)',
+              '',
+              '| Version | Status | Nedladdning |',
+              '| --- | --- | --- |'
+            ]
+            if (preview) rows.push('| **' + preview.v + '** | [Förhandsversion](' + url + '/pull/' + preview.pr + ') | [Testpaket för Windows](' + preview.link + ') |')
+            rows.push('| **' + version + '** | Senaste publicerade utgåvan | [Installation och ZIP](' + url + '/releases/latest) |')
+            rows.push('<!-- /zagros-versions -->')
+            const path = 'README.md'
+            const {data:file} = await github.rest.repos.getContent({...base, path, ref:'main'})
+            const before = Buffer.from(file.content, 'base64').toString('utf8')
+            const block = /<!-- zagros-versions -->[\s\S]*?<!-- \/zagros-versions -->/
+            if (!block.test(before)) throw Error('Versionsfältet saknas i README.md')
+            const after = before.replace(block, rows.join('\n'))
+            if (before !== after) {
+              await github.rest.repos.createOrUpdateFileContents({
+                ...base, path, branch:'main', sha:file.sha, message:'Visa aktuell Windowsversion på GitHub',
+                content:Buffer.from(after).toString('base64')
+              })
+            }
