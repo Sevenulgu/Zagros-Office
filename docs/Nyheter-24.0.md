@@ -1,8 +1,10 @@
-# Zagros Office 24.0 – testversion
+# Zagros Office 24.0.1 – testversion
 
 Tryck Ctrl+Skift+P eller välj Projekt och verktyg på startsidan. Vilka verktyg som visas beror på om du arbetar i Skriv, Kalkyl eller Presentera.
 
 ## Arbetsyta och projekt
+
+Byt plats på panelerna på bred skärm. Delat urklipp visar upp till tolv kopierade texter under arbetspasset. Sök och ersätt inom ett projekt skapar kopior av matchande Skriv-dokument.
 
 - Anpassa arbetsytan med sex teman, ett kompakt verktygsfält och egna genvägar. Spara kombinationer per programdel.
 - Ange ett projektnamn för det öppna dokumentet. Filtrera på projekt, läs en textversion av ett dokument bredvid det öppna eller skapa en kopia som mall. Sökningen läser lokala utkast och kan ta tid med stora filer.
@@ -11,6 +13,8 @@ Tryck Ctrl+Skift+P eller välj Projekt och verktyg på startsidan. Vilka verktyg
 - Granska export visar text före och efter testexport, upp till 60 000 tecken per sida. Jämför även utseendet i mottagarens program.
 
 ## Skriv
+
+Med Formulärbyggare kan du kombinera datum, text och listrutor i ett nytt dokument. Uppläsning markerar ord i texten när rösten stöder ordhändelser.
 
 Starta Spåra ändringar, redigera och öppna verktyget igen. Godkänn eller avvisa ändringar per stycke. Jämförelseunderlaget hör till det lokala utkastet och är inte Word-revisioner. En separat funktion visar skillnader mot ett annat utkast.
 

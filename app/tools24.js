@@ -13,6 +13,7 @@ const Tools24=(()=>{
      word:[['Spåra ändringar','Jämför stycken och välj vad som ska sparas',track,'history'],
        ['Språk och läsbarhet','LIX, långa meningar och dubbelord',language,'file-text'],
        ['Undervisningspaket','Skapa elevmaterial, facit och resultatblad',education,'notebook-pen'],
+       ['Formulärbyggare','Skapa dokument med ifyllbara fält',forms,'clipboard-list'],
        ['Källförteckning','Samla och sortera källor',sources,'list-tree'],
        ['Kopplade data','Hämta aktuella siffror från Kalkyl',links,'table-2']],
      xlsx:[['Formelbyggare','Beskriv beräkningen på svenska',formula,'table-2'],
@@ -86,6 +87,32 @@ const Tools24=(()=>{
    const warns=[...ed.querySelectorAll('h1,h2,h3,h4')].filter(e=>!e.nextElementSibling||e.nextElementSibling.matches('h1,h2,h3,h4,.page-break'));
    if(warns.length)p.append(note('Rubriker utan direkt efterföljande text'),node('pre',warns.map(h=>h.innerText).join('\n')));
    p.append(btn('Granska svenska formuleringar',ZagrosPro.reviewLanguage),btn('Bearbeta med språkmodell',assistant));
+ }
+ function forms(){
+   const p=page('Formulärbyggare'),title=input('Utvärdering'),rows=div('w24list');
+   function append(label='',type='text',opts=''){
+     const row=div('w24row'),name=input(label),selectType=select([['text','Fritext'],['dropdown','Listruta'],['date','Datum']],type),options=input(opts);
+     const items=field('Alternativ med | mellan',options);
+     selectType.onchange=()=>items.hidden=selectType.value!=='dropdown';selectType.onchange();
+     row.append(field('Fråga',name),field('Svarstyp',selectType),items,btn('Ta bort',()=>row.remove()));rows.append(row);
+     row.read=()=>({label:name.value.trim(),type:selectType.value,values:options.value.split('|').map(s=>s.trim()).filter(Boolean)});
+   }
+   append('Namn');append('Datum','date');append('Hur gick det?','dropdown','Bra | Ganska bra | Jag behöver hjälp');
+   append('Vad vill du öva mer på?');
+   p.append(field('Titel',title),rows,btn('Lägg till fråga',()=>append()),btn('Skapa ifyllbart dokument',()=>{
+     const root=div();root.append(node('h1',title.value));
+     for(const row of rows.children){
+       const {label,type,values}=row.read();
+       if(!label||type==='dropdown'&&!values.length)throw Error('Fyll i frågorna och alternativen först.');
+       const par=node('p'),slot=node('span',type==='date'?new Date().toLocaleDateString('sv-SE'):type==='text'?'Skriv här':values[0]);
+       slot.dataset.control=type;slot.dataset.options=type==='dropdown'?JSON.stringify(values):label;
+       if(type!=='text')slot.contentEditable='false';
+       slot.title='Dubbelklicka för att fylla i';
+       par.append(node('strong',label),node('br'),slot);root.append(par);
+     }
+     if(!rows.children.length)throw Error('Lägg till en fråga.');
+     return create(makeDoc(title.value,root.innerHTML));
+   },true));
  }
  function sources(){
    const p=page('Källförteckning'),rows=doc.layout.refs24||[],author=input(),year=input(),name=input(),url=input();

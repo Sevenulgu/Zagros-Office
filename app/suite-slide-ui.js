@@ -189,7 +189,7 @@ const SlideUI=(()=>{
    clone.x=Math.min(92,o.x+3);clone.y=Math.min(90,o.y+3);selected=clone.id;
    change({...s,objects:[...s.objects,clone]});
  }
- function copySelected(){const o=item();if(o)clipObject=structuredClone(o)}
+ function copySelected(){const o=item();if(o){clipObject=structuredClone(o);Work24.rememberClip(o.text)}}
  function pasteObject(){
    if(!clipObject)return false;const s=slide();
    const clone=structuredClone(clipObject);clone.id=String(nextId(s));clone.added=true;clone.locked=false;delete clone.change;

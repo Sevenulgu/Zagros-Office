@@ -1311,3 +1311,12 @@
 @media screen{
  body:has(#inkPalette:not([hidden])) #writerFloatBar{display:none!important}
 }
+@media screen and (min-width:1101px){
+ body.swap24:not(.focus){grid-template-columns:46px var(--support) minmax(0,1fr) var(--resources)}
+ body.swap24 #rail{grid-column:4}
+ body.swap24 .studio-panel{grid-column:2}
+ body.swap24 .slides-work{grid-template-columns:var(--support) minmax(0,1fr) var(--resources)}
+ body.swap24 .slides-index{grid-column:3}
+ body.swap24 .slide-inspector{grid-column:1}
+}
+#editor::highlight(spoken24){background:#ffdf76;color:#131922}

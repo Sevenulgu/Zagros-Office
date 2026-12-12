@@ -25,6 +25,7 @@ const Work24=(()=>{
  function open(){
    const p=page('Projekt och verktyg',null);
    const actions=[...Tools24.list(kind()),['Projekt','Sök i innehåll, samla filer och exportera',projects,'folder-open'],
+    ['Delat urklipp','Återanvänd text mellan programdelarna',clipboard,'copy'],
     ['Spara och återställ','Säkerhetskopior och återställningspunkter',backup,'history'],
     ['Språkmodell','Lokal modell eller valbar molntjänst',Tools24.assistant,'wand'],
     ['Arbetsyta','Färgteman, täthet och egna genvägar',preferences,'palette'],
@@ -34,13 +35,30 @@ const Work24=(()=>{
    const bar=div();for(const name of fav){const a=actions.find(a=>a[0]===name);if(a)bar.append(btn(name,a[2],true))}
    p.append(bar,grid);for(const a of actions)card(grid,...a);
  }
+ const clips=[];
+ function rememberClip(value){
+   if(value?.trim()&&value!==clips[0]&&value.length<=100000){clips.unshift(value);clips.length=Math.min(12,clips.length)}
+ }
+ for(const ev of ['copy','cut'])document.addEventListener(ev,e=>{
+   if(dialog.open||!doc||e.target.closest?.('input,textarea'))return;
+   if(kind()==='word'&&ed.contains(getSelection()?.anchorNode))rememberClip(getSelection().toString());
+   else if(kind()==='xlsx'&&e.target.closest?.('#suiteGrid'))rememberClip(e.clipboardData?.getData('text/plain'));
+   else if(kind()==='pptx'&&e.target.closest?.('.slide-stage'))rememberClip(getSelection().toString()||SlideUI.toolsContext().item()?.text);
+ });
+ function clipboard(){
+   const p=page('Delat urklipp');
+   p.append(note('De senaste tolv texterna som kopierats i arbetsytan är tillgängliga under den här sessionen. Välj en för att kopiera igen.'),btn('Rensa urklippet i Zagros',()=>{clips.length=0;clipboard()}));
+   for(const v of clips)card(p,v.slice(0,72),v.length+' tecken',async()=>{
+     await navigator.clipboard.writeText(v);dialog.close();notify('Klistra in med Ctrl+V.');
+   },'copy');
+ }
  function home(){
    const row=div('w24row w24home');
    row.append(btn('Projekt och verktyg',open,true),btn('Sök i innehåll',projects),btn('Säkerhetskopiera',backup));
    body.append(row);
  }
  const palettes=[['','Midnight'],['light','Nordic Light'],['forest','Forest'],['graphite','Graphite'],['aurora','Aurora'],['contrast','Hög kontrast']];
- function apply(){document.body.dataset.palette=getItem('palette')||'';document.body.classList.toggle('tight24',getItem('tight24')==='yes')}
+ function apply(){document.body.classList.toggle('swap24',getItem('swap24')==='yes');document.body.dataset.palette=getItem('palette')||'';document.body.classList.toggle('tight24',getItem('tight24')==='yes')}
  function theme(v){ZagrosEnhancements.setTheme(v==='light'?'light':'dark');setItem('palette',v);apply()}
  function preferences(){
    const p=page('Anpassa arbetsytan'),themes=div('w24grid');
@@ -51,7 +69,9 @@ const Work24=(()=>{
    });
    const tight=input('','checkbox');tight.checked=getItem('tight24')==='yes';
    tight.onchange=()=>{setItem('tight24',tight.checked?'yes':'no');apply();resize()};
-   p.append(themes,field('Kompakt verktygsfält',tight),node('h3','Genvägar i den här programdelen'));
+   const swap=input('','checkbox');swap.checked=getItem('swap24')==='yes';
+   swap.onchange=()=>{setItem('swap24',swap.checked?'yes':'no');apply();resize()};
+   p.append(themes,field('Kompakt verktygsfält',tight),field('Byt plats på sidopanelerna på bred skärm',swap),node('h3','Genvägar i den här programdelen'));
    const fav=get('quick24',[]);
    for(const [name] of Tools24.list(kind())){
      const c=input('','checkbox');c.checked=fav.includes(name);c.onchange=()=>put('quick24',[...get('quick24',[]).filter(n=>n!==name),...(c.checked?[name]:[])]);p.append(field(name,c));
@@ -61,10 +81,10 @@ const Work24=(()=>{
    const existing=get(key,[]),pick=select(existing.map(x=>x.name));
    p.append(field('Namn på arbetsyta',profile),btn('Spara arbetsyta',()=>{
      const name=profile.value.trim();if(!name)return;
-     put(key,[...existing.filter(x=>x.name!==name),{name,palette:getItem('palette')||getItem('theme'),tight:getItem('tight24'),quick:get('quick24',[])}]);preferences();
+     put(key,[...existing.filter(x=>x.name!==name),{name,palette:getItem('palette')||getItem('theme'),swap:getItem('swap24'),tight:getItem('tight24'),quick:get('quick24',[])}]);preferences();
    }));
    if(existing.length)p.append(field('Sparade arbetsytor',pick),btn('Använd arbetsyta',()=>{
-     const x=existing.find(x=>x.name===pick.value);put('quick24',x.quick);setItem('tight24',x.tight||'no');theme(x.palette);preferences();
+     const x=existing.find(x=>x.name===pick.value);put('quick24',x.quick);setItem('swap24',x.swap||'no');setItem('tight24',x.tight||'no');theme(x.palette);preferences();
    }));
  }
  function text(d){
@@ -109,7 +129,8 @@ const Work24=(()=>{
      const list=items.filter(d=>!pick.value||d.project===pick.value);
      results.replaceChildren();acts.replaceChildren();
      if(pick.value){
-       acts.append(btn('Lägg dokumentet här',async()=>{doc.project=pick.value;dirty=true;await saveDraft();projects(doc.project)}),
+       acts.append(btn('Sök och ersätt i textkopior',()=>replaceProject(list,pick.value)),
+         btn('Lägg dokumentet här',async()=>{doc.project=pick.value;dirty=true;await saveDraft();projects(doc.project)}),
          btn('Exportera projekt som ZIP',async()=>{
            const zip=await ZagrosEnhancements.exportBackupZip({ids:list.map(x=>x.id),blob:true});
            Fieldwork.download(zip,'Zagros-Projekt.zip');
@@ -136,6 +157,37 @@ const Work24=(()=>{
    }
    pick.onchange=protect(render);search.oninput=()=>{seq++;clearTimeout(timer);timer=setTimeout(protect(render),160)};
    protect(render)();
+ }
+ function replaceProject(list,project){
+   const p=page('Sök och ersätt i projektet',()=>projects(project)),q=input(),replacement=input(),out=div('w24txt');
+   q.oninput=replacement.oninput=()=>out.replaceChildren();
+   p.append(note('Söker exakt inom varje textdel i Skriv. Endast nya kopior ändras. Kontrollera formatering och sidlayout efteråt.'),
+     field('Sök efter',q),field('Ersätt med',replacement),btn('Visa träffar',async()=>{
+       const search=q.value,value=replacement.value;
+       if(!search||search===value)throw Error('Ange en söktext och en annan ersättning.');
+       const copies=[];
+       for(const entry of list.filter(x=>fileKind(x)==='word')){
+         const d=await current(entry.id);if(!d)continue;
+         const root=node('template');root.innerHTML=d===doc?ed.innerHTML:d.html;
+         const walker=document.createTreeWalker(root.content,NodeFilter.SHOW_TEXT);let count=0;
+         while(walker.nextNode()){
+           const n=walker.currentNode;
+           if(n.parentElement?.closest('[contenteditable=false],script,style,[data-control]'))continue;
+           const hits=n.data.split(search).length-1;if(!hits)continue;
+           if(n.data.length+hits*value.length>2000000)throw Error('Ersättningen är för stor.');
+           count+=hits;n.data=n.data.replaceAll(search,()=>value);
+         }
+         if(!count)continue;
+         const copy=makeDoc(d.name+' – bearbetad',root.innerHTML);
+         copy.project=project;copy.layout=structuredClone(d.layout);delete copy.layout.track24;
+         copies.push({copy,count});
+       }
+       if(search!==q.value||value!==replacement.value)return;
+       out.replaceChildren(node('pre',copies.map(r=>r.copy.name+' · '+r.count+' träffar').join('\n')||'Inga träffar.'));
+       if(copies.length)out.append(btn(copies.length===1?'Skapa en kopia':'Skapa '+copies.length+' kopior',async()=>{
+         await storeNew(copies.map(x=>x.copy));projects(project);
+       },true));
+     }),out);
  }
  const bytes=s=>new TextEncoder().encode(s);
  async function crypt(data,password,read=false){
@@ -237,5 +289,5 @@ const Work24=(()=>{
  document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyP'&&!e.altKey&&!dialog.open){
    e.preventDefault();e.stopImmediatePropagation();open();
  }},true);
- return {page,btn,card,note,select,input,div,open,home,text,preferences,projects,storeNew,crypt,kind,title,sync,backup};
+ return {rememberClip,page,btn,card,note,select,input,div,open,home,text,preferences,projects,storeNew,crypt,kind,title,sync,backup};
 })();

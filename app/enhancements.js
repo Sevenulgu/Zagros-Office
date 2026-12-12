@@ -158,7 +158,7 @@ const ZagrosEnhancements = (() => {
   async function deserializeValue(val, zip) {
     if (val && typeof val === 'object' && typeof val.__zagrosBlob === 'string') {
       const entry = zip.file(val.__zagrosBlob);
-      if (!entry) return null;
+      if (!entry) throw Error('En fil saknas i säkerhetskopian. Inga kopior har sparats.');
       const bytes = await entry.async('uint8array');
       return new Blob([bytes], { type: val.type || 'application/octet-stream' });
     }
@@ -198,7 +198,7 @@ const ZagrosEnhancements = (() => {
   }
   async function restoreBackupBlob(fileOrBlob) {
     if (!db) throw Error('Lokalt bibliotek är inte tillgängligt.');
-    const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer());
+    const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer(),{checkCRC32:true});
     const manifestFile = zip.file('manifest.json');
     if (!manifestFile) throw Error('Filen är inte en giltig Zagros Office-säkerhetskopia.');
     const manifest = JSON.parse(await manifestFile.async('string'));

@@ -206,9 +206,9 @@ internal sealed class EditorWindow : Form {
                         await display.EnsureCoreWebView2Async(env);
                         if(audience.IsDisposed||IsDisposed)return;
                         var child=display.CoreWebView2;
-                        child.NavigationStarting+=(o,e)=>{if(e.Uri!="about:blank")e.Cancel=true;};
-                        child.NewWindowRequested+=(o,e)=>{e.Handled=true;};
-                        child.WindowCloseRequested+=(o,e)=>{if(!audience.IsDisposed)audience.BeginInvoke(new Action(audience.Close));};
+                        child.NavigationStarting+=(o,popupArgs)=>{if(popupArgs.Uri!="about:blank")popupArgs.Cancel=true;};
+                        child.NewWindowRequested+=(o,popupArgs)=>{popupArgs.Handled=true;};
+                        child.WindowCloseRequested+=(o,popupArgs)=>{if(!audience.IsDisposed)audience.BeginInvoke(new Action(audience.Close));};
                         a.NewWindow=child;
                         Activate();
                     }catch(Exception){if(audience!=null&&!audience.IsDisposed)audience.Close();}
