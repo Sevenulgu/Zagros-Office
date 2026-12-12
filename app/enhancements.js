@@ -423,7 +423,10 @@ const ZagrosEnhancements = (() => {
   function collectPaletteItems() {
     const mode = document.body.dataset.office || 'word';
     const items = [];
-    const add = (label, meta, glyph, run) => items.push({ label, meta, glyph: glyph || 'command', run, search: (label + ' ' + meta).toLocaleLowerCase('sv') });
+    const add = (label, meta, glyph, run, scope = 'Kommandon') => {
+      const name = label.toLocaleLowerCase('sv');
+      items.push({label, meta, glyph, run, scope, name, search: name + ' ' + meta.toLocaleLowerCase('sv')});
+    };
 
     // Core workspace & cross-suite actions
     add('Växla färgtema (ljust / mörkt)', 'Utseende · Tema', effectiveTheme() === 'dark' ? 'sun' : 'moon', toggleTheme);
@@ -466,7 +469,7 @@ const ZagrosEnhancements = (() => {
       add('Fokusläge', 'Skriv · Visa', 'scan', () => $('focus').click());
       if (typeof WriterProductivity !== 'undefined') {
         for (const e of WriterProductivity.entries) {
-          add(e.label, 'Skriv · ' + e.group, 'star', () => e.run(Edit.current()));
+          add(e.label, 'Skriv · ' + e.group, 'star', () => e.run(Edit.current()), 'Verktyg');
         }
       }
     } else if (mode === 'xlsx') {
@@ -490,7 +493,7 @@ const ZagrosEnhancements = (() => {
           add(e.label, 'Kalkyl · ' + e.group, 'table-2', () => {
             const api = OfficeStudio.sheetApi?.();
             if (api) return e.run(api);
-          });
+          }, 'Verktyg');
         }
       }
     } else if (mode === 'pptx') {
@@ -498,12 +501,13 @@ const ZagrosEnhancements = (() => {
       add('Visa / dölj stödrutnät på bilden', 'Presentera · Visa', 'grid', () => SlideUI.toggleGrid());
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
+      add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
       add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
       add('Föredragshållarvy med talaranteckningar och timer', 'Presentera · Bildspel', 'monitor', () => SlideUI.presentFrom(SlideUI.toolsContext().index(), { presenter: true, curtain: true, jump: true }));
       add('Sök och ersätt i presentationen', 'Presentera · Ctrl+H', 'search', () => SlideUI.find('replace'));
       if (typeof SlideProductivity !== 'undefined') {
         for (const e of SlideProductivity.entries) {
-          add(e.label, 'Presentera · ' + e.group, 'panels-top-left', () => e.run(SlideUI.toolsContext()));
+          add(e.label, 'Presentera · ' + e.group, 'panels-top-left', () => e.run(SlideUI.toolsContext()), 'Verktyg');
         }
       }
     }
@@ -513,7 +517,7 @@ const ZagrosEnhancements = (() => {
       for (const d of library) {
         const kind = fileKind(d);
         const typeLabel = documentTypes[kind]?.label || 'Dokument';
-        add(d.name, 'Dokument · ' + typeLabel, documentTypes[kind]?.glyph || 'file-text', () => choose(d.id));
+        add(d.name, 'Dokument · ' + typeLabel, documentTypes[kind]?.glyph || 'file-text', () => choose(d.id), 'Dokument');
       }
     }
     return items;
@@ -527,65 +531,122 @@ const ZagrosEnhancements = (() => {
     input.type = 'search';
     input.placeholder = 'Skriv ett kommando, verktyg eller dokumentnamn …';
     input.setAttribute('aria-label', 'Sök kommandon, verktyg och dokument');
+    const filters = node('div', undefined, 'palette-scopes');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Sök i');
     const list = node('div', undefined, 'cmd-palette-list');
+    list.id = 'workspaceResults';
     list.setAttribute('role', 'listbox');
-    const hint = node('p', 'Piltangenter för att välja · Enter för att köra · Esc för att stänga.', 'dlg-note');
-    wrap.append(input, list, hint);
+    list.setAttribute('aria-label', 'Sökresultat');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-controls', list.id);
+    input.setAttribute('aria-expanded', 'true');
+    const total = node('span');
+    total.setAttribute('role', 'status');
+    const hint = node('p', 'Välj med ↑ ↓ och öppna med Enter.', 'dlg-note');
+    wrap.append(input, filters, list, hint);
     body.append(wrap);
-
-    let filtered = items.slice(0, 40);
-    let activeIdx = 0;
+    let scope = 'Alla', filtered = [], activeIdx = -1;
+    for (const label of ['Alla', 'Kommandon', 'Verktyg', 'Dokument']) {
+      const filter = button(label, () => {
+        scope = label;
+        search();
+        input.focus();
+      });
+      filters.append(filter);
+    }
+    filters.append(total);
 
     function runItem(entry) {
       if (!entry) return;
       dialog.close();
       protect(entry.run)();
     }
-    function paint() {
-      const terms = input.value.trim().toLocaleLowerCase('sv').split(/\s+/).filter(Boolean);
-      filtered = (terms.length ? items.filter(it => terms.every(t => it.search.includes(t))) : items).slice(0, 50);
-      activeIdx = Math.min(activeIdx, Math.max(0, filtered.length - 1));
+    function select(index, scroll) {
+      const previous = list.children[activeIdx];
+      if (previous) {
+        previous.classList.remove('active');
+        previous.setAttribute('aria-selected', 'false');
+      }
+      activeIdx = index;
+      const option = list.children[index];
+      option.classList.add('active');
+      option.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', option.id);
+      if (scroll) option.scrollIntoView({block:'nearest'});
+    }
+    function appendResults() {
+      const first = list.children.length;
+      for (const [offset, entry] of filtered.slice(first, first + 50).entries()) {
+        const index = first + offset;
+        const row = button('', () => runItem(entry), 'cmd-palette-item', entry.glyph);
+        row.id = 'result-' + index;
+        row.tabIndex = -1;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', 'false');
+        row.setAttribute('aria-setsize', filtered.length);
+        row.setAttribute('aria-posinset', index + 1);
+        row.append(node('span', entry.label, 'cmd-title'), node('span', entry.meta, 'cmd-meta'));
+        row.onpointermove = () => { if (index !== activeIdx) select(index, false); };
+        list.append(row);
+      }
+    }
+    function search() {
+      for (const filter of filters.querySelectorAll('button')) {
+        filter.setAttribute('aria-pressed', String(filter.textContent === scope));
+      }
+      const query = input.value.trim().toLocaleLowerCase('sv');
+      const terms = query.split(/\s+/).filter(Boolean);
+      filtered = items.filter(item => (scope === 'Alla' || scope === item.scope) &&
+        terms.every(term => item.search.includes(term)));
+      if (query) {
+        const rank = item => item.name === query ? 0 : item.name.startsWith(query) ? 1 :
+          item.name.includes(query) ? 2 : 3;
+        filtered.sort((a,b) => rank(a) - rank(b));
+      }
+      total.textContent = filtered.length + (filtered.length === 1 ? ' träff' : ' träffar');
       list.replaceChildren();
+      list.scrollTop = 0;
+      activeIdx = -1;
+      input.removeAttribute('aria-activedescendant');
       if (!filtered.length) {
-        list.append(node('p', 'Inga kommandon eller dokument matchar sökningen.', 'dlg-note'));
+        list.append(node('p', 'Inga träffar. Prova ett annat sökord eller välj Alla.', 'dlg-note'));
         return;
       }
-      filtered.forEach((entry, idx) => {
-        const b = button('', () => runItem(entry), 'cmd-palette-item' + (idx === activeIdx ? ' active' : ''), entry.glyph);
-        b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', String(idx === activeIdx));
-        b.append(node('span', entry.label, 'cmd-title'), node('span', entry.meta, 'cmd-meta'));
-        b.onmouseenter = () => {
-          activeIdx = idx;
-          for (const [j, el] of [...list.children].entries()) {
-            el.classList.toggle('active', j === activeIdx);
-            el.setAttribute('aria-selected', String(j === activeIdx));
-          }
-        };
-        list.append(b);
-      });
+      appendResults();
+      select(0, false);
     }
-    input.oninput = () => { activeIdx = 0; paint(); };
-    input.onkeydown = e => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (filtered.length) { activeIdx = (activeIdx + 1) % filtered.length; paint(); list.children[activeIdx]?.scrollIntoView({ block: 'nearest' }); }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (filtered.length) { activeIdx = (activeIdx - 1 + filtered.length) % filtered.length; paint(); list.children[activeIdx]?.scrollIntoView({ block: 'nearest' }); }
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
+    list.onscroll = () => {
+      if (list.scrollTop + list.clientHeight >= list.scrollHeight - 80) appendResults();
+    };
+    input.oninput = search;
+    input.onkeydown = event => {
+      if (!event.isComposing && event.key === 'Escape') {
+        event.preventDefault();
+        dialog.close();
+        return;
+      }
+      if (event.isComposing || !filtered.length) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
         runItem(filtered[activeIdx]);
       }
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const next = (activeIdx + direction + filtered.length) % filtered.length;
+      while (next >= list.children.length) appendResults();
+      select(next, true);
     };
-    paint();
+    search();
     input.focus();
   }
+  $('workspaceSearch').onclick = openCommandPalette;
 
   // Global Ctrl+K (Spotlight Command Palette) & Ctrl+/ (Keyboard Shortcuts)
   window.addEventListener('keydown', e => {
     if (e.isComposing || document.querySelector('.slide-show')) return;
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (dialog.open && body.querySelector('.cmd-palette')) { dialog.close(); return; }
@@ -605,6 +666,7 @@ const ZagrosEnhancements = (() => {
     const sync = () => {
       const el = $('saveStatus');
       const txt = (el?.textContent || '').toLocaleLowerCase('sv');
+      if (el) el.title = el.textContent;
       const isDirty = (typeof dirty !== 'undefined' && !!dirty) || /sparar|osparade|väntar/.test(txt);
       document.body.classList.toggle('doc-dirty', isDirty);
     };

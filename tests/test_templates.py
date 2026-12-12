@@ -29,7 +29,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     p.locator('#new-pptx').click()
     cards=p.locator('.slide-template-card')
     names=cards.evaluate_all('cards=>cards.map(c=>c.getAttribute("aria-label"))')
-    assert len(names)==len(set(names))==20
+    assert len(names)==len(set(names))==21
     if os.environ.get('PAPYRA_TEMPLATE_SCREENSHOT'):
         p.locator('#dialog').screenshot(path=os.environ['PAPYRA_TEMPLATE_SCREENSHOT'])
     p.locator('#closeDialog').click()
@@ -47,10 +47,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         out=download(folder/(str(idx)+'.pptx'))
         assert len(out.slides)==4 and [s.shapes[0].text for s in out.slides]==heads
         assert all(s.background.fill.fore_color.rgb==out.slides[0].background.fill.fore_color.rgb for s in out.slides)
-    assert len(palettes)==20
+    assert len(palettes)==21
     # Reopen an exported deck. Right-click a slide other than the one currently selected.
-    p.locator('#file').set_input_files(folder/'0.pptx')
-    expect(p.locator('#title')).to_have_value('0')
+    p.locator('#file').set_input_files(folder/(str(names.index('Begreppsverkstad'))+'.pptx'))
+    expect(p.locator('#title')).to_have_value(str(names.index('Begreppsverkstad')))
     before=[x.inner_text() for x in thumbs.all()]
     thumbs.nth(2).click(button='right')
     menu=p.get_by_role('menuitem',name='Radera bild',exact=False)
@@ -109,4 +109,4 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     persist=download(folder/'blank.pptx');assert len(persist.slides)==1 and not len(persist.slides[0].shapes)
     p.keyboard.press('Control+z');expect(p.locator('.slide-stage .canvas-object').first).to_be_visible()
     assert not errors,errors
-    print('Passed: twenty templates, eighty slides, themes and PPTX export, right-click, focused Delete, cancellation, text editing, last-slide replacement, undo and redo.')
+    print('Passed: 21 templates, 84 slides, themes and PPTX export, right-click, focused Delete, cancellation, text editing, last-slide replacement, undo and redo.')

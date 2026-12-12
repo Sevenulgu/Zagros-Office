@@ -42,9 +42,28 @@ const SheetCommands=(()=>{
      for(const e of [...book.activity||[]].reverse())ol.append(node('li',e.label+' · '+new Date(e.time).toLocaleString('sv-SE')));
      body.append(ol.children.length?ol:node('p','Inga lokala ändringar har registrerats i det här utkastet.'))}
    function summary(){
-     const calc=C.engine(book),items=keys(),values=items.map(k=>calc(s,k).value),nums=values.filter(n=>typeof n==='number'&&Number.isFinite(n)),sum=nums.reduce((x,y)=>x+y,0);
-     section('Analysera data');const dl=node('dl',undefined,'sheet-stats');
-     for(const [label,v] of [['Område',range()],['Ifyllda celler',values.filter(v=>v!=null&&v!=='').length],['Tal',nums.length],['Summa',sum],['Medelvärde',nums.length?sum/nums.length:'—'],['Lägsta',nums.length?Math.min(...nums):'—'],['Högsta',nums.length?Math.max(...nums):'—']])dl.append(node('dt',label),node('dd',typeof v==='number'?v.toLocaleString('sv-SE'):v));body.append(dl);
+     const stats = a.selectionStats();
+     const rows = [
+       ['Område',range()], ['Ifyllda celler',stats.filled], ['Tomma celler',stats.cells-stats.filled],
+       ['Tal',stats.count], ['Summa',stats.sum], ['Medelvärde',stats.mean], ['Median',stats.median],
+       ['Lägsta',stats.min], ['Högsta',stats.max], ['Felvärden',stats.errors], ['Sparade formelvärden',stats.cached]
+     ];
+     section('Analysera data');
+     const dl = node('dl',undefined,'sheet-stats');
+     for (const [label,value] of rows) {
+       const text = typeof value === 'number' ? value.toLocaleString('sv-SE',{maximumFractionDigits:10}) : value;
+       dl.append(node('dt',label),node('dd',text ?? '—'));
+     }
+     body.append(dl);
+     if (stats.errors) body.append(node('p','Celler med fel ingår inte i beräkningarna.','dlg-note'));
+     if (stats.cached) body.append(node('p','Vissa formler använder senast sparade värden från filen.','dlg-note'));
+     const copy = button('Kopiera sammanställning',protect(async () => {
+       const text = rows.map(([label,value]) => label+'\t'+(typeof value === 'number'
+         ? value.toLocaleString('sv-SE',{useGrouping:false,maximumSignificantDigits:15}) : value ?? '')).join('\n');
+       await navigator.clipboard.writeText(text);
+       notify('Sammanställningen har kopierats.');
+     }),'primary','copy');
+     body.append(copy);
    }
    function rule(){
      ensure();

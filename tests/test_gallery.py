@@ -26,8 +26,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     button('Tema').click()
     choices=p.locator('.chooser-card')
     themes=choices.evaluate_all('els=>els.map(e=>e.getAttribute("aria-label"))')
-    assert len(set(themes))==23
-    expect(p.locator('.chooser-card .theme-specimen')).to_have_count(23)
+    assert len(set(themes))==24
+    expect(p.locator('.chooser-card .theme-specimen')).to_have_count(24)
     for theme in themes:
         button(theme).click();expect(p.locator('.chooser-detail h3')).to_have_text(theme)
         assert canvas(peek)[1][0]==baseline[1][0]
@@ -73,4 +73,4 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert p.locator('.chooser-thumb .slide-canvas').first.evaluate('e=>e.getBoundingClientRect().height<=e.parentElement.clientHeight+2')
     before=canvas(peek);button('Infoga bild').click();assert canvas(where)==before
     assert not errors,errors
-    print('Passed: visual previews of all 23 themes and 13 layouts, cancellation, both scopes, keyboard, PPTX round-trip, narrow screen and portrait.')
+    print('Passed: visual previews of all 24 themes and 13 layouts, cancellation, both scopes, keyboard, PPTX round-trip, narrow screen and portrait.')

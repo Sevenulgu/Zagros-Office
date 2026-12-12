@@ -20,7 +20,12 @@ const OfficeStudio = (() => {
   const outline = node('section', undefined, 'studio-outline');
   const links = node('div', undefined, 'studio-links');
   const sectionHeading = node('h2');
-  outline.append(sectionHeading, links);
+  const headingSearch = node('input');
+  headingSearch.id = 'headingSearch';
+  headingSearch.type = 'search';
+  headingSearch.placeholder = 'Sök rubrik …';
+  headingSearch.setAttribute('aria-label','Sök bland rubriker');
+  outline.append(sectionHeading, headingSearch, links);
   rail.prepend(outline);
   const dock = node('nav', undefined, 'studio-dock');
   dock.setAttribute('aria-label', 'Arbetsytans paneler');
@@ -91,20 +96,105 @@ const OfficeStudio = (() => {
     }
     window.WriterPro?.updateWordGoalUI?.();
   }
-  function writeOutline() {
-    if(mode()!=='word')return;
-    links.replaceChildren();
-    const headings=Array.from(ed.querySelectorAll('h1,h2,h3,h4,h5,h6'));
-    if(!headings.length) links.append(node('p','Dokumentets rubriker visas här.','studio-hint'));
-    for(const h of headings) {
-      const b=action(links,h.textContent.trim()||'Rubrik','chevron-right',()=>{Edit.goto(h);h.scrollIntoView({block:'nearest'});});
-      b.style.paddingInlineStart=(6+Math.min(3,Number(h.tagName[1])-1)*12)+'px';
+  let outlineEntries = [];
+  const folded = new WeakSet();
+  function filterHeadings() {
+    const query = headingSearch.value.trim().toLocaleLowerCase('sv');
+    let foldedLevel = 0, visible = 0;
+    for (const {heading, level, row, toggle, label} of outlineEntries) {
+      if (level <= foldedLevel) foldedLevel = 0;
+      row.hidden = query ? !label.includes(query) : !!foldedLevel;
+      if (!row.hidden) visible++;
+      if (toggle) {
+        const closed = folded.has(heading);
+        toggle.hidden = !!query;
+        toggle.setAttribute('aria-expanded', String(!closed));
+        toggle.setAttribute('aria-label', (closed ? 'Visa' : 'Dölj') + ' underrubriker för ' + heading.textContent);
+        if (!foldedLevel && closed) foldedLevel = level;
+      }
     }
+    const empty = links.querySelector('.studio-hint');
+    if (empty) empty.hidden = visible > 0;
+  }
+  function markSection() {
+    if (mode() !== 'word') return;
+    const caret = getSelection()?.focusNode;
+    if (!caret || !ed.contains(caret)) return;
+    const current = outlineEntries.findLast(({heading}) =>
+      heading.contains(caret) || (heading.compareDocumentPosition(caret) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const previous = links.querySelector('[aria-current=location]');
+    if (previous === current?.jump) return;
+    previous?.removeAttribute('aria-current');
+    current?.jump.setAttribute('aria-current','location');
+  }
+  document.addEventListener('selectionchange', markSection);
+  headingSearch.oninput = filterHeadings;
+  headingSearch.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      outlineEntries.find(entry => !entry.row.hidden)?.jump.click();
+    }
+    if (event.key === 'Escape') {
+      headingSearch.value = '';
+      filterHeadings();
+    }
+  };
+  document.addEventListener('draftleaving', () => {
+    outlineEntries = [];
+    links.replaceChildren();
+    headingSearch.value = '';
+    activeSheetApi = null;
+  });
+  function writeOutline() {
+    if (mode() !== 'word') return;
     updateWordMetrics();
+    const headings = [...ed.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(h => !h.closest('.doc-toc'));
+    if (links.childElementCount && headings.length === outlineEntries.length &&
+        headings.every((h,i) => h === outlineEntries[i].heading && h.textContent === outlineEntries[i].text) &&
+        links.querySelector('.studio-hint')) return;
+    links.replaceChildren();
+    headingSearch.hidden = !headings.length;
+    outlineEntries = headings.map((heading,index) => {
+      const level = Number(heading.tagName[1]);
+      const row = node('div', undefined, 'outline-row');
+      row.style.paddingInlineStart = Math.min(3,level-1)*10+'px';
+      let toggle;
+      if (Number(headings[index+1]?.tagName[1]) > level) {
+        toggle = button('', () => {
+          if (folded.has(heading)) folded.delete(heading);
+          else folded.add(heading);
+          filterHeadings();
+        }, 'outline-toggle','chevron-down');
+        row.append(toggle);
+      }
+      const text = heading.textContent;
+      const jump = action(row, text.trim() || 'Rubrik', undefined, () => {
+        if (headingSearch.value) {
+          let depth = level;
+          for (let i = index - 1; i >= 0 && depth > 1; i--) {
+            const parent = outlineEntries[i];
+            if (parent.level >= depth) continue;
+            folded.delete(parent.heading);
+            depth = parent.level;
+          }
+          headingSearch.value = '';
+          filterHeadings();
+          row.scrollIntoView({block:'nearest'});
+        }
+        Edit.goto(heading);
+      });
+      jump.title = text;
+      links.append(row);
+      return {heading, level, row, toggle, jump, text, label:text.toLocaleLowerCase('sv')};
+    });
+    links.append(node('p', headings.length ? 'Ingen rubrik matchar sökningen.' :
+      'Dokumentets rubriker visas här.', 'studio-hint'));
+    filterHeadings();
+    markSection();
   }
   document.addEventListener('click',event=>{
     if(!matchMedia('(max-width:740px)').matches||root.classList.contains('hide-nav'))return;
-    if(event.target.closest('.slides-index > button,.studio-links button,#draftList .draft'))nav.click();
+    if(event.target.closest('.slides-index > button,.studio-links .studio-action,#draftList .draft'))nav.click();
   },true);
   let outlineTimer;
   new MutationObserver(()=>{clearTimeout(outlineTimer);outlineTimer=setTimeout(writeOutline,150);})
@@ -138,25 +228,21 @@ const OfficeStudio = (() => {
     window.ZagrosEnhancements?.renderFavorites(panel,'word');
   }
   let activeSheetApi=null;
-  function updateSheetMetrics(first,last) {
-    const box=$('studioSheetMetrics');
-    if(!box||!activeSheetApi||mode()!=='xlsx')return;
-    try{
-      const keys=SheetCalc.enumerate(first,last);
-      const calc=SheetCalc.engine(activeSheetApi.model()),sh=activeSheetApi.sheet();
-      const nums=keys.slice(0,2500).map(k=>calc(sh,k).value).filter(v=>typeof v==='number'&&Number.isFinite(v));
-      const vals=box.querySelectorAll('strong');
-      if(vals.length>=3){
-        const sum=nums.reduce((a,b)=>a+b,0);
-        vals[0].textContent=nums.length?sum.toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
-        vals[1].textContent=nums.length?(sum/nums.length).toLocaleString('sv-SE',{maximumFractionDigits:2}):'—';
-        vals[2].textContent=String(nums.length||keys.length);
-      }
-      const rangeMeta=$('studioSheetMinMax');
-      if(rangeMeta){
-        rangeMeta.textContent=nums.length>1?'Min: '+Math.min(...nums).toLocaleString('sv-SE',{maximumFractionDigits:2})+' · Max: '+Math.max(...nums).toLocaleString('sv-SE',{maximumFractionDigits:2}):'';
-      }
-    }catch{}
+  function updateSheetMetrics(api) {
+    const box = $('studioSheetMetrics');
+    if (!box || !api || mode() !== 'xlsx') return;
+    const stats = api.selectionStats();
+    const format = value => value == null ? '—' : value.toLocaleString('sv-SE',{maximumFractionDigits:4});
+    const numbers = [stats.sum, stats.mean, stats.count];
+    box.querySelectorAll('strong').forEach((el,i) => {
+      el.textContent = format(numbers[i]);
+      el.title = numbers[i]?.toLocaleString('sv-SE',{maximumSignificantDigits:15}) ?? '';
+    });
+    const details = [];
+    if (stats.count > 1) details.push('Min '+format(stats.min), 'Max '+format(stats.max));
+    if (stats.errors) details.push('Felvärden '+stats.errors);
+    if (stats.cached) details.push('Sparade värden '+stats.cached);
+    $('studioSheetMinMax').textContent = details.join(' · ');
   }
   function sheetPanel(api,tabBar,addSheet) {
     activeSheetApi=api;
@@ -171,15 +257,16 @@ const OfficeStudio = (() => {
     group(panel,'Markering');
     const ref=node('strong',undefined,'studio-cell-ref');ref.id='studioCellRef';panel.append(ref);
     const metrics=node('div',undefined,'studio-metrics');metrics.id='studioSheetMetrics';
-    for(const lbl of ['Summa','Medel','Antal']){
+    for(const lbl of ['Summa','Medel','Antal tal']){
       const cell=node('div',undefined,'studio-metric');
       cell.append(node('strong','—'),node('span',lbl));metrics.append(cell);
     }
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
-    action(panel,'Cellstilar (snabbformat)','wand',commands.cellStyles);
     action(panel,'Sammanfatta markeringen','list',commands.summary);
+    group(panel,'Bearbeta data');
+    action(panel,'Cellstilar (snabbformat)','wand',commands.cellStyles);
     action(panel,'Pivottabell (gruppera data)','pivot',commands.pivotTable);
     action(panel,'Skapa diagram','chart-no-axes-column',api.charts);
     action(panel,'Minidiagram (Sparkline)','activity',commands.sparkline);
@@ -197,9 +284,9 @@ const OfficeStudio = (() => {
     action(panel,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
     window.ZagrosEnhancements?.renderFavorites(panel,'xlsx',()=>api);
   }
-  function selection(first,last) {
+  function selection(first,last,api=activeSheetApi) {
     const ref=$('studioCellRef');if(ref)ref.textContent=first===last?first:first+' – '+last;
-    updateSheetMetrics(first,last);
+    updateSheetMetrics(api);
   }
   // Pinning & right-click context menu for local documents in the left rail.
   const PIN_KEY='sr-pinned-docs';
@@ -289,6 +376,7 @@ const OfficeStudio = (() => {
     badge.replaceChildren(icon(glyph));
     moduleLabel.textContent='Zagros Office · '+name;
     sectionHeading.textContent=heading;
+    headingSearch.hidden = kind !== 'word';
     root.classList.remove('studio-popover');
     if(kind!=='pptx')restoreFiles();
     if(kind==='word'){writeOutline();wordPanel();}

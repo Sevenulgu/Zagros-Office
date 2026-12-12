@@ -479,6 +479,53 @@ const SlideUI=(()=>{
  });
  function endShow(){clearTimeout(showTimer);clearInterval(clockTimer);clockTimer=null;if(!show)return;SlideVideo.stop(show);show.remove();show=null;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
  document.addEventListener('fullscreenchange',()=>{if(show&&!document.fullscreenElement)endShow()});
+ function reviewDeck() {
+   const slides = deck().slides;
+   const countWords = text => (text || '').trim().match(/\S+/g)?.length || 0;
+   const visible = slides.filter(sl => !sl.hidden);
+   const report = section('Kontrollera presentationen');
+   const summary = node('div', undefined, 'review-summary');
+   const pace = node('select');
+   pace.setAttribute('aria-label','Taltempo i ord per minut');
+   for (const speed of [100, 120, 150]) pace.append(new Option(speed+' ord/min',speed));
+   pace.value = '120';
+   const timing = node('strong');
+   const words = visible.reduce((n,sl) => n + countWords(sl.notes),0);
+   function updateTime() {
+     const seconds = Math.round(words * 60 / Number(pace.value));
+     timing.textContent = Math.floor(seconds/60)+' min '+seconds%60+' s';
+   }
+   pace.onchange = updateTime;
+   updateTime();
+   const metrics = node('div');
+   metrics.append(node('small','Beräknad talartid'),timing);
+   summary.append(metrics,pace);
+   report.append(summary, node('p', visible.length + ' av ' + slides.length + ' bilder visas i bildspelet. Tiden gäller ' +
+     words.toLocaleString('sv-SE') + ' ord i deras talaranteckningar.', 'dlg-note'));
+   const list = node('div', undefined, 'review-slides');
+   for (const [i,sl] of slides.entries()) {
+     const hints = [];
+     const objects = sl.objects;
+     const text = objects.map(obj => obj.kind === 'table' ? obj.rows.flat().join(' ') : obj.text || '').join(' ');
+     if (sl.hidden) hints.push('Dold i bildspelet');
+     if (!objects.length) hints.push('Tom bild');
+     if (!countWords(sl.notes)) hints.push('Saknar talaranteckningar');
+     if (countWords(text) > 60) hints.push('Mycket text ('+countWords(text)+' ord)');
+     if (objects.some(obj => obj.x < -0.1 || obj.y < -0.1 || obj.x + obj.w > 100.1 || obj.y + obj.h > 100.1))
+       hints.push('Objekt utanför bildytan');
+     const row = button('', () => {
+       dialog.close();
+       lightTable = false;
+       selectSlide(i);
+       if (!countWords(sl.notes)) $('speakerNotes')?.focus();
+     },'review-slide');
+     const info = node('span');
+     info.append(node('strong',title(sl)),node('small',hints.join(' · ') || 'Inga anmärkningar'));
+     row.append(node('span',String(i+1),'review-index'),info,icon('chevron-right'));
+     list.append(row);
+   }
+   report.append(list);
+ }
  function present(){presentFrom(current)}
  function presentFrom(first,options={}){
    endShow();
@@ -625,6 +672,7 @@ const SlideUI=(()=>{
        group('Presentation',action('Ny presentation',()=>$('new-pptx').click(),'plus'),action('Öppna',()=>$('open').click(),'folder-open'),action('Spara',()=>saveFile(false),'hard-drive'),
          action('Spara som …',()=>saveFile(true),'download'),action('Versionshistorik',()=>window.ZagrosEnhancements?.openSnapshots(),'history'),action('Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'),action('Skriv ut',()=>window.print(),'printer'));break;
      case 'Start': {
+       ribbon.groups.classList.add('slide-home-groups');
        group('Bilder',add(),duplicate(),picker(false),picker(true));
        const fontSel=select('Typsnitt',[...new Set([o?.font||'Aptos','Aptos','Arial','Calibri','Georgia','Verdana','Times New Roman'])].map(v=>[v,v]),o?.font||'Aptos',v=>patch({font:v},{font:true}));
        const sizeSel=select('Textstorlek',[...new Set([12,14,16,18,20,24,28,32,36,44,54,64,o?.size||20])].sort((a,b)=>a-b).map(v=>[String(v),String(v)]),String(o?.size||20),v=>patch({size:+v},{size:true}));
@@ -639,6 +687,7 @@ const SlideUI=(()=>{
        for(const ctrl of [fontSel,sizeSel,bBtn,iBtn,uBtn,lBtn,alignSel])ctrl.disabled=!isText;
        colPick.querySelector('input').disabled=!isText;
        group('Text',fontSel,sizeSel,bBtn,iBtn,uBtn,lBtn,colPick,alignSel);
+       fontSel.parentElement.classList.add('slide-font-tools');
        group('Infoga',text(),tableBtn(),picture(),video());
        group('Bildspel',transition());
        group('Verktyg',action('Produktivitetsverktyg',()=>SlideProductivity.open('Produktivitetsverktyg för presentation',toolsContext()),'layout-template'),studio('Bildverktyg',null,'layout-template'),studio('Bearbeta objekttext','Objekttext','type'),action('Presentationsverktyg',()=>SlideTools13.open(toolsContext()),'book-open'));
@@ -652,7 +701,7 @@ const SlideUI=(()=>{
      case 'Bildspel':
        group('Manus',studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
      case 'Visa':
-       group('Granska',studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action(lightTable?'Stäng bildsorterare':'Bildsorterare',()=>toggleLightTable(),'layout-grid'),action(showGrid?'Dölj stödrutnät':'Stödrutnät',()=>toggleGrid(),'grid'),select('Bildzoom',[['fit','Anpassa'],['75','75 %'],['100','100 %'],['125','125 %']],slideZoom,v=>{slideZoom=v;PapyraSuite.render()}),action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
+       group('Granska',action('Kontrollera presentationen',reviewDeck,'check-square'),studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action(lightTable?'Stäng bildsorterare':'Bildsorterare',()=>toggleLightTable(),'layout-grid'),action(showGrid?'Dölj stödrutnät':'Stödrutnät',()=>toggleGrid(),'grid'),select('Bildzoom',[['fit','Anpassa'],['75','75 %'],['100','100 %'],['125','125 %']],slideZoom,v=>{slideZoom=v;PapyraSuite.render()}),action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
          action('Gå till bildminiatyrerna',()=>activeThumb()?.focus(),'panels-top-left'),action('Växla ljust/mörkt tema',()=>window.ZagrosEnhancements?.toggleTheme(),'sun'));break;
      case 'Hjälp':
        group('Presentationshjälp',action('Kommandopalett (Ctrl+K)',()=>window.ZagrosEnhancements?.openCommandPalette(),'command'),action('Kortkommandon',()=>window.ZagrosEnhancements?.openShortcuts(),'keyboard'),action('Använd presentationer',()=>{
@@ -674,7 +723,8 @@ const SlideUI=(()=>{
    const layoutEl=node('div',undefined,'slides-work'),rail=node('aside',undefined,'slides-index'),stage=node('div',undefined,'slide-stage'),ins=node('aside',undefined,'slide-inspector');rail.setAttribute('aria-label','Presentationsbilder');
    rail.append(node('h2','Presentationsbilder'));
    const addTools=node('div');rail.append(addTools);
-   OfficeStudio.action(addTools,'Lägg till presentationsbild','plus',()=>addSlide('title'));
+   const addButton = OfficeStudio.action(addTools,'Ny bild','plus',()=>addSlide('title'));
+   addButton.setAttribute('aria-label','Lägg till presentationsbild');
    for(const [i,sl] of d.slides.entries()){const b=action((i+1)+'. '+title(sl),()=>selectSlide(i));
      b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-keyshortcuts','Delete Shift+F10');
      b.draggable=true;
@@ -724,16 +774,20 @@ const SlideUI=(()=>{
      stage.append(notesBox);
    }
    OfficeStudio.panelHeading(ins,'Presentationsstöd','panels-top-left');
-   OfficeStudio.group(ins,'Arbeta med bilden');
-   OfficeStudio.action(ins,'Välj bildtema','palette',()=>openGallery('theme'));
-   OfficeStudio.action(ins,'Välj bildlayout','layout-template',()=>openGallery('layout'));
-   OfficeStudio.action(ins,'Infoga tabell','table-2',addTableDialog);
-   OfficeStudio.action(ins,lightTable?'Stäng bildsorterare':'Bildsorterare','layout-grid',()=>toggleLightTable());
-   OfficeStudio.action(ins,showGrid?'Dölj stödrutnät':'Visa stödrutnät','grid',()=>toggleGrid());
-   OfficeStudio.action(ins,'Sidmall & bildnummer','tag',masterDialog);
-   OfficeStudio.action(ins,'Starta bildspel här','panels-top-left',present);
-   OfficeStudio.action(ins,'Föredragshållarvy','monitor',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}));
-   OfficeStudio.action(ins,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
+   const toolsBox = node('div', undefined, 'slide-actions');
+   OfficeStudio.group(toolsBox,'Arbeta med bilden');
+   OfficeStudio.action(toolsBox,'Välj bildtema','palette',()=>openGallery('theme'));
+   OfficeStudio.action(toolsBox,'Välj bildlayout','layout-template',()=>openGallery('layout'));
+   OfficeStudio.action(toolsBox,'Infoga tabell','table-2',addTableDialog);
+   OfficeStudio.action(toolsBox,lightTable?'Stäng bildsorterare':'Bildsorterare','layout-grid',()=>toggleLightTable());
+   OfficeStudio.action(toolsBox,showGrid?'Dölj stödrutnät':'Visa stödrutnät','grid',()=>toggleGrid());
+   OfficeStudio.action(toolsBox,'Sidmall & bildnummer','tag',masterDialog);
+   OfficeStudio.group(toolsBox,'Inför bildspelet');
+   OfficeStudio.action(toolsBox,'Kontrollera presentationen','check-square',reviewDeck);
+   OfficeStudio.action(toolsBox,'Starta bildspel här','panels-top-left',present);
+   OfficeStudio.action(toolsBox,'Föredragshållarvy','monitor',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}));
+   OfficeStudio.action(toolsBox,'Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
+   if (!o || lightTable) ins.append(toolsBox);
    if(o&&!lightTable){ins.append(node('strong',o.kind==='image'?'Bildinställningar':o.kind==='table'?'Tabellinställningar':'Objektinställningar'));
      if(o.kind==='table'){
        const tGrid=node('div',undefined,'slide-presets-grid');
@@ -798,6 +852,7 @@ const SlideUI=(()=>{
        }
      }
    }
+   if (o && !lightTable) ins.append(toolsBox);
    window.ZagrosEnhancements?.renderFavorites(ins,'pptx',()=>toolsContext());
    layoutEl.append(rail,stage,ins);view.append(layoutEl);OfficeStudio.slideFiles(rail);
    slideSizeObserver?.disconnect();
@@ -872,5 +927,5 @@ const SlideUI=(()=>{
  }
  function printView(host){for(const s of deck().slides)host.append(board(s))}
  function resumeText(){focusText(document.querySelector('.slide-stage .selected-object'))}
- return {render,reset,status:()=>['Bild '+(current+1)+' av '+deck().slides.length,item()?.name||'Presentation'],layout,design,find,present,presentFrom,endShow,printView,resumeText,board,takeNativeMenu,toolsContext,toggleFormat,duplicateSelected,toggleLightTable,toggleGrid,addTable,addTableDialog,masterDialog};
+ return {render,reset,status:()=>['Bild '+(current+1)+' av '+deck().slides.length,item()?.name||'Presentation'],layout,design,find,present,presentFrom,endShow,printView,resumeText,board,takeNativeMenu,toolsContext,toggleFormat,duplicateSelected,toggleLightTable,toggleGrid,addTable,addTableDialog,masterDialog,reviewDeck};
 })();

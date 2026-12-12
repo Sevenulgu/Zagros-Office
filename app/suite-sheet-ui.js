@@ -444,7 +444,7 @@ const SheetUI=(()=>{
    hideSuggest();
    if(!model().sheets[index]||model().sheets[index].hidden)reset();
    const s=sheet(),f=style(s.cells[start]);const {action,select,color}=PapyraSuite;
-   const api={sheet,model,bounds,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog,createSheet};
+   const api={sheet,model,bounds,selectionStats,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog,createSheet};
    const selection=()=>({start,end,kind,anchor});
    function set(first,last,axis=null,origin=null){start=first;end=last;kind=axis;anchor=origin;}
    api.mouse=SheetMouseTools.create({...api,style,display,commit:commitSheet,selectRect:r=>set(C.address(r.r1,r.c1),C.address(r.r2,r.c2)),
@@ -540,20 +540,55 @@ const SheetUI=(()=>{
  function toggleFormat(field){
    SheetCommands.writable();const f=style(sheet().cells[start]);apply({[field]:!f[field]});
  }
+ // A commit replaces the workbook. Share one calculation between the footer,
+ // the side panel and the selection report for this workbook and range.
+ let lastStats;
+ document.addEventListener('draftleaving', () => { lastStats = null; });
+ function selectionStats() {
+   const book = model(), current = sheet();
+   if (lastStats?.book === book && lastStats.sheet === current &&
+       lastStats.start === start && lastStats.end === end) return lastStats.result;
+   const {r1,r2,c1,c2} = bounds();
+   const cells = (r2-r1+1) * (c2-c1+1);
+   const calc = C.engine(book);
+   const values = [];
+   let filled = 0, errors = 0, cached = 0, sum = 0;
+   // For large sparse selections only visit cells that actually exist.
+   const keys = cells <= 2500 ? C.enumerate(start,end) : Object.keys(current.cells).filter(key => {
+     const pos = C.coords(key);
+     return pos && pos.row >= r1 && pos.row <= r2 && pos.col >= c1 && pos.col <= c2;
+   });
+   for (const key of keys) {
+     const {value,error} = calc(current,key);
+     if (error && value == null) { errors++; filled++; continue; }
+     if (error) cached++;
+     if (value == null || value === '') continue;
+     filled++;
+     if (typeof value === 'number' && Number.isFinite(value)) {
+       values.push(value);
+       sum += value;
+     }
+   }
+   const count = values.length;
+   values.sort((a,b) => a-b);
+   const mid = Math.floor(count / 2);
+   const median = count % 2 ? values[mid] : count ? (values[mid-1]+values[mid])/2 : null;
+   const result = {cells, filled, count, errors, cached, median, sum:count ? sum : null,
+     mean:count ? sum/count : null, min:values[0], max:values.at(-1)};
+   lastStats = {book, sheet:current, start, end, result};
+   return result;
+ }
  function status(){
    const s=sheet();
    if(start===end)return [s.name,'Cell '+start+(s.freeze&&(s.freeze.rows||s.freeze.cols)?' · Låsta rutor':'')];
    let detail='Markering '+start+':'+end;
-   try{
-     const keys=C.enumerate(start,end);
-     if(keys.length<=2500){
-       const calc=C.engine(model()),nums=keys.map(k=>calc(s,k).value).filter(v=>typeof v==='number'&&Number.isFinite(v));
-       if(nums.length){
-         const sum=nums.reduce((a,b)=>a+b,0);
-         detail+=' · Summa: '+sum.toLocaleString('sv-SE',{maximumFractionDigits:2})+' · Medel: '+(sum/nums.length).toLocaleString('sv-SE',{maximumFractionDigits:2})+' · Antal: '+nums.length;
-       }
-     }
-   }catch{}
+   const stats = selectionStats();
+   if (stats.count) {
+     const format = value => value.toLocaleString('sv-SE',{maximumFractionDigits:2});
+     detail += ' · Summa: '+format(stats.sum)+' · Medel: '+format(stats.mean)+' · Antal tal: '+stats.count;
+   }
+   if (stats.errors) detail += ' · Fel: '+stats.errors;
+   if (stats.cached) detail += ' · Sparade värden: '+stats.cached;
    return [s.name,detail];
  }
  return {render,reset,find,printView,status,toggleFormat,activeIndex:()=>index,orientation:()=>sheet().orientation};
