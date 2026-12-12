@@ -97,7 +97,7 @@
   }
   $('pagebreak').onclick=pageBreak;$('pagebreak').title='Infoga sidbrytning (Ctrl+Enter)';
   ed.addEventListener('keydown',e=>{if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.key==='Enter'){e.preventDefault();e.stopPropagation();pageBreak()}});
-  let tabs=[],handles=new Map();try{const list=JSON.parse(sessionStorage.getItem('papyra-tabs'));if(Array.isArray(list))tabs=list.filter(x=>typeof x==='string')}catch{}
+  let tabs=[],handles=new Map();try{const list=JSON.parse(sessionStorage.getItem('papyra-tabs')||getItem('savedTabs'));if(Array.isArray(list))tabs=list.filter(x=>typeof x==='string')}catch{}
   function renderTabs(){if(!doc)return;tabs=tabs.filter(id=>id===doc.id||library.some(d=>d.id===id));if(!tabs.includes(doc.id))tabs.push(doc.id);const rail=$('docTabs');rail.replaceChildren();
     for(const id of tabs){
       const active=id===doc.id,item=active?doc:library.find(d=>d.id===id);
@@ -110,7 +110,7 @@
       if(active)b.setAttribute('aria-current','page');
       tab.append(b);
       if(tabs.length>1){const x=button('',protect(async()=>{if(id===doc.id){const alt=tabs[tabs.indexOf(id)-1]||tabs.find(v=>v!==id);await choose(alt);if(doc.id===id)return}tabs=tabs.filter(v=>v!==id);handles.delete(id);renderTabs()}),'tab-close','x');x.setAttribute('aria-label','Stäng fliken '+label);tab.append(x)}rail.append(tab)}
-    const more=button('',()=>$('new').click(),'tab-new','plus');more.setAttribute('aria-label','Nytt dokument i flik');rail.append(more);try{sessionStorage.setItem('papyra-tabs',JSON.stringify(tabs))}catch{}
+    const more=button('',()=>$('new').click(),'tab-new','plus');more.setAttribute('aria-label','Nytt dokument i flik');rail.append(more);try{sessionStorage.setItem('papyra-tabs',JSON.stringify(tabs));setItem('savedTabs',JSON.stringify(tabs))}catch{}
     const active=rail.querySelector('.active');if(active){if(active.offsetLeft<rail.scrollLeft)rail.scrollLeft=active.offsetLeft;else if(active.offsetLeft+active.offsetWidth>rail.scrollLeft+rail.clientWidth)rail.scrollLeft=active.offsetLeft+active.offsetWidth-rail.clientWidth}
   }
   document.addEventListener('draftleaving',()=>{if(fileHandle)handles.set(doc.id,{fileHandle,fileStamp,saved:fileRevision===version,rev:doc.rev})});

@@ -6,7 +6,7 @@ const SheetUI=(()=>{
  const sheet=()=>model().sheets[index],raw=c=>c?.formula?'='+c.formula:c?.value==null?'':String(c.value);
  function reset(){SheetCommands.reset();SheetRibbon.reset();index=Math.max(0,model().sheets.findIndex(s=>!s.hidden));start=end='A1';kind=anchor=null;top=left=1;inline=null}
  function bounds(){return C.area(start,end)}
- function readOnly(s,k){if(s.locked||s.cells[k]?.special)return true;const p=C.coords(k);
+ function readOnly(s,k){if(s.locked||(s.protectFormulas24&&s.cells[k]?.formula)||s.cells[k]?.special)return true;const p=C.coords(k);
    for(const ref of [...s.merges,...s.reserved]){const [a,b]=ref.split(':');if(!C.coords(a)||!C.coords(b||a))continue;const r=C.area(a,b);if(p.row>=r.r1&&p.row<=r.r2&&p.col>=r.c1&&p.col<=r.c2&&(s.reserved.includes(ref)||k!==a))return true}return false}
  function commitSheets(sheets,label,refresh=true,typing=false){
    const b=model();

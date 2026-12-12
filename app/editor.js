@@ -21,7 +21,7 @@ function confirmModal(title,text,okLabel='Fortsätt',destructive=false){
   return new Promise(resolve=>{
     let settled=false;const finish=val=>{if(settled)return;settled=true;if(dialog.open)dialog.close();resolve(val)};
     section(title).append(node('p',text,'dlg-note'),controls(button('Avbryt',()=>finish(false)),button(okLabel,()=>finish(true),destructive?'destructive':'primary')));
-    dialog.addEventListener('close',()=>finish(false),{once:true});
+    const onClose=()=>{if(dialog.open&&!settled)return;dialog.removeEventListener('close',onClose);finish(false)};dialog.addEventListener('close',onClose);
   });
 }
 function controls(...items){const d=node('div',undefined,'dlg-actions');d.append(...items);return d}
@@ -49,7 +49,7 @@ function addDocumentIcon(button, item, title) {
   button.setAttribute('aria-description', type.label);
   button.title = type.label + ' · ' + title;
 }
-function infoFor(d){return {id:d.id,name:d.name,fileKind:fileKind(d),updated:d.updated,diskName:d.original||'',subject:d.subject||'',group:d.group||''}}
+function infoFor(d){return {id:d.id,name:d.name,fileKind:fileKind(d),updated:d.updated,diskName:d.original||'',subject:d.subject||'',project:d.project||'',group:d.group||''}}
 function openDb(){return new Promise((res,rej)=>{const q=indexedDB.open('skrivrum-dokument',2);q.onupgradeneeded=()=>{const connection=q.result;const st=connection.objectStoreNames.contains('docs')?q.transaction.objectStore('docs'):connection.createObjectStore('docs',{keyPath:'id'});const meta=connection.createObjectStore('index',{keyPath:'id'}),cursor=st.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(c){meta.put(infoFor(c.value));c.continue()}}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 function requestResult(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function all() {
@@ -87,7 +87,7 @@ function status(){const format=doc?.layout.suite?.kind.toUpperCase()||(mainIsTex
 function refreshList(){const box=$('draftList');box.replaceChildren();const docs=[...library];if(doc&&!docs.some(x=>x.id===doc.id))docs.unshift(doc);
   const terms=$('draftSearch').value.toLocaleLowerCase('sv').trim().split(/\s+/).filter(Boolean);
   for(const item of docs){
-    const text=[item.name,item.subject,item.group].join(' ').toLocaleLowerCase('sv');
+    const text=[item.name,item.project,item.subject,item.group].join(' ').toLocaleLowerCase('sv');
     if(!terms.every(t=>text.includes(t)))continue;
     const active=item.id===doc?.id, name=active?short($('title').value):item.name;
     const b=button('',protect(()=>choose(item.id)),'draft'+(active?' current':''));
@@ -121,7 +121,7 @@ function checkpoint(previous,next) {
   const point = {id:uid(), name:previous.name, html:previous.html, layout:previous.layout,
     time:previous.updated, kind:fileKind(previous), created:Date.now(), bytes};
   let used = bytes;
-  next.recovery = [point, ...points.slice(0,2).filter(p=>(used+=p.bytes)<=6000000)];
+  next.recovery = [point, ...points.slice(0,19).filter(p=> Date.now()-p.created < (Number(getItem('keepDays'))||30)*86400000 && (used+=p.bytes)<=16000000)];
 }
 function saveDraft(){
   clearTimeout(saveDeadline); saveDeadline = undefined;
@@ -148,7 +148,7 @@ function historyChange(){
     JSON.stringify({...next.layout,suite:null})===JSON.stringify({...lastEdit.layout,suite:null});
   if(sameLayout&&next.html===lastEdit.html)return;
   if(!restoring){const now=Date.now(),merge=(sameLayout||!!next.layout.suite)&&editKind==='typing'&&now-lastTyped<750;
-    if(!merge){undoStack.push(lastEdit);let total=0;for(let i=undoStack.length-1;i>=0;i--){total+=undoStack[i].html.length;if(undoStack.length-i>(next.layout.suite?24:80)||(i<undoStack.length-1&&total>10000000)){undoStack.splice(0,i+1);break}}}
+    if(!merge){undoStack.push(lastEdit);let total=0;for(let i=undoStack.length-1;i>=0;i--){total+=undoStack[i].html.length;if(undoStack.length-i>(next.layout.suite?.sheets?.some(s=>s.large)?24:200)||(i<undoStack.length-1&&total>10000000)){undoStack.splice(0,i+1);break}}}
     redoStack=[];lastTyped=editKind==='typing'?now:0;
   }
   lastEdit=next;editKind='other';$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;

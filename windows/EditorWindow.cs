@@ -186,7 +186,34 @@ internal sealed class EditorWindow : Form {
                     foreach(string p in queued)OpenExternalFile(p);
                 }
             };
-            core.NewWindowRequested+=(s,a)=>{a.Handled=true;if(a.IsUserInitiated)External(a.Uri);};
+            core.NewWindowRequested+=async (s,a)=>{
+                a.Handled=true;
+                if(!a.IsUserInitiated)return;
+                if(a.Uri!="about:blank" || !OwnPage(core.Source)){External(a.Uri);return;}
+                // Audience-only surface. No host file bridge or navigation.
+                using(var hold=a.GetDeferral()){
+                    Form audience=null;
+                    try{
+                        audience=new Form { Text="Zagros Office – Publik", Width=1024, Height=640,
+                            StartPosition=FormStartPosition.Manual, BackColor=Color.Black };
+                        Screen target=Screen.FromControl(this);
+                        foreach(var screen in Screen.AllScreens)if(screen.DeviceName!=target.DeviceName){
+                            target=screen;audience.FormBorderStyle=FormBorderStyle.None;break;
+                        }
+                        audience.Bounds=audience.FormBorderStyle==FormBorderStyle.None?target.Bounds:target.WorkingArea;
+                        var display=new WebView2 { Dock=DockStyle.Fill };
+                        audience.Controls.Add(display);audience.Show(this);
+                        await display.EnsureCoreWebView2Async(env);
+                        if(audience.IsDisposed||IsDisposed)return;
+                        var child=display.CoreWebView2;
+                        child.NavigationStarting+=(o,e)=>{if(e.Uri!="about:blank")e.Cancel=true;};
+                        child.NewWindowRequested+=(o,e)=>{e.Handled=true;};
+                        child.WindowCloseRequested+=(o,e)=>{if(!audience.IsDisposed)audience.BeginInvoke(new Action(audience.Close));};
+                        a.NewWindow=child;
+                        Activate();
+                    }catch(Exception){if(audience!=null&&!audience.IsDisposed)audience.Close();}
+                }
+            };
             try {
                 core.ContextMenuRequested+=SlideContextMenu;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("if(window===top)window.papyraNativeSlideMenu=true");

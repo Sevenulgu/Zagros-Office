@@ -55,6 +55,7 @@ const OfficeStudio = (() => {
     else root.classList.toggle('studio-no-support');
     syncToggles();
   });
+  dockButton('Projekt och verktyg (Ctrl+Skift+P)','layout-template',()=>Work24.open()).id='work24';
   dock.append(node('div', undefined, 'studio-dock-spacer'));
   dockButton('Kommandopalett (Ctrl+K)','command',()=>window.ZagrosEnhancements?.openCommandPalette());
   dockButton('Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());

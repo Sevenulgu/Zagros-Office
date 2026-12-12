@@ -121,7 +121,7 @@ const PapyraFiles=(()=>{
       let count=0;
       for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
         const val=rows[r][c];if(val==='')continue;
-        if(count>=150000||r>=1048576||c>=16384)throw Error('CSV-filen ryms inte i ett kalkylblad. Dela filen och öppna igen.');
+        if(count>=500000||r>=1048576||c>=16384)throw Error('CSV-filen ryms inte i ett kalkylblad. Dela filen och öppna igen.');
         const cell=SheetCalc.input(val);
         if(r===0&&typeof cell.value==='string')cell.fmt={bold:true,fill:'#e4f2eb'};
         sh.cells[SheetCalc.address(r+1,c+1)]=cell;count++;
@@ -187,7 +187,8 @@ const PapyraFiles=(()=>{
   // Preserve the original OOXML package for text-only changes that can be
   // aligned with its text runs. Unsupported document parts stay byte-identical.
   async function patchOriginal(file,root,layout){
-    const old=await Word.read(file);if(JSON.stringify(old.layout)!==JSON.stringify(layout))return null;
+    const old=await Word.read(file);const {track24,links24,refs24,...printLayout}=layout;
+    if(JSON.stringify(old.layout)!==JSON.stringify(printLayout))return null;
     const before=node('div');before.innerHTML=old.html;
     const after=node('div');after.innerHTML=root.innerHTML;
     function leaves(el){const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let next;while(next=walker.nextNode())out.push(next);return out}

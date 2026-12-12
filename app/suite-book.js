@@ -19,7 +19,7 @@ const PapyraBook=(()=>{
       const sheet={name:get(ref,'name'),path,id,hidden:['hidden','veryHidden'].includes(get(ref,'state')),locked:['1','true'].includes(get(one(d.documentElement,'sheetProtection'),'sheet')),cells:{},merges:all(d,'mergeCell').map(n=>get(n,'ref')),reserved:[]};
       const shared=new Map(), followers=[];
       for(const c of all(one(d.documentElement,'sheetData'),'c')){
-        if(++count>150000)throw Error('Arbetsboken har fler än 150 000 ifyllda celler.');const addr=get(c,'r');if(!SheetCalc.coords(addr))continue;
+        if(++count>500000)throw Error('Arbetsboken har fler än 500 000 ifyllda celler.');const addr=get(c,'r');if(!SheetCalc.coords(addr))continue;
         const t=get(c,'t'),v=one(c,'v')?.textContent??'',f=one(c,'f'),style=Number(get(c,'s')||0);
         let value=t==='inlineStr'?rich(c):t==='s'?(strings[+v]??''):t==='b'?v==='1':['e','str','d'].includes(t)?v:v===''?null:Number(v);
         const obj={value,style,type:t||'n'};if(f){obj.formula=f.textContent;obj.cached=value;obj.special=!!get(f,'t')&&get(f,'t')!=='normal';if(obj.special&&get(f,'ref'))sheet.reserved.push(get(f,'ref'))}
@@ -28,7 +28,7 @@ const PapyraBook=(()=>{
           if(obj.formula) shared.set(si,{pos,formula:obj.formula});
           else followers.push({si,pos,obj});
         }
-        sheet.cells[addr]=obj;
+        sheet.cells[addr]=obj;if(count>25000)sheet.large=true;
       }
       // Resolve shared Excel formulas for recalculation without replacing the
       // original shared group or making individual members writable.

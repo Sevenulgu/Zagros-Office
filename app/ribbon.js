@@ -107,7 +107,11 @@ const Ribbon = (() => {
   function news(){
     section('Nyheter i Zagros Office '+PapyraRelease.version);
     for(const [name,desc] of [
-      ['Zagros-assistenten','Tryck Ctrl+Skift+M för att skapa en presentation, göra en lucktext eller granska ett markerat område. Alla uppgifter körs lokalt.'],
+      ['Projekt och verktyg','Tryck Ctrl+Skift+P för att samla dokument, jämföra utkast och arbeta med kopplade diagram.'],
+      ['Skriv','Skapa undervisningspaket, exportera quiz till Skoltroll och granska ändrade stycken.'],
+      ['Kalkyl','Prova målsökning, prognoser och formelbyggaren.'],
+      ['Presentera','Förhandsvisa designförslag, prova projektorkontrollen och mät repetitionstiden.'],
+      ['Zagros-assistenten','Tryck Ctrl+Skift+M för att skapa en presentation, göra en lucktext eller granska ett markerat område. Standardverktygen körs lokalt. En språkmodell väljer du separat.'],
       ['Kontrollera Office-fil','Öppna menyn med tre punkter för att testa exporten i minnet.'],
       ['Återställningspunkter','I Versionshistorik kan du öppna en tidigare arbetsversion som en separat kopia.'],
       ['Anpassa arbetsytan','Välj större ikoner, färgtema och förhandsvisningar med palettknappen till vänster.'],

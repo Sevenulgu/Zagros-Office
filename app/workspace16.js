@@ -149,7 +149,7 @@
       b.append(node('span',label),node('small',sub,'launcher-sub'));
       b.title='Skapa '+label.toLocaleLowerCase('sv');actions.append(b);
     }
-    body.append(actions);
+    body.append(actions);Work24.home();
     const starterHead=node('div','Snabbmallar · Kom igång direkt','office-starters-head');
     const starterGrid=node('div',undefined,'office-starters');
     for(const [name,desc,kind,glyph,run] of starters){
