@@ -2,6 +2,8 @@
 
 Tryck Ctrl+Skift+P eller välj Projekt och verktyg på startsidan. Vilka verktyg som visas beror på om du arbetar i Skriv, Kalkyl eller Presentera.
 
+Med Ctrl+K kan du söka bland de 600 produktivitetsverktygen i varje programdel. I Kalkyl kan du exempelvis söka efter Korstabell för att jämföra två kategorier i markerade data. Ctrl+/ visar kortkommandon.
+
 ## Arbetsyta och projekt
 
 Byt plats på panelerna på bred skärm. Delat urklipp visar upp till tolv kopierade texter under arbetspasset. Sök och ersätt inom ett projekt skapar kopior av matchande Skriv-dokument.
