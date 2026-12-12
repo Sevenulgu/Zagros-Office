@@ -107,7 +107,11 @@ const Ribbon = (() => {
   function news(){
     section('Nyheter i Zagros Office '+PapyraRelease.version);
     for(const [name,desc] of [
-      ['Förfinad macOS-känsla & snabbmallar','Taktila knappar, mjukt frostat meddelandepiller, levande sparstatus-indikator, zoomreglage i statusraden och en ny mallväljare i startsidan med 6 färdiga mallar för Skriv, Kalkyl och Presentera.'],
+      ['Zagros-assistenten','Tryck Ctrl+Skift+M för att skapa en presentation, göra en lucktext eller granska ett markerat område. Alla uppgifter körs lokalt.'],
+      ['Kontrollera Office-fil','Öppna menyn med tre punkter för att testa exporten i minnet.'],
+      ['Återställningspunkter','I Versionshistorik kan du öppna en tidigare arbetsversion som en separat kopia.'],
+      ['Anpassa arbetsytan','Välj större ikoner, färgtema och förhandsvisningar med palettknappen till vänster.'],
+      ['Snabbmallar','Taktila knappar, mjukt frostat meddelandepiller, levande sparstatus-indikator, zoomreglage i statusraden och en ny mallväljare i startsidan med 6 färdiga mallar för Skriv, Kalkyl och Presentera.'],
       ['Skriv Pro','Svävande formaterings- och tabellverktygsrad, /-kommandon, interaktiva checklistor, faktarutor, kodblock, klickbar innehållsförteckning, symbol- & emojiväljare, vattenstämpel, sidfärg, 1–3 spalter, uppläsning (Läs upp högt), ordmål och skrivmaskinsläge.'],
       ['Kalkyl Pro','Toppformler på svenska & engelska (LETARAD/VLOOKUP, XLETAUPP/XLOOKUP, INDEX, PASSA/MATCH, SUMMA.OM, ANTAL.OM, MEDEL.OM, OMFEL, UNIK, SAMMANFOGA, IDAG, NU), Pivottabell, Ta bort dubbletter, Text till kolumner, Transponera, Klistra in endast värden (Ctrl+Skift+V), cellstilar, datastaplar, minidiagram och datavalidering.'],
       ['Presentera Pro','Redigerbara tabeller direkt på presentationsbilder, stödrutnät, Keynote-snabbstilar på objekt, Bildsorterare (Light Table), fler vektorfigurer, kantlinjer, skuggor, opacitet, justerings-/låskontroller, sidmall med bildnummer och föredragshållarvy med bildtimer.'],

@@ -135,6 +135,41 @@ const SheetUI=(()=>{
     PapyraSuite.render();if(oldTop===top&&oldLeft===left)$('suiteScroll').scrollTo(...pos);if(focus)document.querySelector('#suiteGrid [data-cell="'+key+'"]')?.focus({preventScroll:false})}
  function go(ref){const [a,b,...rest]=ref.trim().toUpperCase().split(':');if(rest.length||!C.coords(a)||(b&&!C.coords(b)))throw Error('Ange en cell eller ett område, till exempel B2 eller A2:C8.');
    locate(a);if(b)locate(b,true)}
+ // Jump across the current data block, or across a gap to the next value.
+ function jumpEdge(key,extend){
+   const pos=C.coords(end),s=sheet(),vertical=['ArrowUp','ArrowDown'].includes(key);
+   const step=['ArrowUp','ArrowLeft'].includes(key)?-1:1;
+   const axis=vertical?'row':'col',other=vertical?'col':'row',limit=vertical?1048576:16384;
+   const address=i=>vertical?C.address(i,pos.col):C.address(pos.row,i);
+   const data=k=>s.cells[k]?.formula || (s.cells[k]?.value!=null&&s.cells[k].value!=='');
+   let i=pos[axis],next=step===1?limit:1;
+   if(i===next)return;
+   if(data(address(i))&&data(address(i+step))){
+     while(i!==next && data(address(i+step)))i+=step;
+     next=i;
+   }else{
+     for(const k of Object.keys(s.cells)){
+       const p=C.coords(k);
+       if(p && p[other]===pos[other] && (p[axis]-i)*step>0 && (p[axis]-next)*step<0 && data(k))next=p[axis];
+     }
+   }
+   locate(address(next),extend,true);
+ }
+ function lockReference(event) {
+   const input=event.target;
+   if(event.key!=='F4' || input.readOnly || !input.value.startsWith('='))return;
+   const ref=/"(?:[^"]|"")*"|'(?:[^']|'')*'|\[[^\]]*\]|(?<![\p{L}\d_.$])(\$?)([A-Z]{1,3})(\$?)([1-9]\d*)(?![\p{L}\d_.!]|\s*\()/giu;
+   for(const m of input.value.matchAll(ref)){
+     const offset=m.index, until=offset+m[0].length;
+     if(!m[2]||!C.coords(m[0])||input.selectionStart<offset||input.selectionEnd>until)continue;
+     event.preventDefault();event.stopPropagation();
+     // A1 → $A$1 → A$1 → $A1 → A1
+     const next=(m[1]?'':'$')+m[2]+(m[1]===m[3]?'$':'')+m[4];
+     input.setRangeText(next,offset,until,'end');
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+     break;
+   }
+ }
  function nav(dr,dc,shift){const v=C.coords(end);locate(C.address(Math.max(1,Math.min(1048576,v.row+dr)),Math.max(1,Math.min(16384,v.col+dc))),shift,true)}
  function paste(text){const origin=C.coords(start),rows=text.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n'),changes={};let n=0;
    for(const [i,row] of rows.entries())for(const [j,v] of row.split('\t').entries()){if(++n>50000||origin.row+i>1048576||origin.col+j>16384)throw Error('Inklistringen ryms inte i kalkylbladet.');
@@ -184,6 +219,7 @@ const SheetUI=(()=>{
  function begin(td,initial,refreshRibbon){SheetCommands.writable();const k=td.dataset.cell;if(readOnly(sheet(),k)){notify('Cellen är skyddad eller ingår i ett sammanfogat område.');return}
    const original=sheet().cells[k]||{value:null};start=end=k;const f=node('input');inline=f;f.value=initial??raw(sheet().cells[k]);f.setAttribute('aria-label','Redigera '+k);td.replaceChildren(f);f.focus();if(initial==null)f.select();else edit(f.value);refreshRibbon();$('formulaValue').value=f.value;
    f.oninput=protect(()=>{edit(f.value);refreshRibbon();$('formulaValue').value=f.value});
+   f.addEventListener('keydown',lockReference);
    f.onkeydown=e=>{if(['Enter','Tab','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();inline=null;if(e.key==='Escape'){updateCells({[k]:original},false);locate(k,false,true)}else nav(e.key==='Enter'?(e.shiftKey?-1:1):0,e.key==='Tab'?(e.shiftKey?-1:1):0,false)}};
    f.onblur=()=>{if(inline===f){inline=null;paintValues()}}}
  function find(mode='find'){
@@ -455,6 +491,7 @@ const SheetUI=(()=>{
    addr.onkeydown=protect(e=>{if(e.key==='Enter')go(addr.value)});val.id='formulaValue';val.value=raw(s.cells[start]);val.setAttribute('aria-label','Cellvärde eller formel');val.readOnly=SheetCommands.viewing||readOnly(s,start);
    let beforeEdit=sheet().cells[start]||{value:null};
    val.onfocus=()=>{beforeEdit=sheet().cells[start]||{value:null}};
+   val.addEventListener('keydown',lockReference);
    val.oninput=protect(()=>{edit(val.value);refreshRibbon()});
    attachAutocomplete(val);
    function cancelFormula(){hideSuggest();if(val.readOnly)return;if(raw(sheet().cells[start])!==raw(beforeEdit))updateCells({[start]:beforeEdit},false);locate(start,false,true)}
@@ -487,6 +524,9 @@ const SheetUI=(()=>{
      window:()=>({top,left}),moveWindow:(axis,i)=>{if(axis==='row')top=i;else left=i;}});
    table.onkeydown=protect(e=>{
      if(e.defaultPrevented||inline)return;
+     if(!e.altKey&&(e.ctrlKey||e.metaKey)&&/^Arrow(Up|Down|Left|Right)$/.test(e.key)){
+       e.preventDefault();jumpEdge(e.key,e.shiftKey);return;
+     }
      if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v'){e.preventDefault();SheetCommands.create(api).pasteValues();return}
      if(e.ctrlKey||e.metaKey||e.altKey)return;
      const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],PageDown:[32,0],PageUp:[-32,0]}[e.key];
@@ -552,6 +592,7 @@ const SheetUI=(()=>{
    const cells = (r2-r1+1) * (c2-c1+1);
    const calc = C.engine(book);
    const values = [];
+   let min, max;
    let filled = 0, errors = 0, cached = 0, sum = 0;
    // For large sparse selections only visit cells that actually exist.
    const keys = cells <= 2500 ? C.enumerate(start,end) : Object.keys(current.cells).filter(key => {
@@ -566,15 +607,23 @@ const SheetUI=(()=>{
      filled++;
      if (typeof value === 'number' && Number.isFinite(value)) {
        values.push(value);
+       if (min === undefined || value < min) min = value;
+       if (max === undefined || value > max) max = value;
        sum += value;
      }
    }
    const count = values.length;
-   values.sort((a,b) => a-b);
-   const mid = Math.floor(count / 2);
-   const median = count % 2 ? values[mid] : count ? (values[mid-1]+values[mid])/2 : null;
-   const result = {cells, filled, count, errors, cached, median, sum:count ? sum : null,
-     mean:count ? sum/count : null, min:values[0], max:values.at(-1)};
+   let median;
+   const result = {cells, filled, count, errors, cached, sum:count ? sum : null,
+     mean:count ? sum/count : null, min, max,
+     get median() {
+       if (median !== undefined) return median;
+       if (!count) return null;
+       values.sort((a,b) => a-b);
+       const mid = Math.floor(count / 2);
+       return median = count % 2 ? values[mid] : (values[mid-1]+values[mid])/2;
+     }
+   };
    lastStats = {book, sheet:current, start, end, result};
    return result;
  }

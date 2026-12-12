@@ -293,7 +293,8 @@ const ZagrosEnhancements = (() => {
     const prev = Array.isArray(doc.snapshots) ? doc.snapshots : [];
     doc.snapshots = [snap, ...prev].slice(0, 20);
     dirty = true;
-    await saveDraft().catch(() => {});
+    if (!db) throw Error('Lokal lagring är inte tillgänglig. Spara filen på datorn.');
+    await saveDraft();
     notify('Ögonblicksbild sparad: ' + label);
     return snap;
   }
@@ -364,6 +365,26 @@ const ZagrosEnhancements = (() => {
       }
     }
     body.append(note, form, list);
+    if (doc.recovery?.length) {
+      body.append(node('h3','Automatiska återställningspunkter'),
+        node('p','Öppna ett tidigare utkast som en fristående kopia. Originalet ligger kvar.', 'dlg-note'));
+      for (const point of doc.recovery) {
+        const row = node('div', undefined, 'snapshot-row recovery-row');
+        const info = node('div');
+        info.append(node('strong',new Date(point.time).toLocaleString('sv-SE')),
+          node('small',snapshotSummary(point)));
+        row.append(info, button('Öppna kopia', protect(async () => {
+          const copy = makeDoc(point.name+' – återställd',point.html);
+          copy.layout = structuredClone(point.layout);
+          for (const key of ['suiteSource','suiteAssets','slideMediaVersion','odfSource','odfFormat','wordSource','externalWord','fileWarnings']) {
+            if (doc[key] != null) copy[key] = structuredClone(doc[key]);
+          }
+          dialog.close();
+          await addDoc(copy);
+        }), undefined,'copy'));
+        body.append(row);
+      }
+    }
     labelIn.focus();
   }
 
@@ -372,7 +393,8 @@ const ZagrosEnhancements = (() => {
     section('Kortkommandon i Zagros Office');
     const groups = [
       ['Globalt', [
-        ['Kommandopalett (Spotlight)', 'Ctrl+K'],
+        ['Kommandopalett', 'Ctrl+K'],
+        ['Zagros-assistenten', 'Ctrl+Skift+M'],
         ['Kortkommandon', 'Ctrl+/'],
         ['Spara / Spara som', 'Ctrl+S / Ctrl+Skift+S'],
         ['Öppna fil', 'Ctrl+O'],
@@ -382,6 +404,7 @@ const ZagrosEnhancements = (() => {
       ]],
       ['Skriv', [
         ['Snabbinfoga block (rubrik, checklista, /symbol)', '/ på tom rad'],
+        ['Flytta stycke uppåt eller nedåt', 'Alt + ↑ / ↓'],
         ['Svävande formateringsrad', 'Markera text'],
         ['Kontextuell tabellrad (+ rad/kolumn)', 'Klicka i en tabell'],
         ['Markdown-rubriker & listor', '#  ##  -  > + Mellanslag'],
@@ -390,12 +413,16 @@ const ZagrosEnhancements = (() => {
       ['Kalkyl', [
         ['Formel & autokomplettering', '= i cell'],
         ['Klistra in endast värden', 'Ctrl+Skift+V'],
+        ['Gå till datakant / markera dit','Ctrl / Ctrl+Skift + pil'],
+        ['Växla absolut cellreferens i formel','F4'],
         ['Redigera markerad cell', 'F2'],
         ['Utöka markering', 'Skift + Piltangenter'],
         ['Fet / Kursiv / Understruken', 'Ctrl+B / I / U'],
         ['Bladmeny (byt namn, duplicera)', 'Högerklick på bladflik']
       ]],
       ['Presentera', [
+        ['Flytta bild i bildlistan', 'Ctrl + ↑ / ↓'],
+        ['Duplicera bild i bildlistan', 'Ctrl+D'],
         ['Starta bildspel', 'F5'],
         ['Laserpekare / Ritpenna', 'L / P (i bildspel)'],
         ['Rensa ritning / Mörklägg', 'C / B (i bildspel)'],
@@ -429,6 +456,9 @@ const ZagrosEnhancements = (() => {
     };
 
     // Core workspace & cross-suite actions
+    add('Zagros-assistenten','Lokala verktyg · Ctrl+Skift+M','wand',()=>ZagrosPro.assist());
+    add('Kontrollera Office-fil','Förhandsgranska export · DOCX, XLSX, PPTX','check-square',()=>ZagrosPro.verify());
+    add('Anpassa arbetsytan','Utseende · Storlek och färgtema','palette',()=>ZagrosPro.settings());
     add('Växla färgtema (ljust / mörkt)', 'Utseende · Tema', effectiveTheme() === 'dark' ? 'sun' : 'moon', toggleTheme);
     add('Välj färgtema (Mörkt / Ljust / System)', 'Utseende · Tema', 'monitor', chooseTheme);
     add('Versionshistorik (spara / återställ ögonblicksbild)', 'Arkiv · Historik', 'history', openSnapshots);

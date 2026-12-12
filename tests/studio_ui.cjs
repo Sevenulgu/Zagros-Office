@@ -122,6 +122,7 @@ const {chromium} = require(process.env.ZAGROS_PLAYWRIGHT || 'playwright');
     await visible('.slide-show');await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.slide-show'));
     assert.deepEqual(errors,[]);
+    await require('./workspace23.cjs')();
     console.log('Skriv, Kalkyl och Presentera: paneler, navigering, budgetexport, anteckningar, bildspel och smala fönster verifierade.');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

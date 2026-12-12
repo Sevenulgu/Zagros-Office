@@ -59,6 +59,7 @@ const OfficeStudio = (() => {
   dockButton('Kommandopalett (Ctrl+K)','command',()=>window.ZagrosEnhancements?.openCommandPalette());
   dockButton('Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
   dockButton('Kortkommandon (Ctrl+/)','keyboard',()=>window.ZagrosEnhancements?.openShortcuts());
+  dockButton('Anpassa arbetsytan','palette',()=>ZagrosPro.settings()).id='studioSettings';
   const themeBtn = dockButton('Växla ljust/mörkt tema','sun',()=>window.ZagrosEnhancements?.toggleTheme());
   themeBtn.id = 'dockThemeToggle';
   function syncToggles() {
@@ -184,6 +185,7 @@ const OfficeStudio = (() => {
         Edit.goto(heading);
       });
       jump.title = text;
+      if(heading.parentElement===ed) ZagrosPro.draggableHeading(jump,heading);
       links.append(row);
       return {heading, level, row, toggle, jump, text, label:text.toLocaleLowerCase('sv')};
     });

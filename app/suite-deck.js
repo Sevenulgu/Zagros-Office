@@ -94,6 +94,10 @@ const PapyraDeck=(()=>{
       slide.maxId=Math.max(1,...all(tree,'cNvPr').map(n=>+att(n,'id')||1));
       for(const s of tree.children){
         if(['nvGrpSpPr','grpSpPr','extLst'].includes(s.localName))continue;
+        if (s.localName==='graphicFrame') {
+          const table = readTable(s,cx,cy);
+          if(table) { slide.objects.push(table); continue; }
+        }
         if(!['sp','pic'].includes(s.localName)){slide.unsupported++;continue}
         const sp=one(s,'spPr'),ph=all(s,'ph')[0],kind=att(ph,'type')||'body',idx=att(ph,'idx')||'0';
         const inherited=ph&&layouts.get(layout)?.find(o=>{const p=all(o,'ph')[0];return p&&(att(p,'idx')||'0')===idx});
@@ -153,7 +157,76 @@ const PapyraDeck=(()=>{
       if(changes.size)props.setAttribute('sz',Math.round(obj.size*100));if(changes.bold)props.setAttribute('b',obj.bold?'1':'0');if(changes.italic)props.setAttribute('i',obj.italic?'1':'0');if(changes.color)setFill(props,obj.color);
     }
   }
+  // Plain rectangular DrawingML tables are editable. Leave merged / unfamiliar
+  // tables in their original XML rather than changing the structure on save.
+  function readTable(frame,cx,cy) {
+    const table=one(one(one(frame,'graphic'),'graphicData'),'tbl');
+    if (!table) return null;
+    const xf=one(frame,'xfrm'),off=one(xf,'off'),ext=one(xf,'ext');
+    const trs=children(table,'tr'), cols=children(one(table,'tblGrid'),'gridCol').length;
+    if (!cols || !trs.length || !off || !ext || cols*trs.length>2000) return null;
+    const rows=[];
+    for(const tr of trs){
+      const cells=children(tr,'tc');
+      if(cells.length!==cols || cells.some(c=>['hMerge','vMerge','gridSpan','rowSpan'].some(k=>c.hasAttribute(k))))return null;
+      rows.push(cells.map(c=>textOf(one(c,'txBody'))));
+    }
+    const meta=all(frame,'cNvPr')[0];
+    return {kind:'table',id:idOf(frame),name:att(meta,'name')||'Tabell',description:att(meta,'descr')||'',
+      x:100*+att(off,'x')/cx,y:100*+att(off,'y')/cy,w:100*+att(ext,'cx')/cx,h:100*+att(ext,'cy')/cy,
+      size:+att(all(table,'rPr')[0],'sz')/100||15,rows,fill:'#ffffff',color:'#1d1d1f'};
+  }
+  function updateTable(frame,o,deck) {
+    const nv=one(frame,'nvGraphicFramePr')||el(frame,'p','nvGraphicFramePr');
+    if(!one(nv,'cNvPr')){
+      el(nv,'p','cNvPr',{id:o.id,name:o.name||'Tabell'});
+      el(nv,'p','cNvGraphicFramePr'); el(nv,'p','nvPr');
+    }
+    if(o.added||o.change?.description)one(nv,'cNvPr').setAttribute('descr',o.description||'');
+    const xf=one(frame,'xfrm')||el(frame,'p','xfrm');
+    const off=one(xf,'off')||el(xf,'a','off'),ext=one(xf,'ext')||el(xf,'a','ext');
+    const width=Math.round(o.w*deck.cx/100),height=Math.round(o.h*deck.cy/100);
+    off.setAttribute('x',Math.round(o.x*deck.cx/100));off.setAttribute('y',Math.round(o.y*deck.cy/100));
+    ext.setAttribute('cx',width);ext.setAttribute('cy',height);
+    let tbl=all(frame,'tbl')[0];
+    if(!tbl){
+      const data=el(el(frame,'a','graphic'),'a','graphicData',{uri:ns.a.replace(/main$/,'table')});
+      tbl=el(data,'a','tbl');
+      el(tbl,'a','tblPr',{firstRow:1,bandRow:1}); el(tbl,'a','tblGrid');
+    }
+    const grid=one(tbl,'tblGrid'),count=o.rows[0].length;
+    const existing=children(tbl,'tr');
+    const resize=existing.length!==o.rows.length || children(grid,'gridCol').length!==count || o.change?.transform;
+    if(resize){
+      grid.replaceChildren();
+      for(let j=0;j<count;j++) el(grid,'a','gridCol',{w:Math.round(width/count)});
+    }
+    existing.slice(o.rows.length).forEach(n=>n.remove());
+    o.rows.forEach((row,i)=>{
+      const tr=existing[i]||el(tbl,'a','tr');
+      if(resize)tr.setAttribute('h',Math.round(height/o.rows.length));
+      const cells=children(tr,'tc');
+      cells.slice(count).forEach(n=>n.remove());
+      row.forEach((value,j)=>{
+        const tc=cells[j]||el(tr,'a','tc',{},one(tr,'extLst')||null);
+        const tx=one(tc,'txBody')||el(tc,'a','txBody',{},tc.firstElementChild);
+        if(!cells[j]){
+          el(tx,'a','bodyPr');el(tx,'a','lstStyle');
+          setFill(el(tc,'a','tcPr'),i?(i%2?'#ffffff':'#edf2f8'):'#233b5c');
+        }else if(textOf(tx)===value)return;
+        const prior=all(tx,'rPr')[0];
+        children(tx,'p').forEach(n=>n.remove());
+        for(const line of String(value).split('\n')){
+          const run=el(el(tx,'a','p'),'a','r');
+          if(prior)run.append(prior.cloneNode(true));
+          else setFill(el(run,'a','rPr',{sz:Math.round((o.size||15)*100),b:i?0:1}),i?'#18263a':'#ffffff');
+          el(run,'a','t').textContent=line;
+        }
+      });
+    });
+  }
   function newShape(tree,o,z,rs,assets,types){
+    if (o.kind==='table') return el(tree,'p','graphicFrame',{},one(tree,'extLst')||null);
     const image=o.kind==='image'||o.kind==='video',s=el(tree,'p',image?'pic':'sp',{},one(tree,'extLst')||null),nv=el(s,'p',image?'nvPicPr':'nvSpPr');el(nv,'p','cNvPr',{id:o.id,name:o.name});
     el(nv,'p',image?'cNvPicPr':'cNvSpPr',image?{}:{txBox:'1'});el(nv,'p','nvPr');
     if(image){const src=o.kind==='video'?(assets[o.poster]||SlideVideo.poster()):assets[o.asset],m=/^data:image\/(png|jpeg|gif|webp);base64,(.+)$/.exec(src);if(!m)throw Error('Bilden kunde inte sparas.');
@@ -162,6 +235,7 @@ const PapyraDeck=(()=>{
     const sp=el(s,'p','spPr'),geom=el(sp,'a','prstGeom',{prst:o.geom||'rect'});el(geom,'a','avLst');return s;
   }
   function updateShape(s,o,deck){
+    if (o.kind==='table') return updateTable(s,o,deck);
     const ch=o.added?{description:true,transform:true,pos:true,text:true,font:true,align:true,underline:true,size:true,bold:true,italic:true,color:true,fill:true,style:true}:o.change||{},sp=one(s,'spPr');
     if(ch.description){const nv=all(s,'cNvPr')[0];if(o.description)nv.setAttribute('descr',o.description);else nv.removeAttribute('descr');}
     if(ch.pos||ch.transform){const xf=one(sp,'xfrm')||el(sp,'a','xfrm',{},sp.firstElementChild),off=one(xf,'off')||el(xf,'a','off'),ext=one(xf,'ext')||el(xf,'a','ext');
@@ -170,7 +244,6 @@ const PapyraDeck=(()=>{
     if(ch.fill&&o.fill)setFill(sp,o.fill);
     if(ch.style){one(sp,'ln')?.remove();if(o.borderWidth>0){const ln=el(sp,'a','ln',{w:String(Math.round(o.borderWidth*12700))},one(sp,'effectLst')||one(sp,'extLst')||null);setFill(ln,o.borderColor||'#334155')}}
     if(o.kind==='text'&&(ch.text||ch.size||ch.font||ch.align||ch.underline||ch.bold||ch.italic||ch.color))setText(s,o.text,o,ch);
-    else if(o.kind==='table'&&Array.isArray(o.rows)){const flat=o.rows.map(r=>r.join('  |  ')).join('\n');setText(s,flat,{...o,size:o.size||14,color:o.color||'#1e293b',align:'l'},{text:true,size:true,color:true,align:true})}
   }
   async function write(z,deck,assets){
     const m=await main(z,'pptx'),types=await xml(z,'[Content_Types].xml'),base=await X.load(await X.blank('pptx'));
@@ -226,7 +299,14 @@ const PapyraDeck=(()=>{
       }
       if(sl.bgChanged){const old=one(common,'bg');old?.remove();const bg=el(common,'p','bg',{},common.firstElementChild);setFill(el(bg,'p','bgPr'),sl.bg)}
       if(sl.transitionChanged){const root=d.documentElement;one(root,'transition')?.remove();if(sl.transition){const tr=el(root,'p','transition',{},one(root,'timing')||one(root,'extLst')||null);el(tr,'p',sl.transition,sl.transition==='push'||sl.transition==='wipe'?{dir:'l'}:{})}}
-      if(sl.notesChanged||copy){
+      // A template can supply notes without triggering an input event.
+      const notesPath=linked(rs,path,'notesSlide');
+      let writeNotes=sl.notesChanged || (!!sl.notes && !notesPath);
+      if(!writeNotes && sl.notes && sl.objects.every(o=>o.added)){
+        const originalNotes=await xml(z,notesPath);
+        writeNotes=textOf(one(noteBody(originalNotes),'txBody'))!==sl.notes;
+      }
+      if(writeNotes||copy){
         let np=linked(rs,path,'notesSlide'),nd;
         if(np&&!copy)nd=await xml(z,np);
         if(!np||copy){const old=links(rs).find(n=>att(n,'Type').endsWith('/notesSlide'));old?.remove();np=X.unique(z,'ppt/notesSlides','papyra','xml');addRel(rs,'notesSlide',np);
@@ -235,9 +315,9 @@ const PapyraDeck=(()=>{
           if(prior){for(const rel of links(nr))if(att(rel,'TargetMode')!=='External')rel.setAttribute('Target','/'+(att(rel,'Type').endsWith('/slide')?path:X.resolve(prior[0],att(rel,'Target'))))}
           else{addRel(nr,'notesMaster',await notesMaster());addRel(nr,'slide',path)}
           save(z,X.relPath(np),nr);override(types,np,type+'notesSlide+xml')}
-        if(sl.notesChanged){const obj=noteBody(nd);if(!obj)throw Error('Anteckningsformatet kunde inte redigeras.');setText(obj,sl.notes,null,{text:true})}save(z,np,nd)
+        if(writeNotes){const obj=noteBody(nd);if(!obj)throw Error('Anteckningsformatet kunde inte redigeras.');setText(obj,sl.notes,null,{text:true})}save(z,np,nd)
       }
-      if(fresh||sl.orderChanged||sl.hiddenChanged||sl.bgChanged||sl.notesChanged||sl.transitionChanged||sl.deleted?.length||sl.objects.some(o=>o.added||o.change)){save(z,path,d);save(z,X.relPath(path),rs)}
+      if(fresh||sl.orderChanged||sl.hiddenChanged||sl.bgChanged||writeNotes||sl.transitionChanged||sl.deleted?.length||sl.objects.some(o=>o.added||o.change)){save(z,path,d);save(z,X.relPath(path),rs)}
     }
     for(const entry of removed){const rel=byRel(m.relations,entry.getAttributeNS(ns.r,'id'));rel?.remove();entry.remove()}
     save(z,m.path,m.part);save(z,X.relPath(m.path),m.relations);

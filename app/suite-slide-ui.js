@@ -421,7 +421,7 @@ const SlideUI=(()=>{
        if(e.target.isContentEditable){if(e.key==='Escape'){e.preventDefault();el.focus()}return}
        if(e.key==='Enter'&&o.kind==='text'){e.preventDefault();selected=o.id;PapyraSuite.render();focusText(document.querySelector('.slide-stage .selected-object'));return}
        if(e.key==='Delete'){if(o.locked){notify('Objektet är låst. Lås upp det i sidopanelen först.');return}selected=o.id;removeObject();return}
-       const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();if(o.locked)return;selected=o.id;patch({x:o.x+v[0],y:o.y+v[1]},{pos:true});document.querySelector('.slide-stage [data-shape="'+o.id+'"]')?.focus()}};
+       const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();if(o.locked)return;selected=o.id;const distance=e.shiftKey?5:e.altKey?0.1:1;patch({x:o.x+v[0]*distance,y:o.y+v[1]*distance},{pos:true});document.querySelector('.slide-stage [data-shape="'+o.id+'"]')?.focus()}};
      el.onpointerdown=e=>{if(e.button!==0||e.target.isContentEditable||e.target.closest('video'))return;e.preventDefault();e.stopPropagation();
        const a=stage.getBoundingClientRect(),x=e.clientX,y=e.clientY,handle=e.target.dataset?.handle||'';let values=null,transformChanged=false;
        selected=o.id;el.setPointerCapture(e.pointerId);el.classList.add('selected-object');
@@ -739,6 +739,18 @@ const SlideUI=(()=>{
        e.preventDefault();openSlideMenu(i,e.clientX,e.clientY);
      };
      b.onkeydown=e=>{
+       if(!e.altKey && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)) {
+         e.preventDefault();e.stopPropagation();
+         const to=e.key==='Home'?0:e.key==='End'?d.slides.length-1:i+(e.key==='ArrowDown'?1:-1);
+         if(to<0||to>=d.slides.length||to===i)return;
+         if(e.ctrlKey||e.metaKey){moveTo(i,to);focusThumbnail()}else selectSlide(to);
+         return;
+       }
+       if(!e.altKey && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='d'){
+         e.preventDefault();e.stopPropagation();
+         if(!e.repeat){current=i;addSlide('duplicate');focusThumbnail()}
+         return;
+       }
        if(e.key==='Delete'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
          e.preventDefault();if(e.repeat)return;if(current!==i)selectSlide(i);removeSlide();
        }else if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){

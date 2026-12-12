@@ -17,12 +17,24 @@ const PapyraBook=(()=>{
       const id=ref.getAttributeNS(ns.r,'id'),path=target(m.relations,m.path,id);if(!path)continue;
       const d=await xml(z,path);if(d.documentElement.localName!=='worksheet')continue;
       const sheet={name:get(ref,'name'),path,id,hidden:['hidden','veryHidden'].includes(get(ref,'state')),locked:['1','true'].includes(get(one(d.documentElement,'sheetProtection'),'sheet')),cells:{},merges:all(d,'mergeCell').map(n=>get(n,'ref')),reserved:[]};
+      const shared=new Map(), followers=[];
       for(const c of all(one(d.documentElement,'sheetData'),'c')){
-        if(++count>65000)throw Error('Arbetsboken har fler än 65 000 ifyllda celler.');const addr=get(c,'r');if(!SheetCalc.coords(addr))continue;
+        if(++count>150000)throw Error('Arbetsboken har fler än 150 000 ifyllda celler.');const addr=get(c,'r');if(!SheetCalc.coords(addr))continue;
         const t=get(c,'t'),v=one(c,'v')?.textContent??'',f=one(c,'f'),style=Number(get(c,'s')||0);
         let value=t==='inlineStr'?rich(c):t==='s'?(strings[+v]??''):t==='b'?v==='1':['e','str','d'].includes(t)?v:v===''?null:Number(v);
         const obj={value,style,type:t||'n'};if(f){obj.formula=f.textContent;obj.cached=value;obj.special=!!get(f,'t')&&get(f,'t')!=='normal';if(obj.special&&get(f,'ref'))sheet.reserved.push(get(f,'ref'))}
+        if (get(f,'t')==='shared' && f.hasAttribute('si')) {
+          const si=get(f,'si'),pos=SheetCalc.coords(addr);obj.sharedFormula=true;
+          if(obj.formula) shared.set(si,{pos,formula:obj.formula});
+          else followers.push({si,pos,obj});
+        }
         sheet.cells[addr]=obj;
+      }
+      // Resolve shared Excel formulas for recalculation without replacing the
+      // original shared group or making individual members writable.
+      for (const {si,pos,obj} of followers) {
+        const master=shared.get(si);
+        if(master)obj.formula=SheetFill.translate(master.formula,pos.row-master.pos.row,pos.col-master.pos.col);
       }
       sheet.complexRanges=['dataValidation','conditionalFormatting','hyperlink'].flatMap(tag=>all(d,tag).flatMap(n=>(get(n,'sqref')||get(n,'ref')||'').split(/\s+/))).filter(ref=>/^[A-Z]+\d+(?::[A-Z]+\d+)?$/.test(ref));
       Object.assign(sheet,SheetGeometry.read(d));await SheetFeatures.read(z,d,sheet,styleDoc);sheet.charts=await PapyraCharts.read(z,d,path);sheets.push(sheet);
@@ -80,7 +92,7 @@ const PapyraBook=(()=>{
     for(const sh of book.sheets){
       const entry=existingEntries.get(sh.path);
       if(entry&&get(entry,'name')!==sh.name){entry.setAttribute('name',sh.name);mutated=true}
-      const changes=Object.entries(sh.cells).filter(([,c])=>c.edited||c.fmt);const defaults=recalc?Object.entries(sh.cells).filter(([,c])=>c.formula&&!c.edited&&!c.special):[];if(!sh.geometryChanges?.length&&!sh.featureEdit&&!changes.length&&!sh.added&&!defaults.length&&!sh.deletedCharts?.length&&!sh.charts?.some(c=>c.added||c.renamed||c.edited))continue;
+      const changes=Object.entries(sh.cells).filter(([,c])=>c.edited||c.fmt);const defaults=recalc?Object.entries(sh.cells).filter(([,c])=>c.formula&&!c.edited&&(!c.special || c.sharedFormula)):[];if(!sh.geometryChanges?.length&&!sh.featureEdit&&!changes.length&&!sh.added&&!defaults.length&&!sh.deletedCharts?.length&&!sh.charts?.some(c=>c.added||c.renamed||c.edited))continue;
       mutated=true;let d;
       if(sh.added){const rel=addRel(m.relations,'worksheet',sh.path),id=Math.max(0,...children(sheets,'sheet').map(x=>+get(x,'sheetId')))+1;
         const created=el(sheets,'s','sheet',{name:sh.name,sheetId:id});created.setAttributeNS(ns.r,'r:id',rel);existingEntries.set(sh.path,created);override(types,sh.path,ssType+'worksheet+xml');d=OfficePackage.parse('<worksheet xmlns="'+ns.s+'"><sheetData/></worksheet>')}
@@ -89,7 +101,7 @@ const PapyraBook=(()=>{
       const r=d.documentElement,data=one(r,'sheetData'),rows=new Map(children(data,'row').map(n=>[+get(n,'r'),n])),cells=new Map(all(data,'c').map(n=>[get(n,'r'),n]));
       for(const [addr,cell] of changes){
         const {row,col}=SheetCalc.coords(addr);let line=rows.get(row);
-        if(!line){const before=[...rows.values()].find(v=>+get(v,'r')>row);line=el(data,'s','row',{r:row},before||null);rows.set(row,line)}
+        if(!line){line=el(data,'s','row',{r:row});rows.set(row,line)}
         let c=cells.get(addr);if(!c)c=el(line,'s','c',{r:addr},children(line,'c').find(n=>SheetCalc.coords(get(n,'r')).col>col)||one(line,'extLst')||null);
         c.setAttribute('s',styleIndex(cell));
         if(!cell.edited)continue;

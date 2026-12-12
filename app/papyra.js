@@ -103,6 +103,7 @@
       const active=id===doc.id,item=active?doc:library.find(d=>d.id===id);
       const label=active?short($('title').value):item?.name||'Utkast';
       const tab=node('div',undefined,'doc-tab'+(active?' active':''));
+      tab.dataset.previewId=id;
       const b=button('',protect(async()=>{await choose(id);if(doc.id===id)desktopWorkFocus();}),'tab-label');
       b.append(node('span',label));
       addDocumentIcon(b,item,label);

@@ -100,6 +100,8 @@ const PapyraSuite=(()=>{
  }
  function commit(suite,repaint=true,typing=false){doc.layout={...doc.layout,suite};if(typing)editKind='typing';changed();if(repaint)render()}
  function more(){const s=model(),kind=s.kind,items=[
+   ['Kontrollera Office-fil',()=>ZagrosPro.verify(),'check-square'],
+   ['Anpassa arbetsytan',()=>ZagrosPro.settings(),'palette'],
    ['Spara som …',()=>saveFile(true),'download'],['Spara delningskopia …',async()=>PapyraFiles.shareCopy(await exportFile(),cleanName($('title').value)+'.'+kind),'copy'],
    ['Exportera som PDF …',()=>PapyraFiles.exportPdf(),'printer'],
    ...(kind==='xlsx'?[['Exportera blad som CSV',()=>PapyraFiles.exportCsv(s,s.sheets[SheetUI.activeIndex?.()||0]||s.sheets[0]),'file-type']]:[]),
@@ -121,6 +123,10 @@ const PapyraSuite=(()=>{
  window.addEventListener('keydown',e=>{
    if(!model()||dialog.open||document.querySelector('.slide-show'))return;const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();let fn;
    if(DesktopFind.contains(e.target)&&mod&&['a','z','y','c','x','v'].includes(k))return;
+   if(mod && !e.altKey && (
+     (e.target.closest('#suiteGrid') && e.key.startsWith('Arrow')) ||
+     (e.target.closest('.slides-index>button') && ['arrowup','arrowdown','home','end','d'].includes(k))
+   )) return;
    if(mod&&!e.altKey){const kind=model().kind,ed=modes[kind].editor,inInput=e.target.matches('input,textarea,select');
      const history=back=>{if(kind==='xlsx'&&SheetCommands.viewing)return;const typing=e.target.matches('.shape-copy[contenteditable]');undoRedo(back);if(typing)SlideUI.resumeText()};
      const fmt=field=>{if(inInput)return;ed.toggleFormat?.(field)};

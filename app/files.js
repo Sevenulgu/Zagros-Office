@@ -119,8 +119,9 @@ const PapyraFiles=(()=>{
       await PapyraSuite.importInto(next,await OfficePackage.blank('xlsx'),'xlsx');
       const sh=next.layout.suite.sheets[0];sh.name=name.slice(0,31)||'CSV';
       let count=0;
-      for(let r=0;r<rows.length&&count<50000;r++)for(let c=0;c<rows[r].length&&c<200&&count<50000;c++){
+      for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
         const val=rows[r][c];if(val==='')continue;
+        if(count>=150000||r>=1048576||c>=16384)throw Error('CSV-filen ryms inte i ett kalkylblad. Dela filen och öppna igen.');
         const cell=SheetCalc.input(val);
         if(r===0&&typeof cell.value==='string')cell.fmt={bold:true,fill:'#e4f2eb'};
         sh.cells[SheetCalc.address(r+1,c+1)]=cell;count++;
@@ -128,7 +129,9 @@ const PapyraFiles=(()=>{
     }
     else if(md){const t=await readTextFile(f);next.html=markdownToHtml(t)}
     else if(txt){const t=await readTextFile(f);next.txtFormat=formatOf(new Uint8Array(bytes),t);const holder=node('div');for(const line of t.split(/\r\n|\n|\r/)){const p=node('p',line);if(!line)p.append(node('br'));holder.append(p)}next.html=holder.innerHTML}
-    else{const imported=await Word.read(f);next.html=imported.html;next.layout=imported.layout;next.fileWarnings=imported.warnings;next.externalWord=!!imported.externalWord}
+    else{const imported=await Word.read(f);next.html=imported.html;next.layout=imported.layout;next.fileWarnings=imported.warnings;next.externalWord=!!imported.externalWord;
+      if(next.externalWord||next.fileWarnings?.length)next.wordSource=f.slice(0,f.size);
+    }
     next.diskState=await fingerprint(next.html,next.layout,next.name);await addDoc(next);
     if(doc!==next)return;fileRevision=version;status();if(next.fileWarnings?.length)notify('Dokumentet innehåller '+next.fileWarnings.join(', ')+'.');else notify('Öppnat · '+f.name)
   }
@@ -190,7 +193,8 @@ const PapyraFiles=(()=>{
     function leaves(el){const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let next;while(next=walker.nextNode())out.push(next);return out}
     const newRuns=leaves(after),oldRuns=leaves(before);if(oldRuns.length!==newRuns.length)return null;
     const edits=[];for(let i=0;i<newRuns.length;i++){const a=oldRuns[i],b=newRuns[i];if(a.data!==b.data)edits.push([i,b.data]);b.data=a.data}
-    if(after.innerHTML!==before.innerHTML||!edits.length)return null;
+    if(after.innerHTML!==before.innerHTML)return null;
+    if(!edits.length)return file;
     const zip=await JSZip.loadAsync(await file.arrayBuffer()),entry=zip.file('word/document.xml');if(!entry)return null;
     const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml'),xmlRuns=[...xml.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','t')];
     if(xmlRuns.length!==oldRuns.length||xmlRuns.some((n,i)=>n.textContent!==oldRuns[i].data))return null;
@@ -231,6 +235,10 @@ const PapyraFiles=(()=>{
       if(!auto&&toOriginal&&b?.kind==='picker'&&b.handle.requestPermission&&(await b.handle.requestPermission({mode:'readwrite'}))!=='granted')throw Error('Zagros Office fick inte skrivåtkomst till originalfilen. Ändringarna finns kvar i programmet.');
       const needsConversion=!odf&&!suite&&toOriginal&&!txt&&(target.externalWord||target.fileWarnings?.length);
       let preserved;if(needsConversion){const current=b.kind==='native'?await disk(b):{file:await b.handle.getFile()};if((current.stamp||await hash(await current.file.arrayBuffer()))!==target.diskStamp)throw Error('Originalfilen har ändrats i ett annat program. Välj Spara som eller öppna den senaste versionen.');preserved=await patchOriginal(current.file,root,layout)}
+      if(!toOriginal&&!suite&&!txt&&!odf&&target.wordSource){
+        preserved=await patchOriginal(target.wordSource,root,layout);
+        if(!preserved)notify('Den nya Word-kopian kan ha förenklad formatering. Behåll även originalet.');
+      }
       if(auto&&needsConversion&&!preserved)throw Error('Välj Spara för att godkänna konverteringen av Word-filen.');
       if(needsConversion&&!preserved&&!await confirmModal('Konvertera Word-fil?','Spara ändringarna i originalfilen? Zagros Office skriver om DOCX-dokumentet. '+(target.fileWarnings?.length?'Delar som kan förenklas: '+target.fileWarnings.join(', ')+'.':'Avancerade Word-format och objekt kan förenklas.')+' Välj Avbryt om du vill använda Spara som.','Spara ändringar'))return;
       const blob=odf?await OpenDocument.write(target,layout,root,odf):suite?await PapyraSuite.exportFile(target,layout.suite):txt?textBlob(root,target.txtFormat,auto):(preserved||await Word.write(root,name,layout));let stamp;
@@ -243,7 +251,7 @@ const PapyraFiles=(()=>{
         stamp=await hash(await blob.arrayBuffer())
       }else{const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=cleanName(name)+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);notify('Filen har exporterats.');return}
       if(doc===target&&txt===mainIsText()){
-        target.binding=b;target.diskStamp=stamp;target.diskState=key;target.original=b.kind==='picker'?b.handle.name:(b.name||target.original);if(!preserved){target.externalWord=false;target.fileWarnings=[];}fileRevision=v;dirty=true;await saveDraft().catch(()=>{});status()
+        target.binding=b;target.diskStamp=stamp;target.diskState=key;target.original=b.kind==='picker'?b.handle.name:(b.name||target.original);if(preserved)target.wordSource=preserved;else if(!txt&&!odf&&!suite){delete target.wordSource;target.externalWord=false;target.fileWarnings=[];}fileRevision=v;dirty=true;await saveDraft().catch(()=>{});status()
       }
       if(!auto)notify('Sparat i '+(b.kind==='picker'?b.handle.name:(b.name||target.original)));return true
     }finally{writing=false}
@@ -282,5 +290,5 @@ const PapyraFiles=(()=>{
     if(clean)d.diskState=await fingerprint(d.html,d.layout,d.name);
     return d;
   }
-  return {upgradeDraft,open,pick,save,textBlob,disk,shareCopy,copyDocx,exportPdf,exportCsv,parseCsvText,markdownToHtml}
+  return {patchOriginal,upgradeDraft,open,pick,save,textBlob,disk,shareCopy,copyDocx,exportPdf,exportCsv,parseCsvText,markdownToHtml}
 })();

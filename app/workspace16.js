@@ -138,7 +138,7 @@
       const s3=SlideUI.design({path:'ppt/slides/papyra-'+uid()+'.xml',layout:baseLayout,objects:[s3Obj[0],tbl],notes:'Betona den tydliga förbättringen i leveranstid och kundnöjdhet.',bg:'#ffffff',bgChanged:true,unsupported:0},'papper');
       const s4=SlideUI.design({path:'ppt/slides/papyra-'+uid()+'.xml',layout:baseLayout,objects:SlideUI.layout('title'),notes:'Öppna för frågor och nästa steg.',bg:'#ffffff',bgChanged:true,unsupported:0},'skog');
       s4.objects[0].text='Nästa steg & frågor';s4.objects[1].text='Tack för uppmärksamheten — låt oss diskutera prioriteringarna tillsammans.';
-      deck.slides=[s1,s2,s3,s4];
+      deck.slides=[s1,s2,s3,s4].map(s=>({...s,notesChanged:true}));
     })]
   ];
   function openWorkspace(){
@@ -165,8 +165,17 @@
     const bar=node('div',undefined,'library-filters'),search=Edit.textbox();
     search.type='search';search.placeholder='Sök bland dina dokument';search.setAttribute('aria-label',search.placeholder);
     const filter=Edit.opts([['','Alla filtyper'],...types.map(([k,l])=>[k,l])]);filter.setAttribute('aria-label','Filtyp');
-    bar.append(search,filter);
+    const view=button('',null,'pro-view');
+    function displayMode(){
+      const cards=getItem('recentView')!=='list';
+      view.replaceChildren(icon(cards?'list-tree':'layout-template'),cards?'Lista':'Kort');
+      view.setAttribute('aria-label',cards?'Visa som lista':'Visa som kort');
+      list.classList.toggle('pro-cards',cards);
+    }
+    view.onclick=()=>{setItem('recentView',getItem('recentView')==='list'?'cards':'list');displayMode();render()};
+    bar.append(search,filter,view);
     const list=node('div',undefined,'office-recents');
+    displayMode();
     const current=doc?{...infoFor(doc),name:$('title').value}:null;
     const recent=[...(current?[current]:[]),...library.filter(i=>i.id!==current?.id)];
     function fmtUpdated(ts){
@@ -177,6 +186,7 @@
     }
     function render(){
       const q=search.value.trim().toLocaleLowerCase('sv');
+      list.querySelectorAll('.pro-mini').forEach(el=>el.stop());
       list.replaceChildren();
       for(const item of recent.filter(i=>(!filter.value||fileKind(i)===filter.value)&&[i.name,i.diskName].some(s=>s?.toLocaleLowerCase('sv').includes(q)))){
         const b=button('',protect(async()=>{dialog.close();await choose(item.id);}));
@@ -184,11 +194,25 @@
         const when=fmtUpdated(item.updated);
         const sub=(item.diskName||documentTypes[fileKind(item)].label)+(when?' · '+when:'');
         const copy=node('span');copy.append(node('strong',item.name),node('small',sub));
+        if(list.classList.contains('pro-cards')){
+          const area=node('span',undefined,'pro-mini mini-'+fileKind(item));
+          area.setAttribute('aria-hidden','true');
+          b.prepend(area);
+          const observer=new IntersectionObserver(entries=>{
+            if(!entries.some(e=>e.isIntersecting))return;
+            observer.disconnect();
+            if(!area.isConnected)return;
+            ZagrosPro.miniature(area,item.id).catch(()=>area.append(node('span',item.name)));
+          },{root:list});
+          observer.observe(area);
+          area.stop=()=>observer.disconnect();
+        }
         b.append(copy);if(item.id===current?.id)b.append(node('small','Öppet','office-current'));list.append(b);
       }
       if(!list.children.length)list.append(node('p','Inga dokument matchar sökningen.','dlg-note'));
     }
     search.oninput=filter.onchange=render;
+    dialog.addEventListener('close',()=>list.querySelectorAll('.pro-mini').forEach(el=>el.stop()),{once:true});
     const backupRow=node('div',undefined,'office-backup-bar');
     backupRow.append(
       button('Säkerhetskopiera bibliotek (ZIP)',()=>window.ZagrosEnhancements?.exportBackupZip(),undefined,'archive'),
