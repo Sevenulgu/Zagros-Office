@@ -1,12 +1,15 @@
 # Zagros Office
 
-[![Senaste version på GitHub](https://img.shields.io/github/v/release/Sevenulgu/Zagros-Office?label=Senaste%20version&color=0071e3&style=for-the-badge)](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
-[![Ladda ner för Windows](https://img.shields.io/badge/Ladda%20ner-Zagros%20Office%2023.0.0%20(.exe)-1e8e4e?style=for-the-badge&logo=windows)](https://github.com/Sevenulgu/Zagros-Office/releases/download/v23.0.0/Zagros-Office-23.0.0-Installera.exe)
+<!-- zagros-versions -->
+## [Ladda ner senaste utgåvan för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
 
-> **Senaste version: `23.0.0`**
-> - **Direkt nedladdning (.exe):** [Ladda ner Zagros-Office-23.0.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v23.0.0/Zagros-Office-23.0.0-Installera.exe)
-> - **ZIP-paket (inkl. funktionsguide):** [Ladda ner Zagros-Office-23.0.0-Windows.zip](https://github.com/Sevenulgu/Zagros-Office/releases/download/v23.0.0/Zagros-Office-23.0.0-Windows.zip)
-> - **Alltid senaste utgåvan på GitHub:** [Öppna senaste release (`releases/latest`)](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
+| Version | Status | Nedladdning |
+| --- | --- | --- |
+| **24.0.1** | [Förhandsversion](https://github.com/Sevenulgu/Zagros-Office/pull/4) | [Testpaket för Windows](https://github.com/Sevenulgu/Zagros-Office/actions/runs/49037214656/artifacts/16642494892) |
+| **23.0.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
+<!-- /zagros-versions -->
+
+Logga in på GitHub med ett konto som har tillgång till projektet. Välj den publicerade utgåvan för vanlig användning. Testpaket är tillfälliga och innehåller en installationsfil i ett ZIP-arkiv.
 
 Zagros Office är ett svenskt kontorsprogram för Windows med redigerare för textdokument (**Skriv**), kalkylblad (**Kalkyl**) och presentationer (**Presentera**). Programmet öppnar och sparar **DOCX, ODT, TXT, MD, XLSX, ODS, CSV, PPTX och ODP**, samt exporterar direkt till **PDF**. Seven Ülgü är utgivare.
 
@@ -71,6 +74,9 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 21.0](docs/Nyheter-21.0.md), [Nyheter i 20.0](docs/Nyheter-20.0.md), [Nyheter i 19.0](docs/Nyheter-19.0.md), [Nyheter i 18.0](docs/Nyheter-18.0.md) och [Nyheter i 17.0](docs/Nyheter-17.0.md).
 
 ## Installation
+
+Om en ny version håller på att byggas kan du alltid [hämta den senaste färdiga utgåvan](https://github.com/Sevenulgu/Zagros-Office/releases/latest).
+
 
 - **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-23.0.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v23.0.0/Zagros-Office-23.0.0-Installera.exe)
 - **ZIP-paket:** [Ladda ner Zagros Office 23.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v23.0.0/Zagros-Office-23.0.0-Windows.zip)
