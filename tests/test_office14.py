@@ -187,6 +187,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(app_url)
     page.evaluate("editorReady")
+    page.locator('#nav').click()
     for name,filename in [("Exempel.odt","Skrivprogram"),("Budget.ods","Kalkylblad"),("Lektion.odp","Presentation")]:
         open_file(name)
         page.screenshot(path=str(evidence / (filename + ".png")),clip={"x":0,"y":0,"width":1536,"height":340})
