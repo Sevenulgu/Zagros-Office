@@ -7,8 +7,8 @@ const ZagrosEnhancements = (() => {
 
   /* ---------- Theme (Dark / Light / System) ---------- */
   function storedTheme() {
-    try { const v = localStorage.getItem(THEME_KEY); return ['dark', 'light', 'system'].includes(v) ? v : 'dark'; }
-    catch { return 'dark'; }
+    try { const v = localStorage.getItem(THEME_KEY); return ['dark', 'light', 'system'].includes(v) ? v : 'light'; }
+    catch { return 'light'; }
   }
   function effectiveTheme(pref = storedTheme()) {
     return pref === 'system' ? (mediaLight.matches ? 'light' : 'dark') : pref;
@@ -37,8 +37,8 @@ const ZagrosEnhancements = (() => {
   }
   function chooseTheme() {
     RibbonTools.choices('Välj färgtema', [
-      ['Mörkt tema (standard)', () => setTheme('dark'), 'moon'],
-      ['Ljust tema', () => setTheme('light'), 'sun'],
+      ['Mörkt tema', () => setTheme('dark'), 'moon'],
+      ['Ljust tema (standard)', () => setTheme('light'), 'sun'],
       ['Följ systemets inställning', () => setTheme('system'), 'monitor']
     ]);
   }
@@ -238,6 +238,7 @@ const ZagrosEnhancements = (() => {
 
   /* ---------- Opt-in Update Check ---------- */
   function checkUpdates() {
+    if (window.chrome?.webview) return Work24.updates();
     section('Sök efter uppdateringar');
     body.append(
       node('p', 'Installerad version: Zagros Office ' + PapyraRelease.version + ' (' + PapyraRelease.publisher + ').', 'dlg-note'),

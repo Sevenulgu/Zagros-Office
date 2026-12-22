@@ -25,7 +25,7 @@ const ZagrosPro = (()=>{
       input.onchange=()=>{fn(input.value);applyPrefs()};
       box.append(field(name,input));
     }
-    choice('Färgtema',[['dark','Mörkt'],['light','Ljust'],['system','Följ Windows']],getItem('theme')||'dark',ui.setTheme);
+    choice('Färgtema',[['dark','Mörkt'],['light','Ljust'],['system','Följ Windows']],getItem('theme')||'light',ui.setTheme);
     choice('Verktygsfält',[['standard','Standard'],['roomy','Större ikoner och knappar']],document.body.dataset.density,v=>setItem('density',v));
     choice('Dokumentflikar',[['on','Visa förhandsvisningar'],['off','Dölj förhandsvisningar']],getItem('peek')||'on',v=>setItem('peek',v));
     choice('Animationer',[['on','Följ systemet'],['off','Stäng av']],getItem('motion')||'on',v=>setItem('motion',v));

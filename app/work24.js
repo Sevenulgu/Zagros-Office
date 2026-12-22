@@ -59,7 +59,7 @@ const Work24=(()=>{
  }
  const palettes=[['','Midnight'],['light','Nordic Light'],['forest','Forest'],['graphite','Graphite'],['aurora','Aurora'],['contrast','Hög kontrast']];
  function apply(){document.body.classList.toggle('swap24',getItem('swap24')==='yes');document.body.dataset.palette=getItem('palette')||'';document.body.classList.toggle('tight24',getItem('tight24')==='yes')}
- function theme(v){ZagrosEnhancements.setTheme(v==='light'?'light':'dark');setItem('palette',v);apply()}
+ function theme(v){ZagrosEnhancements.setTheme(['system','light'].includes(v)?v:'dark');setItem('palette',v==='system'?'':v);apply()}
  function preferences(){
    const p=page('Anpassa arbetsytan'),themes=div('w24grid');
    palettes.forEach(([v,label],i)=>{
@@ -81,7 +81,7 @@ const Work24=(()=>{
    const existing=get(key,[]),pick=select(existing.map(x=>x.name));
    p.append(field('Namn på arbetsyta',profile),btn('Spara arbetsyta',()=>{
      const name=profile.value.trim();if(!name)return;
-     put(key,[...existing.filter(x=>x.name!==name),{name,palette:getItem('palette')||getItem('theme'),swap:getItem('swap24'),tight:getItem('tight24'),quick:get('quick24',[])}]);preferences();
+     put(key,[...existing.filter(x=>x.name!==name),{name,palette:getItem('palette')||getItem('theme')||'light',swap:getItem('swap24'),tight:getItem('tight24'),quick:get('quick24',[])}]);preferences();
    }));
    if(existing.length)p.append(field('Sparade arbetsytor',pick),btn('Använd arbetsyta',()=>{
      const x=existing.find(x=>x.name===pick.value);put('quick24',x.quick);setItem('swap24',x.swap||'no');setItem('tight24',x.tight||'no');theme(x.palette);preferences();
@@ -260,13 +260,60 @@ const Work24=(()=>{
    if(!/^\d+\.\d+\.\d+$/.test(tag))throw Error('Okänd version.');
    return tag.localeCompare(PapyraRelease.version,'en',{numeric:true})>0?'Ny version finns · '+tag:'Du har den senaste versionen.';
  }
+ function nativeUpdates(){
+   const p=page('Programuppdateringar'),enabled=input('','checkbox');
+   const result=note('Läser inställningar …'),connection=note('');
+   result.setAttribute('role','status');
+   const bridge=window.chrome.webview;
+   let polling,closed=false;
+   function stop(){closed=true;clearTimeout(polling)}
+   dialog.addEventListener('close',stop,{once:true});
+   const check=btn('Sök och hämta nu',()=>send('check'),true);
+   const connect=btn('Anslut GitHub',()=>send('connect'));
+   const forget=btn('Ta bort åtkomst',()=>send('forget'));
+   function send(action){
+     if(!p.isConnected||closed)return;
+     clearTimeout(polling);
+     const id=uid();
+     return new Promise(resolve=>{
+       const end=()=>{clearTimeout(timeout);bridge.removeEventListener('message',receive);resolve()};
+       const timeout=setTimeout(()=>{end();result.textContent='Starta om Zagros Office och försök igen.'},action==='connect'?300000:10000);
+       function receive(event){
+         if(typeof event.data!=='string'||!event.data.startsWith('updates|'+id+'|'))return;
+         end();
+         if(!p.isConnected||closed)return;
+         const [,,on,auth,busy,message]=event.data.split('|');
+         enabled.checked=on==='1';
+         enabled.disabled=false;
+         forget.hidden=auth!=='1';
+         connect.textContent=auth==='1'?'Byt GitHub-token':'Anslut GitHub';
+         connection.textContent=auth==='1'?'En GitHub-token är sparad för ditt Windows-konto.':'Privat projekt? Anslut GitHub en gång på den här datorn. Välj endast Zagros-Office och Contents med läsbehörighet.';
+         result.textContent=message;
+         if(busy==='1'&&enabled.checked)polling=setTimeout(()=>send('status'),1000);
+       }
+       bridge.addEventListener('message',receive);
+       bridge.postMessage('updates|'+id+'|'+action);
+     });
+   }
+   enabled.disabled=true;
+   enabled.onchange=()=>{enabled.disabled=true;send(enabled.checked?'on':'off')};
+   const row=div();
+   row.append(connect,forget,btn('Skapa token på GitHub',()=>window.open('https://github.com/settings/personal-access-tokens/new','_blank','noopener')));
+   p.append(node('h3','Zagros Office '+PapyraRelease.version),
+     field('Uppdatera automatiskt',enabled),
+     note('Windows söker på GitHub vid start och var sjätte timme. Nya publicerade versioner hämtas i bakgrunden och installeras när du stänger programmet. Dina dokument skickas aldrig med.'),
+     result,check,node('h3','Åtkomst till GitHub'),connection,row,
+     btn('Visa senaste utgåvan',()=>window.open('https://github.com/Sevenulgu/Zagros-Office/releases/latest','_blank','noopener')));
+   send('status');
+ }
  function updates(){
+   if(window.chrome?.webview)return nativeUpdates();
    const p=page('Programuppdateringar'),c=input('','checkbox'),result=note('');
    c.checked=getItem('updates')==='yes';c.onchange=()=>setItem('updates',c.checked?'yes':'no');
    p.append(note('Installerad version '+PapyraRelease.version+'. Kontrollen kontaktar GitHub utan dokument eller inloggning.'),field('Kontrollera vid programstart',c),
     btn('Sök nu',async()=>{result.textContent=await updateCheck()}),result,btn('Öppna utgivningssidan',ZagrosEnhancements.checkUpdates));
  }
- if(getItem('updates')==='yes')updateCheck().then(s=>{if(s.startsWith('Ny'))notify(s)}).catch(()=>{});
+ if(!window.chrome?.webview&&getItem('updates')==='yes')updateCheck().then(s=>{if(s.startsWith('Ny'))notify(s)}).catch(()=>{});
  apply();
  function savePosition(){
    if(!doc||kind()!=='word')return;
@@ -289,5 +336,5 @@ const Work24=(()=>{
  document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyP'&&!e.altKey&&!dialog.open){
    e.preventDefault();e.stopImmediatePropagation();open();
  }},true);
- return {rememberClip,page,btn,card,note,select,input,div,open,home,text,preferences,projects,storeNew,crypt,kind,title,sync,backup};
+ return {updates,rememberClip,page,btn,card,note,select,input,div,open,home,text,preferences,projects,storeNew,crypt,kind,title,sync,backup};
 })();

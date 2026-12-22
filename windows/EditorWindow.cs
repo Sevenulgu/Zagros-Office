@@ -312,6 +312,12 @@ internal sealed class EditorWindow : Form {
         string[] a;try{a=e.TryGetWebMessageAsString().Split(new char[]{'|'},3);}catch{return;}
         Guid id;if(a.Length!=3||!Guid.TryParse(a[1],out id))return;
         string reply="cancel";try{
+            if(a[0]=="updates"){
+                var status=OfficeUpdates.Command(this,a[2]);
+                if(!IsDisposed&&view.CoreWebView2!=null&&OwnPage(view.CoreWebView2.Source))
+                    view.CoreWebView2.PostWebMessageAsString("updates|"+a[1]+"|"+status);
+                return;
+            }
             if(a[0]=="proofcheck"||a[0]=="proofsuggest"){
                 string wordsPayload=a[2],lang="sv-SE";
                 int langSep=wordsPayload.IndexOf('|');

@@ -1,6 +1,7 @@
 'use strict';
 /* Typography shared by the editor, template previews, print and Word styles. */
 const paperDesigns={
+  nordic:{name:'Nordisk',head:'Calibri',body:'Aptos',ink:'#171819',accent:'#194f79',shade:'#dae9f7',band:'#f2f6fa',size:12,h1:24,h2:18,h3:14,gap:8,line:1.16,rule:false},
   zagros:{name:'Zagros Office',head:'Aptos Display',body:'Aptos',ink:'#20393d',accent:'#155a5e',shade:'#d7eeea',band:'#eff7f5',size:11.5,h1:30,h2:18,h3:14,gap:8,line:1.28,rule:false},
   papyra:{name:'Plommon',head:'Georgia',body:'Calibri',ink:'#302938',accent:'#553a72',shade:'#e9e0f1',band:'#f8f4fa',size:11.5,h1:30,h2:16,h3:13,gap:8,line:1.26,rule:true},
   classic:{name:'Klassisk',head:'Georgia',body:'Aptos',ink:'#252927',accent:'#252927',shade:'#ecf1eb',band:'#f3f5f2',size:11,h1:24,h2:17,h3:13.5,gap:8,line:1.15,rule:false},

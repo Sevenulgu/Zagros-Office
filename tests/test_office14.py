@@ -70,6 +70,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     app_url="http://127.0.0.1:%d/%s"%(server.server_address[1],app_path.name)
     page.goto(app_url)
     page.evaluate("editorReady")
+    page.locator('#nav').click()
     def click(name):
         page.get_by_role("button", name=name, exact=True).filter(visible=True).last.click()
     def open_file(name):

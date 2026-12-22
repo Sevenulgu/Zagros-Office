@@ -153,6 +153,21 @@ const Ribbon = (() => {
   const fold=control('Dölj verktygsfältet',()=>{const on=!document.body.classList.contains('folded-ribbon');setItem('ribbon-fold',on?'1':'');setFold(on)},{text:'',glyph:'chevron-up',cls:'ribbon-fold'});
   function setFold(on){document.body.classList.toggle('folded-ribbon',on);fold.setAttribute('aria-expanded',String(!on));fold.title=on?'Visa verktygsfältet':'Dölj verktygsfältet';fold.setAttribute('aria-label',fold.title);fold.replaceChildren(icon(on?'chevron-down':'chevron-up'))}
   setFold(getItem('ribbon-fold')==='1');
+  $('tabs').addEventListener('dblclick',e=>{
+    if(e.target.closest('button[data-tab="format"]'))fold.click();
+  });
+  // Track the paragraph at the caret without moving the text selection.
+  document.addEventListener('selectionchange',()=>{
+    const focus=getSelection()?.focusNode;
+    if(!focus || !ed.contains(focus))return;
+    const block=(focus.nodeType===1?focus:focus.parentElement)?.closest('p,h1,h2,h3,blockquote');
+    const tag=block?.localName;
+    for(const tile of style.querySelectorAll('.style-sample')){
+      const tight=parseFloat(block?.style.marginBottom)===0 && block.style.lineHeight==='1';
+      tile.setAttribute('aria-pressed',String(tile.classList.contains('sample-'+tag) &&
+        (tag!=='p'||(tile.title==='Utan avstånd')===tight)));
+    }
+  });
   for(const t of document.querySelectorAll('#tabs button'))t.addEventListener('click',()=>{if(document.body.classList.contains('folded-ribbon')){setItem('ribbon-fold','');setFold(false)}});
   meta.append(auto,control('Kommentarer',comments,{glyph:'notebook-pen'}),mode,control('Dela',share,{glyph:'share',cls:'share-action'}),profile,fold);
   let timerId,flight;

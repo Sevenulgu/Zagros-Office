@@ -27,7 +27,7 @@ function confirmModal(title,text,okLabel='Fortsätt',destructive=false){
 function controls(...items){const d=node('div',undefined,'dlg-actions');d.append(...items);return d}
 function field(label,input){const l=node('label',label,'dlg-field');input.classList.add('field');l.append(input);return l}
 function uid(){return crypto.randomUUID()}
-function makeDoc(name='Namnlöst dokument',html=blank){return {id:uid(),name,html,layout:{...baseLayout(),theme:'zagros',spacing:paperDesigns.zagros.line,...(typeof OfficeTools!=='undefined'?OfficeTools.defaults():{})},rev:0,updated:Date.now(),original:''}}
+function makeDoc(name='Namnlöst dokument',html=blank){return {id:uid(),name,html,layout:{...baseLayout(),theme:'nordic',spacing:paperDesigns.nordic.line,...(typeof OfficeTools!=='undefined'?OfficeTools.defaults():{})},rev:0,updated:Date.now(),original:''}}
 const documentTypes = {
   word: {label:'Textdokument', glyph:'file-text'},
   xlsx: {label:'Kalkylblad', glyph:'table-2'},
@@ -185,7 +185,7 @@ ed.addEventListener('input',changed);$('title').oninput=changed;$('title').onblu
 for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.classList.contains('selected')));
 for(const t of document.querySelectorAll('[data-tab]'))t.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{const active=x===t;x.classList.toggle('selected',active);x.setAttribute('aria-pressed',String(active));$(x.dataset.tab).hidden=!active})};
 for(const id of ['orientation','margin','spacing'])$(id).onchange=e=>{if(id==='margin')delete doc.layout.margins;doc.layout[id]=id==='orientation'?e.target.value:Number(e.target.value);applyLayout();changed()};
-$('new').onclick=protect(()=>addDoc(makeDoc()));$('open').onclick=protect(()=>PapyraFiles.pick());$('nav').onclick=()=>{const hidden=document.body.classList.toggle('hide-nav');if(!narrowWorkspace.matches){wideNavHidden=hidden;setItem('nav-hidden',String(hidden))}resize()};const narrowWorkspace=matchMedia('(max-width:740px)');
+$('new').onclick=protect(()=>addDoc(makeDoc()));$('open').onclick=protect(()=>PapyraFiles.pick());$('nav').onclick=()=>{const hidden=document.body.classList.toggle('hide-nav');if(!narrowWorkspace.matches){wideNavHidden=hidden;setItem(document.body.dataset.office==='word'?'writer-nav-hidden':'nav-hidden',String(hidden))}resize()};const narrowWorkspace=matchMedia('(max-width:740px)');
 let wideNavHidden=getItem('nav-hidden')==='true';document.body.classList.toggle('hide-nav',wideNavHidden);
 if(narrowWorkspace.matches)document.body.classList.add('hide-nav');
 narrowWorkspace.addEventListener('change',e=>{

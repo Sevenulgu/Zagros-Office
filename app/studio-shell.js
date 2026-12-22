@@ -52,7 +52,11 @@ const OfficeStudio = (() => {
   });
   const support = dockButton('Visa eller dölj arbetsstödet','panel-right',()=>{
     if (matchMedia('(max-width:1100px)').matches) root.classList.toggle('studio-popover');
-    else root.classList.toggle('studio-no-support');
+    else {
+      const hidden=root.classList.toggle('studio-no-support');
+      setItem('support-hidden-'+mode(),String(hidden));
+      resize();
+    }
     syncToggles();
   });
   dockButton('Projekt och verktyg (Ctrl+Skift+P)','layout-template',()=>Work24.open()).id='work24';
@@ -61,6 +65,7 @@ const OfficeStudio = (() => {
   dockButton('Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
   dockButton('Kortkommandon (Ctrl+/)','keyboard',()=>window.ZagrosEnhancements?.openShortcuts());
   dockButton('Anpassa arbetsytan','palette',()=>ZagrosPro.settings()).id='studioSettings';
+  if(window.chrome?.webview)dockButton('Programuppdateringar','download',()=>Work24.updates()).id='officeUpdates';
   const themeBtn = dockButton('Växla ljust/mörkt tema','sun',()=>window.ZagrosEnhancements?.toggleTheme());
   themeBtn.id = 'dockThemeToggle';
   function syncToggles() {
@@ -376,6 +381,14 @@ const OfficeStudio = (() => {
   }
   function sync() {
     const kind=mode(),[name,glyph,heading]=modes[kind];
+    // A blank writing surface by default. Keep the slide thumbnails independent.
+    const writer=kind==='word';
+    const pref=getItem(writer?'writer-nav-hidden':'nav-hidden');
+    wideNavHidden=pref==null ? writer : pref==='true';
+    root.classList.toggle('hide-nav',narrowWorkspace.matches||wideNavHidden);
+    const hideSupport=getItem('support-hidden-'+kind);
+    root.classList.toggle('studio-no-support',hideSupport==null ? writer : hideSupport==='true');
+    requestAnimationFrame(()=>resize());
     badge.replaceChildren(icon(glyph));
     moduleLabel.textContent='Zagros Office · '+name;
     sectionHeading.textContent=heading;
