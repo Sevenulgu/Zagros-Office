@@ -5,7 +5,6 @@
 
 | Version | Status | Nedladdning |
 | --- | --- | --- |
-| **25.0.1** | [Förhandsversion](https://github.com/Sevenulgu/Zagros-Office/pull/4) | [Testpaket för Windows](https://github.com/Sevenulgu/Zagros-Office/actions/runs/51171055581/artifacts/17595970537) |
 | **23.0.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
 <!-- /zagros-versions -->
 
