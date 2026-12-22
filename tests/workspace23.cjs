@@ -93,6 +93,7 @@ async function run(){
    assert.match(await at('#editor').innerText(),/Skolan utbildar/);
    await at('.doc-tab').first().hover();
    await at('.pro-peek').waitFor();
+   await at('#nav').click();
    await at('#new-xlsx').click();
    await choose('Budget och prognos');
    const cell=at('[data-cell=B4]');

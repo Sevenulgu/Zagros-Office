@@ -403,7 +403,7 @@ const SheetCommands=(()=>{
      }
      const catOpt=opt(cols),valOpt=opt(cols);valOpt.value=defaultValCol;
      const aggOpt=opt([['SUM','Summa'],['AVERAGE','Medelvärde'],['COUNT','Antal'],['MIN','Lägsta'],['MAX','Högsta']]);
-     fields('Skapa pivottabell · '+range(),[['Radfält (gruppera efter)',catOpt],['Värdefält (beräkna)',valOpt],['Sammanställning',aggOpt]],(catIdx,valIdx,agg)=>{
+     fields('Skapa pivottabell · '+range(),[['Radfält (gruppera efter)',catOpt],['Värdefält (beräkna)',valOpt],['Sammanställning',aggOpt],['Uppdatering',opt([['fixed','Ögonblicksbild'],['live','Följ värden inom området för befintliga grupper']])]],(catIdx,valIdx,agg,live)=>{
        const ci=+catIdx,vi=+valIdx,groups=new Map();
        for(let row=r.r1+1;row<=r.r2;row++){
          const cv=calc(s,C.address(row,r.c1+ci)).value,vv=calc(s,C.address(row,r.c1+vi)).value;
@@ -425,6 +425,17 @@ const SheetCommands=(()=>{
        cells.B1={value:aggNames[agg]+' av '+valHeader,edited:true,fmt:{...hdrFmt,align:'right'}};
        cells.C1={value:showShare?'Andel':'Antal rader',edited:true,fmt:{...hdrFmt,align:'right'}};
        const list=[...groups.values()],totalRow=list.length+2;
+       const linked=live==='live';
+       if(linked){
+         if(!['SUM','AVERAGE','COUNT'].includes(agg))throw Error('Länkade grupper stöder summa, medelvärde och antal.');
+         if((r.r2-r.r1)*list.length>250000||r.r2-r.r1>50000)throw Error('Välj färre rader eller grupper för länkad beräkning.');
+         for(let j=r.r1+1;j<=r.r2;j++){
+           const v=calc(s,C.address(j,r.c1+ci)).value;
+           if(typeof v!=='string'||!v.trim()||v!==v.trim()||/^[<>=]|[~*?]/.test(v)||Number.isFinite(Number(v)))throw Error('Välj en kolumn med enbart gruppnamn i text utan jokertecken eller extra blanksteg.');
+         }
+       }
+       const source=col=>"'"+s.name.replaceAll("'","''")+"'!"+C.address(r.r1+1,r.c1+col)+':'+C.address(r.r2,r.c1+col);
+
        list.forEach((g,idx)=>{
          const rowNum=idx+2,zebra=idx%2===1?'#f3f8f5':'';
          let res=0;
@@ -435,6 +446,11 @@ const SheetCommands=(()=>{
          else if(agg==='MAX')res=g.nums.length?Math.max(...g.nums):0;
          cells['A'+rowNum]={value:g.label,edited:true,fmt:{fill:zebra}};
          cells['B'+rowNum]={value:Math.round(res*1e6)/1e6,edited:true,fmt:{fill:zebra,num:agg==='COUNT'?0:2}};
+         if(linked){
+           const f=agg+'IF('+source(ci)+',A'+rowNum+(agg==='COUNT'?'':','+source(vi))+')';
+           cells['B'+rowNum].formula=agg==='AVERAGE'?'IFERROR('+f+',0)':f;
+           delete cells['B'+rowNum].value;
+         }
          cells['C'+rowNum]=showShare
            ?{formula:'IFERROR(B'+rowNum+'/$B$'+totalRow+',0)',edited:true,fmt:{fill:zebra,num:10}}
            :{value:g.count,edited:true,fmt:{fill:zebra}};
@@ -444,6 +460,15 @@ const SheetCommands=(()=>{
        cells['A'+totalRow]={value:'Totalt',edited:true,fmt:totFmt};
        cells['B'+totalRow]={formula:totFn+'(B2:B'+(totalRow-1)+')',edited:true,fmt:{...totFmt,num:agg==='COUNT'?0:2}};
        cells['C'+totalRow]={formula:'SUM(C2:C'+(totalRow-1)+')',edited:true,fmt:{...totFmt,num:showShare?10:0}};
+       if(agg==='AVERAGE'){
+         if(linked){
+           cells['B'+totalRow].formula='IFERROR(AVERAGE('+source(vi)+'),0)';
+           list.forEach((g,i)=>{cells['C'+(i+2)]={formula:'COUNTIF('+source(ci)+',A'+(i+2)+')',edited:true}});
+         }else{
+           const nums=list.flatMap(g=>g.nums);
+           cells['B'+totalRow]={value:nums.length?nums.reduce((x,y)=>x+y,0)/nums.length:0,edited:true,fmt:{...totFmt,num:2}};
+         }
+       }
        a.createSheet({name:sheetName,path:'xl/worksheets/papyra-'+uid()+'.xml',cells,added:true,merges:[],reserved:[]},'Skapade pivottabell '+sheetName);
        notify('Skapade pivottabell på bladet ”'+sheetName+'”.');
      },'Skapa pivottabell');

@@ -70,6 +70,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     app_url="http://127.0.0.1:%d/%s"%(server.server_address[1],app_path.name)
     page.goto(app_url)
     page.evaluate("editorReady")
+    page.locator('#nav').click()
     def click(name):
         page.get_by_role("button", name=name, exact=True).filter(visible=True).last.click()
     def open_file(name):
@@ -186,6 +187,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(app_url)
     page.evaluate("editorReady")
+    page.locator('#nav').click()
     for name,filename in [("Exempel.odt","Skrivprogram"),("Budget.ods","Kalkylblad"),("Lektion.odp","Presentation")]:
         open_file(name)
         page.screenshot(path=str(evidence / (filename + ".png")),clip={"x":0,"y":0,"width":1536,"height":340})

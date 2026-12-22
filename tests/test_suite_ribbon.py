@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(Path(os.environ.get('PAPYRA_HTML','build/Papyra.html')).resolve().as_uri())
     page.evaluate('editorReady')
+    page.locator('#nav').click()
     def shot(name):
         dest=os.environ.get('PAPYRA_RIBBON_SCREENS')
         if dest:page.screenshot(path=str(Path(dest)/(name+'.png')),clip={'x':0,'y':0,'width':page.viewport_size['width'],'height':230})

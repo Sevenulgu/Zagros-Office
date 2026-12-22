@@ -25,6 +25,10 @@ const {chromium} = require(process.env.ZAGROS_PLAYWRIGHT || 'playwright');
       assert.ok(box&&box.width>150&&box.x>=0&&box.x+box.width<=page.viewportSize().width+2,selector+' has an accessible workspace');
     }
     await visible('#editor');
+    assert.equal(await at('#rail').isVisible(),false);
+    assert.equal(await at('#studioPanel').isVisible(),false);
+    await at('#nav').click();
+    await at('.studio-dock [aria-label="Visa eller dölj arbetsstödet"]').click();
     await page.evaluate(()=>{
       $('title').value='Projektbeskrivning';$('title').dispatchEvent(new Event('input',{bubbles:true}));
       ed.innerHTML='<h1>En tryggare skolväg</h1><p>Vi undersöker hur elever tar sig till skolan och vilka platser som kan bli tryggare.</p><h2>Frågor att undersöka</h2><p>Var uppstår köer? Vilka övergångar är svåra att se? Jämför två platser och dokumentera vad ni hittar.</p><h2>Så gör vi</h2><p>Markera platserna på en karta. Besök dem i par och skriv ned era observationer.</p>';
@@ -123,6 +127,7 @@ const {chromium} = require(process.env.ZAGROS_PLAYWRIGHT || 'playwright');
     await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.slide-show'));
     assert.deepEqual(errors,[]);
     await require('./workspace23.cjs')();
+    await require('./office25.cjs')();
     console.log('Skriv, Kalkyl och Presentera: paneler, navigering, budgetexport, anteckningar, bildspel och smala fönster verifierade.');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

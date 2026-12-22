@@ -33,7 +33,11 @@ function contrast(a, b) {
     await page.goto(pathToFileURL(path.resolve('build/Papyra.html')).href);
     await page.waitForFunction(() => typeof doc !== 'undefined' && doc && typeof ZagrosEnhancements !== 'undefined');
 
-    // 1. Dark theme default, #docTabs active dark surface (no light leak), and Light theme toggle + contrast
+    // Light by default, both palettes remain available and legible.
+    assert.equal(await page.evaluate(() => document.body.dataset.theme), 'light');
+    await page.locator('#nav').click();
+    await page.locator('.studio-dock [aria-label="Visa eller dölj arbetsstödet"]').click();
+    await page.locator('#dockThemeToggle').click();
     assert.equal(await page.evaluate(() => document.body.dataset.theme), 'dark');
     const darkTabBg = await page.evaluate(() => getComputedStyle(document.querySelector('#docTabs .doc-tab.active')).backgroundColor);
     const darkTabRgb = parseRgb(darkTabBg);

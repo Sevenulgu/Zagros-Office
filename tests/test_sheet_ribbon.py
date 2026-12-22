@@ -25,7 +25,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         addr=p.locator('#cellAddress');addr.fill(ref);addr.press('Enter')
     def cell(key):return p.locator('[data-cell="'+key+'"]')
     def close():p.locator('#closeDialog').click()
-    tabs=p.locator('.sheet-nav button').all_text_contents()
+    tabs=p.locator('.sheet-nav button:not(.material-toggle)').all_text_contents()
     assert tabs==['Arkiv','Start','Infoga','Rita','Sidlayout','Formler','Data','Granska','Visa','Automatisera','Hjälp']
     for name in tabs:
         tab(name);expect(p.locator('.sheet-group').first).to_be_visible()
@@ -67,9 +67,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     sh=load_workbook(root/'Resultat.xlsx').active
     assert sh['B2'].border.left.style=='thin' and sh['B2'].alignment.wrap_text and sh['B2'].font.name=='Georgia'
     assert sh['B4'].font.bold and sh['B2'].number_format=='#,##0.000 "kr"' and sh['B5'].value=='=AVERAGE(B2:B4)'
-    assert sh.tables['PapyraTabell1'].autoFilter.filterColumn[0].filters.filter==['Mira'] and sh.row_dimensions[2].hidden
+    assert sh.tables['ZagrosOfficeTabell1'].autoFilter.filterColumn[0].filters.filter==['Mira'] and sh.row_dimensions[2].hidden
     assert 'D2:E2' in sh.merged_cells and sh['B3'].comment.text=='Kontrollerad' and sh['F12'].comment.author=='Karin'
-    assert sh.tables['PapyraTabell1'].ref=='A1:B4' and len(sh.conditional_formatting)==1 and len(sh._images)==1
+    assert sh.tables['ZagrosOfficeTabell1'].ref=='A1:B4' and len(sh.conditional_formatting)==1 and len(sh._images)==1
     assert sh.page_setup.orientation=='landscape' and sh.sheet_view.zoomScale==125 and not sh.sheet_view.showGridLines and sh['E8'].font.bold
     p.locator('#file').set_input_files(root/'Resultat.xlsx');expect(p.locator('#title')).to_have_value('Resultat')
     assert cell('D4').locator('img').count()==1 and cell('D2').get_attribute('colspan')=='2'

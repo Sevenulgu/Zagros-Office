@@ -7,8 +7,8 @@ const ZagrosEnhancements = (() => {
 
   /* ---------- Theme (Dark / Light / System) ---------- */
   function storedTheme() {
-    try { const v = localStorage.getItem(THEME_KEY); return ['dark', 'light', 'system'].includes(v) ? v : 'dark'; }
-    catch { return 'dark'; }
+    try { const v = localStorage.getItem(THEME_KEY); return ['dark', 'light', 'system'].includes(v) ? v : 'light'; }
+    catch { return 'light'; }
   }
   function effectiveTheme(pref = storedTheme()) {
     return pref === 'system' ? (mediaLight.matches ? 'light' : 'dark') : pref;
@@ -27,6 +27,7 @@ const ZagrosEnhancements = (() => {
   }
   function setTheme(pref) {
     try { localStorage.setItem(THEME_KEY, pref); } catch {}
+    delete document.body.dataset.palette;setItem('palette','');
     const mode = applyTheme(pref);
     notify(pref === 'system' ? 'Följer systemets tema (' + (mode === 'light' ? 'ljust' : 'mörkt') + ').' : (mode === 'light' ? 'Ljust tema aktiverat.' : 'Mörkt tema aktiverat.'));
     return mode;
@@ -36,8 +37,8 @@ const ZagrosEnhancements = (() => {
   }
   function chooseTheme() {
     RibbonTools.choices('Välj färgtema', [
-      ['Mörkt tema (standard)', () => setTheme('dark'), 'moon'],
-      ['Ljust tema', () => setTheme('light'), 'sun'],
+      ['Mörkt tema', () => setTheme('dark'), 'moon'],
+      ['Ljust tema (standard)', () => setTheme('light'), 'sun'],
       ['Följ systemets inställning', () => setTheme('system'), 'monitor']
     ]);
   }
@@ -157,7 +158,7 @@ const ZagrosEnhancements = (() => {
   async function deserializeValue(val, zip) {
     if (val && typeof val === 'object' && typeof val.__zagrosBlob === 'string') {
       const entry = zip.file(val.__zagrosBlob);
-      if (!entry) return null;
+      if (!entry) throw Error('En fil saknas i säkerhetskopian. Inga kopior har sparats.');
       const bytes = await entry.async('uint8array');
       return new Blob([bytes], { type: val.type || 'application/octet-stream' });
     }
@@ -173,10 +174,10 @@ const ZagrosEnhancements = (() => {
     }
     return val;
   }
-  async function exportBackupZip() {
+  async function exportBackupZip(options={}) {
     if (!db) throw Error('Lokalt bibliotek är inte tillgängligt.');
-    if (dirty) await saveDraft().catch(() => {});
-    const docs = await requestResult(db.transaction('docs').objectStore('docs').getAll());
+    if (dirty) await saveDraft();
+    const docs = options.ids ? await Promise.all(options.ids.map(fetchDoc)) : await requestResult(db.transaction('docs').objectStore('docs').getAll());
     if (!docs.length) throw Error('Det finns inga dokument i biblioteket att säkerhetskopiera.');
     const zip = new JSZip();
     const manifest = { format: 'zagros-office-backup', version: 1, appVersion: PapyraRelease.version, exportedAt: new Date().toISOString(), count: docs.length, items: [] };
@@ -189,6 +190,7 @@ const ZagrosEnhancements = (() => {
     }
     zip.file('manifest.json', JSON.stringify(manifest, null, 2));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    if(options.blob)return blob;
     const stamp = new Date().toISOString().slice(0, 10);
     Fieldwork.download(blob, 'Zagros-Office-Sakerhetskopia-' + stamp + '.zip');
     notify('Säkerhetskopierade ' + docs.length + ' dokument som ZIP.');
@@ -196,38 +198,30 @@ const ZagrosEnhancements = (() => {
   }
   async function restoreBackupBlob(fileOrBlob) {
     if (!db) throw Error('Lokalt bibliotek är inte tillgängligt.');
-    const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer());
+    const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer(),{checkCRC32:true});
     const manifestFile = zip.file('manifest.json');
     if (!manifestFile) throw Error('Filen är inte en giltig Zagros Office-säkerhetskopia.');
     const manifest = JSON.parse(await manifestFile.async('string'));
     if (manifest.format !== 'zagros-office-backup' || !Array.isArray(manifest.items)) {
       throw Error('Okänt säkerhetskopieformat.');
     }
-    let restored = 0;
-    let firstDoc = null;
+    const copies = [], ids = new Map();
     for (const meta of manifest.items) {
       const entry = zip.file(meta.file);
-      if (!entry) continue;
-      const raw = JSON.parse(await entry.async('string'));
-      const full = await deserializeValue(raw, zip);
-      if (!full || !full.id) continue;
-      full.binding = null;
-      full.autoOriginal = false;
-      await new Promise((res, rej) => {
-        const tx = db.transaction(['docs', 'index'], 'readwrite');
-        tx.objectStore('docs').put(full);
-        tx.objectStore('index').put(infoFor(full));
-        tx.oncomplete = res;
-        tx.onerror = () => rej(tx.error);
-      });
-      if (!firstDoc) firstDoc = full;
-      restored++;
+      if (!entry || ids.has(meta.id)) throw Error('Ofullständig säkerhetskopia.');
+      const full = await deserializeValue(JSON.parse(await entry.async('string')), zip);
+      if (!full || full.id!==meta.id || !full.layout || typeof full.html!=='string') throw Error('Ogiltigt dokument.');
+      ids.set(meta.id,uid());
+      full.id=ids.get(meta.id);full.binding=null;full.autoOriginal=false;
+      full.name+=' (återställd)';
+      copies.push(full);
     }
-    library = await all();
-    refreshList();
-    if (firstDoc && (!doc || !library.some(x => x.id === doc.id))) mount(firstDoc);
-    notify('Återställde ' + restored + ' dokument från säkerhetskopian.');
-    return restored;
+    for(const d of copies)for(const link of d.layout.links24||[]){
+      link.source=ids.get(link.source)||'';
+    }
+    await Work24.storeNew(copies);
+    notify('Återställde ' + copies.length + ' nya kopior.');
+    return copies.length;
   }
   function importBackupZip() {
     const input = node('input');
@@ -236,7 +230,7 @@ const ZagrosEnhancements = (() => {
     input.onchange = protect(async () => {
       const file = input.files[0];
       if (!file) return;
-      if (!await confirmModal('Återställ säkerhetskopia?', 'Dokument från ”' + file.name + '” läggs till eller uppdaterar befintliga dokument med samma ID i ditt lokala bibliotek.', 'Återställ')) return;
+      if (!await confirmModal('Återställ säkerhetskopia?', 'Dokument från ”' + file.name + '” läggs till som nya kopior. Använd bara säkerhetskopior du litar på.', 'Återställ')) return;
       await restoreBackupBlob(file);
     });
     input.click();
@@ -244,10 +238,11 @@ const ZagrosEnhancements = (() => {
 
   /* ---------- Opt-in Update Check ---------- */
   function checkUpdates() {
+    if (window.chrome?.webview) return Work24.updates();
     section('Sök efter uppdateringar');
     body.append(
       node('p', 'Installerad version: Zagros Office ' + PapyraRelease.version + ' (' + PapyraRelease.publisher + ').', 'dlg-note'),
-      node('p', 'Zagros Office kör helt lokalt och skickar aldrig automatisk trafik i bakgrunden. Öppna utgivningssidan på GitHub för att se om en ny version finns tillgänglig.'),
+      node('p', 'Zagros Office arbetar lokalt som standard. Du kan aktivera versionskontroller i Projekt och verktyg. Öppna utgivningssidan på GitHub för att se om en ny version finns tillgänglig.'),
       controls(
         button('Kopiera utgivningslänk', protect(async () => {
           await navigator.clipboard?.writeText(RELEASES_URL).catch(() => {});

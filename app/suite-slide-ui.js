@@ -189,7 +189,7 @@ const SlideUI=(()=>{
    clone.x=Math.min(92,o.x+3);clone.y=Math.min(90,o.y+3);selected=clone.id;
    change({...s,objects:[...s.objects,clone]});
  }
- function copySelected(){const o=item();if(o)clipObject=structuredClone(o)}
+ function copySelected(){const o=item();if(o){clipObject=structuredClone(o);Work24.rememberClip(o.text)}}
  function pasteObject(){
    if(!clipObject)return false;const s=slide();
    const clone=structuredClone(clipObject);clone.id=String(nextId(s));clone.added=true;clone.locked=false;delete clone.change;
@@ -353,6 +353,7 @@ const SlideUI=(()=>{
      el.append(copy);
      if(mode==='edit'&&selected===o.id){
        copy.contentEditable='true';copy.setAttribute('role','textbox');copy.setAttribute('aria-multiline','true');copy.setAttribute('aria-label','Text på presentationsbilden');
+       copy.onbeforeinput=e=>{if(e.inputType==='insertParagraph'&&!getSelection()?.anchorNode?.parentElement?.closest('li')){e.preventDefault();document.execCommand('insertLineBreak')}};
        copy.oninput=()=>updateText(copy.innerText,copy,copy.innerHTML);
        copy.onpaste=e=>{
          const imgItem=[...(e.clipboardData?.items||[])].find(it=>it.type.startsWith('image/'));
@@ -477,7 +478,7 @@ const SlideUI=(()=>{
    if(imgItem){e.preventDefault();protect(()=>addImageFile(imgItem.getAsFile()))();return}
    if(clipObject){e.preventDefault();pasteObject()}
  });
- function endShow(){clearTimeout(showTimer);clearInterval(clockTimer);clockTimer=null;if(!show)return;SlideVideo.stop(show);show.remove();show=null;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+ function endShow(){clearTimeout(showTimer);clearInterval(clockTimer);clockTimer=null;if(!show)return;SlideVideo.stop(show);show.remove();show=null;document.dispatchEvent(new Event('showEnd24'));setTimeout(Tools24.stopTiming,0);if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
  document.addEventListener('fullscreenchange',()=>{if(show&&!document.fullscreenElement)endShow()});
  function reviewDeck() {
    const slides = deck().slides;
@@ -545,7 +546,23 @@ const SlideUI=(()=>{
      surface.style.visibility=dark?'hidden':'';
      show.classList.toggle('presenter-mode',presenter);
      const stageWrap=node('div',undefined,'show-stage-wrap');
-     stageWrap.append(surface);
+     stageWrap.append(surface);Tools24.playback(i,active,surface,options);
+     for(const el of surface.children){
+       const link=active.objects.find(o=>o.id===el.dataset.shape)?.jump24;
+       if(!link)continue;
+       const dest=visible.findIndex(k=>deck().slides[k].path===link);if(dest<0)continue;
+       el.style.pointerEvents='auto';el.style.cursor='pointer';el.tabIndex=0;
+       el.setAttribute('role','link');el.setAttribute('aria-label','Gå till bild '+(visible[dest]+1));
+       el.onclick=()=>{pos=dest;slideElapsed=0;paint()};
+       el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.click()}};
+     }
+     if(options.audience&&!options.audience.closed){
+       const other=options.audience.document,copy=board(active,'show');
+       copy.style.width='min(100vw,'+(deck().cx/deck().cy*100)+'vh)';
+       copy.style.visibility=surface.style.visibility;
+       SlideVideo.stop(other.body);other.body.replaceChildren(copy);
+       Tools24.playback(i,active,copy,{});
+     }
      const inkCanvas=node('canvas',undefined,'show-annotate');inkCanvas.width=1600;inkCanvas.height=900;
      inkCanvas.hidden=tool!=='pen';
      const laser=node('div',undefined,'laser-dot');laser.hidden=true;
@@ -610,7 +627,7 @@ const SlideUI=(()=>{
    }
    function step(d){pos=options.loop?(pos+d+visible.length)%visible.length:Math.min(visible.length-1,Math.max(0,pos+d));slideElapsed=0;paint();show.focus();}
    show.onkeydown=e=>{
-     if(e.key==='Escape'){endShow();return;}if(e.target.closest('video,button,select'))return;
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endShow();return;}if(e.target.closest('video,button,select'))return;
      const lk=e.key.toLowerCase();
      if(lk==='l'){tool=tool==='laser'?'none':'laser';paint();return}
      if(lk==='p'){tool=tool==='pen'?'none':'pen';paint();return}
@@ -619,7 +636,7 @@ const SlideUI=(()=>{
      if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();step(1);}
      if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
    };
-   paint();show.focus();show.requestFullscreen?.().catch(()=>{});
+   paint();show.focus();if(!options.audience)show.requestFullscreen?.().catch(()=>{});
  }
  function toolsContext(){
    function reorder(slides,selectedSlide){current=slides.indexOf(selectedSlide);selected=null;PapyraSuite.commit({...deck(),slides});}

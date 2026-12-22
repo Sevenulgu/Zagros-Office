@@ -878,7 +878,24 @@ const WriterPro = (() => {
   readBar.append(icon('volume-2'), readLabel, readPauseBtn, rateSel, readStopBtn);
   document.body.append(readBar);
 
+  let voiceSession=0, wordRanges=[];
+  function prepareReading(selection){
+    wordRanges=[];
+    if(!CSS.highlights)return;
+    const walker=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()&&wordRanges.length<12000){
+      const n=walker.currentNode;
+      if(selection&&!selection.intersectsNode(n))continue;
+      if(n.parentElement.closest('[hidden],del,[data-word-hidden]'))continue;
+      const start=selection?.startContainer===n?selection.startOffset:0;
+      const end=selection?.endContainer===n?selection.endOffset:n.length;
+      for(const token of n.data.slice(start,end).matchAll(/[\p{L}\p{N}]+/gu)){
+        wordRanges.push({n,start:start+token.index,value:token[0]});
+      }
+    }
+  }
   function speakNow(text) {
+    const session=++voiceSession;CSS.highlights?.delete('spoken24');
     readText = text;
     readPaused = false;
     readPauseBtn.textContent = 'Pausa';
@@ -890,16 +907,28 @@ const WriterPro = (() => {
       const u = new SpeechSynthesisUtterance(text.slice(0, 12000));
       u.lang = ed?.lang || 'sv-SE';
       u.rate = readRate;
+      let pointer=0;
+      u.onboundary=e=>{
+        if(e.name!=='word'||session!==voiceSession||!CSS.highlights)return;
+        const word=text.slice(e.charIndex).match(/^[\p{L}\p{N}]+/u)?.[0];
+        if(!word)return;
+        for(let i=pointer;i<Math.min(pointer+12,wordRanges.length);i++){
+          const {n,start,value}=wordRanges[i];if(value!==word||!n.isConnected||n.data.slice(start,start+value.length)!==word)continue;
+          const range=new Range();range.setStart(n,start);range.setEnd(n,start+word.length);
+          CSS.highlights.set('spoken24',new Highlight(range));pointer=i+1;return;
+        }
+      };
       const expectedText = text;
-      u.onend = () => { if (readText === expectedText && !readPaused) readBar.hidden = true; };
-      u.onerror = ev => { if (ev?.error !== 'canceled' && ev?.error !== 'interrupted' && readText === expectedText) readBar.hidden = true; };
+      u.onend = () => { if(session===voiceSession&&!readPaused){readBar.hidden=true;CSS.highlights?.delete('spoken24');wordRanges=[]} };
+      u.onerror = ev => { if(session===voiceSession&&readText===expectedText){readBar.hidden=true;CSS.highlights?.delete('spoken24');wordRanges=[]} };
       window.speechSynthesis.speak(u);
     } catch {}
   }
 
   function startReadAloud() {
     if (!isWriter()) return;
-    const selText = getSelection()?.toString().trim();
+    const sel=getSelection(),selText=ed.contains(sel?.anchorNode)&&ed.contains(sel?.focusNode)?sel.toString().trim():'';
+    prepareReading(selText?sel.getRangeAt(0):null);
     const text = selText || (ed?.innerText || '').trim();
     if (!text) { notify('Skriv eller markera text som ska läsas upp.'); return; }
     speakNow(text);
@@ -907,6 +936,7 @@ const WriterPro = (() => {
   }
 
   function stopReadAloud() {
+    voiceSession++;CSS.highlights?.delete('spoken24');wordRanges=[];
     readBar.hidden = true;
     readPaused = false;
     try { window.speechSynthesis?.cancel(); } catch {}

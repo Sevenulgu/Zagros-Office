@@ -25,10 +25,11 @@ const ZagrosPro = (()=>{
       input.onchange=()=>{fn(input.value);applyPrefs()};
       box.append(field(name,input));
     }
-    choice('Färgtema',[['dark','Mörkt'],['light','Ljust'],['system','Följ Windows']],getItem('theme')||'dark',ui.setTheme);
+    choice('Färgtema',[['dark','Mörkt'],['light','Ljust'],['system','Följ Windows']],getItem('theme')||'light',ui.setTheme);
     choice('Verktygsfält',[['standard','Standard'],['roomy','Större ikoner och knappar']],document.body.dataset.density,v=>setItem('density',v));
     choice('Dokumentflikar',[['on','Visa förhandsvisningar'],['off','Dölj förhandsvisningar']],getItem('peek')||'on',v=>setItem('peek',v));
     choice('Animationer',[['on','Följ systemet'],['off','Stäng av']],getItem('motion')||'on',v=>setItem('motion',v));
+    box.append(button('Fler teman och egna genvägar',Work24.preferences));
     body.append(box,controls(button('Klart',()=>dialog.close(),'primary')));
   }
   applyPrefs();
@@ -174,7 +175,7 @@ const ZagrosPro = (()=>{
       await addDoc(makeDoc(name,root.innerHTML));
     }};
   }
-  async function createSlides(name,pages){
+  async function createSlides(name,pages,prepare=false){
     const next=makeDoc(name);
     await PapyraSuite.importInto(next,await OfficePackage.blank('pptx'),'pptx');
     const book=next.layout.suite,first=book.slides[0];
@@ -191,6 +192,7 @@ const ZagrosPro = (()=>{
         {...accent,fill:'#7ed6cc'}],notes:notes||'',notesChanged:!!notes,
         unsupported:0,bg:'#13263e',bgChanged:true};
     });
+    if(prepare)return next;
     await addDoc(next);
   }
   function writerPlan(task,sections,n){
@@ -261,7 +263,7 @@ const ZagrosPro = (()=>{
       SheetCommands.writable();
       if(sheet.locked||api.model().structureLocked)throw Error('Bladet eller arbetsbokens struktur är skyddad.');
       const size=api.model().sheets.reduce((sum,s)=>sum+Object.keys(s.cells).length,0);
-      if(size+rows.length*2>150000)throw Error('Rapporten ryms inte i arbetsboken. Välj ett mindre område.');
+      if(size+rows.length*2>500000)throw Error('Rapporten ryms inte i arbetsboken. Välj ett mindre område.');
       let unique=name,i=2;
       while(api.model().sheets.some(s=>s.name.toLowerCase()===unique.toLowerCase()))unique=name+' '+i++;
       const cells={};
@@ -420,7 +422,7 @@ const ZagrosPro = (()=>{
       form.onsubmit=e=>{e.preventDefault();if(ranked[0].score || !input.value.trim())grid.querySelector('button').click()};
     }
     const verifyButton=button('Kontrollera Office-fil',verify,'pro-file-check','check-square');
-    input.oninput=search;search();body.append(verifyButton);input.focus();
+    input.oninput=search;search();body.append(verifyButton,button('Fler verktyg och AI',Work24.open));input.focus();
   }
   // Test export in memory. Compare document content, not ZIP sizes or timestamps.
   async function checkExport(target,root,name){
@@ -539,5 +541,5 @@ const ZagrosPro = (()=>{
       }
     }
   }
-  return {assist,settings,verify,checkExport,draggableHeading,miniature};
+  return {reviewLanguage,summary,terms,writerPlan,inputSections,createSlides,assist,settings,verify,checkExport,draggableHeading,miniature};
 })();

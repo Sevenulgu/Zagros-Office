@@ -22,6 +22,42 @@ try {
     $assembly = [Reflection.Assembly]::LoadFrom($installer)
     $app = $assembly.GetType('Skrivrum', $true)
     $flags = [Reflection.BindingFlags]'NonPublic, Static'
+    # Exercise the native decision and file integrity checks with isolated local fixtures.
+    $updater = $assembly.GetType('OfficeUpdates', $true)
+    $selectAsset = $updater.GetMethod('SelectAsset', $flags)
+    $verify = $updater.GetMethod('Verify', $flags)
+    $hash = 'sha256:' + (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+    $fixture = @{tag_name="v$version"; draft=$false; prerelease=$false; assets=@(@{
+        id=87; state='uploaded'; size=(Get-Item -LiteralPath $installer).Length; name=$installerName; digest=$hash
+    })}
+    function Read-TestAsset([version]$current) {
+        $json = [Text.Encoding]::UTF8.GetBytes(($fixture | ConvertTo-Json -Depth 4 -Compress))
+        $arguments = [object[]]@($json, $current, $null)
+        return $selectAsset.Invoke($null, $arguments)
+    }
+    if ($null -eq (Read-TestAsset ([version]'1.0.0.0'))) { throw 'Newer release not selected' }
+    if ($null -ne (Read-TestAsset ([version]$fileVersion))) { throw 'Same release selected' }
+    if ($null -ne (Read-TestAsset ([version]'9999.0.0.0'))) { throw 'Downgrade selected' }
+    foreach ($case in @('prerelease','draft','digest','name')) {
+        $bad = $fixture | ConvertTo-Json -Depth 4 | ConvertFrom-Json
+        if ($case -eq 'prerelease' -or $case -eq 'draft') { $bad.$case=$true }
+        else { $bad.assets[0].$case='wrong' }
+        $json = [Text.Encoding]::UTF8.GetBytes(($bad | ConvertTo-Json -Depth 4 -Compress))
+        $rejected=$false
+        try { $null=$selectAsset.Invoke($null,[object[]]@($json,[version]'1.0.0.0',$null)) }
+        catch { $rejected=$_.Exception.GetBaseException() -is [IO.InvalidDataException] }
+        if (!$rejected) { throw "Accepted an invalid $case" }
+    }
+    $source = [IO.File]::OpenRead($installer)
+    try {
+        $verify.Invoke($null,[object[]]@($source,$hash))
+        $source.Position=1
+        $rejected=$false
+        try { $verify.Invoke($null,[object[]]@($source,$hash)) }
+        catch { $rejected=$_.Exception.GetBaseException() -is [IO.InvalidDataException] }
+        if (!$rejected) { throw 'Accepted modified package' }
+    } finally { $source.Dispose() }
+    Write-Output 'Update selection, version ordering and installer integrity verified.'
     $unpack = $app.GetMethod('InstallFiles', $flags)
     $migrate = $app.GetMethod('UpgradeLegacyFiles', $flags)
     $entry = $app.GetMethod('EditorEntry', $flags)

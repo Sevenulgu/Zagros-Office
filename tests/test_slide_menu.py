@@ -20,6 +20,7 @@ def exercise(browser, native):
             {data:'slidemenu|'+token+'|'+index}));""")
     page.goto(url)
     page.evaluate('editorReady')
+    page.locator('#nav').click()
     page.locator('#new-pptx').click()
     page.get_by_role('button', name='Lektionspresentation', exact=True).click()
     thumbs = page.locator('.slides-index>button')

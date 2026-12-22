@@ -109,7 +109,9 @@ internal static class Skrivrum {
             });
             listener.IsBackground = true;
             listener.Start();
+            OfficeUpdates.Start();
             try { Application.Run(editor); } finally { stopPipe = true; }
+            OfficeUpdates.OnExit();
         }
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -184,7 +186,15 @@ internal static class Skrivrum {
                 if(previous[i])File.Replace(Path.Combine(stage,"old"+i),to,null);else File.Delete(to);
             }}catch{cleanup=false;throw new IOException("Uppdateringen avbröts. Tidigare programfiler finns i "+stage+".");}
             throw;
-        }finally{if(cleanup&&Directory.Exists(stage))Directory.Delete(stage,true);}
+        }finally{
+            // The runtime can keep the probed WebView2 loader mapped on Windows on ARM.
+            // A locked temporary file must not interrupt registration or mask a rollback.
+            if(cleanup && Directory.Exists(stage)){
+                try { Directory.Delete(stage,true); }
+                catch(IOException ex){ Debug.WriteLine(ex.Message); }
+                catch(UnauthorizedAccessException ex){ Debug.WriteLine(ex.Message); }
+            }
+        }
     }
     static bool OwnedLegacyLauncher(string path) {
         if(!File.Exists(path))return false;
@@ -232,13 +242,19 @@ internal static class Skrivrum {
         }
         return installed;
     }
-    static void Install(){
-        if(!Yes("Installera eller uppdatera Zagros Office __DISPLAY_VERSION__ för ditt Windows-konto?"))return;
+    static void Install(string parentId=null){
+        bool automatic=parentId!=null;
+        if(!automatic&&!Yes("Installera eller uppdatera Zagros Office __DISPLAY_VERSION__ för ditt Windows-konto?"))return;
         Directory.CreateDirectory(Menu);
         using(Mutex mutex=new Mutex(false,@"Local\Skrivrum.Install.v2")){
             bool locked=false;try{try{locked=mutex.WaitOne(5000);}catch(AbandonedMutexException){locked=true;}if(!locked)throw new IOException("En annan installation pågår.");
+                if(automatic && !OfficeUpdates.CanInstall(InstalledExe,parentId))return;
                 InstallFiles(Dest);
                 UpgradeLegacyFiles(LegacyFolder,Dest);
+                if(automatic){
+                    Set(UninstallKey,"DisplayVersion","__DISPLAY_VERSION__");
+                    return;
+                }
                 Register();
                 if(Read(Classes+@"Applications\Papyra.exe","FriendlyAppName")=="Papyra"||Read(Classes+@"Applications\Papyra.exe","FriendlyAppName")==App)DeleteKey(Classes+@"Applications\Papyra.exe");
                 if(Read(Registered,"Papyra")==Capabilities)RemoveValue(Registered,"Papyra");
@@ -252,6 +268,7 @@ internal static class Skrivrum {
     }
     static void Uninstall(){
         if(!Yes("Avinstallera Zagros Office? Dina utkast och sparade dokument finns kvar."))return;
+        OfficeUpdates.Forget();
         foreach(string ext in Types){RemoveValue(Classes+ext+@"\OpenWithProgids",Prog(ext));DeleteKey(Classes+Prog(ext));}
         RemoveValue(Registered,App);DeleteKey(Classes+"papyra-open");DeleteKey(Classes+"zagros-office-open");DeleteKey(Capabilities);DeleteKey(Classes+AppKey);DeleteKey(UninstallKey);
         foreach(string name in new[]{App,"Zagros Office – standardappar"})File.Delete(Path.Combine(Menu,name+".lnk"));
@@ -287,6 +304,7 @@ internal static class Skrivrum {
                 Process.Start(new ProcessStartInfo(InstalledExe,String.Join(" ",Array.ConvertAll(args,Q))){UseShellExecute=false});
                 return 0;
             }
+            if(args.Length==2&&args[0]=="--apply-update"){Install(args[1]);return 0;}
             if((args.Length==1||args.Length==2)&&args[0]=="--install"){Install();return 0;}
             if(args.Length==1&&args[0]=="--uninstall"){Uninstall();return 0;}
             if(args.Length==1&&args[0]=="--standardappar"){OpenSettings();return 0;}
