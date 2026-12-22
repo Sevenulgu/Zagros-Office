@@ -78,7 +78,7 @@ jobs:
           $old = (Resolve-Path 'out\Zagros-Office-25.0.0-Installera.exe').Path
           $app = [Reflection.Assembly]::LoadFrom($old)
           $flags = [Reflection.BindingFlags]'Static,NonPublic'
-          $app.GetType('Skrivrum',$true).GetMethod('InstallFiles',$flags).Invoke($null,[object[]]@($folder))
+          $app.GetType('Skrivrum',$true).GetMethod('InstallFiles',$flags).Invoke($null,[string[]]@($folder))
           $installed = Join-Path $folder 'Zagros Office.exe'
           if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.0.0') { throw 'Missing baseline' }
           [IO.File]::WriteAllText((Join-Path $folder 'test-draft.txt'),'My saved draft')
