@@ -1,0 +1,135 @@
+name: Testa automatisk Windows-uppdatering
+on:
+  workflow_run:
+    workflows: ['Paketera Windowsversion']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-windows-update.yml']
+permissions:
+  contents: read
+jobs:
+  update:
+    if: github.repository == 'Sevenulgu/Zagros-Office' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Hämta källkoden för 25.0.0 med den första uppdateringsklienten
+        uses: actions/checkout@v4
+        with:
+          ref: 85c642d1c67ef273671eaa68ca01c2291cce5c61
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bygg den äldre klienten
+        run: |
+          python -m pip install pillow
+          python build/package.py
+      - name: Kontrollera senaste stabila utgåvan och båda filerna
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $r = gh api "repos/$repo/releases/latest" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $r.draft -or $r.prerelease -or $r.tag_name -notmatch '^v(\d+\.\d+\.\d+)$') { throw 'Expected a stable GitHub release' }
+          $version = $r.tag_name.Substring(1)
+          $ref = if ($env:RELEASE_COMMIT) { $env:RELEASE_COMMIT } else { $env:GITHUB_SHA }
+          $code = gh api "repos/$repo/contents/app/release.js?ref=$ref" --jq .content
+          $code = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($code))
+          if (!$code.Contains("version: '$version'")) { throw 'Latest release does not match app/release.js' }
+          $target = gh api "repos/$repo/commits/$($r.tag_name)" --jq .sha
+          if ($env:RELEASE_COMMIT -and $target -ne $env:RELEASE_COMMIT) { throw 'Release tag points to another commit' }
+          $exe = "Zagros-Office-$version-Installera.exe"
+          $zip = "Zagros-Office-$version-Windows.zip"
+          $asset = $r.assets | Where-Object name -eq $exe
+          $archive = $r.assets | Where-Object name -eq $zip
+          if ($asset.digest -notmatch '^sha256:[a-f0-9]{64}$' -or $archive.digest -notmatch '^sha256:[a-f0-9]{64}$') { throw 'Missing release checksums' }
+          gh release download $r.tag_name --repo $repo --pattern $zip --dir "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE) { throw 'ZIP download failed' }
+          $download = Join-Path $env:RUNNER_TEMP $zip
+          if ("sha256:$((Get-FileHash $download).Hash)" -ne $archive.digest) { throw 'ZIP checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'release-copy'
+          Expand-Archive -LiteralPath $download -DestinationPath $dir
+          if ("sha256:$((Get-FileHash (Join-Path $dir $exe)).Hash)" -ne $asset.digest) { throw 'Installer in ZIP differs from release' }
+          "EXPECTED_VERSION=$version" >> $env:GITHUB_ENV
+          "EXPECTED_DIGEST=$($asset.digest)" >> $env:GITHUB_ENV
+          Write-Host "Verified latest $version, commit $target, ZIP and installer $($asset.digest)"
+      - name: Kontrollera hämtning vid start och starta installation vid avslut
+        shell: powershell
+        env:
+          UPDATE_READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'This test requires a disposable runner' }
+          Add-Type -AssemblyName System.Security
+          Add-Type -AssemblyName System.Windows.Forms
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
+          $updateDir = Join-Path $env:LOCALAPPDATA 'Zagros Office\Updates'
+          if ((Test-Path $folder) -or (Test-Path $updateDir)) { throw 'Expected a clean Windows profile' }
+          $old = (Resolve-Path 'out\Zagros-Office-25.0.0-Installera.exe').Path
+          $app = [Reflection.Assembly]::LoadFrom($old)
+          $flags = [Reflection.BindingFlags]'Static,NonPublic'
+          $app.GetType('Skrivrum',$true).GetMethod('InstallFiles',$flags).Invoke($null,[object[]]@($folder))
+          $installed = Join-Path $folder 'Zagros Office.exe'
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.0.0') { throw 'Missing baseline' }
+          [IO.File]::WriteAllText((Join-Path $folder 'test-draft.txt'),'My saved draft')
+          $client = $app.GetType('OfficeUpdates',$true)
+          $null = [IO.Directory]::CreateDirectory($updateDir)
+          $key = Join-Path $updateDir 'access.bin'
+          $protected = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($env:UPDATE_READ_TOKEN),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+          Remove-Item Env:UPDATE_READ_TOKEN
+          [IO.File]::WriteAllBytes($key,$protected)
+          $client.GetMethod('Start',$flags).Invoke($null,$null)
+          $command = $client.GetMethod('Command',$flags)
+          $until = (Get-Date).AddSeconds(100)
+          do {
+            Start-Sleep -Milliseconds 500
+            $state = $command.Invoke($null,[object[]]@($null,'status'))
+          } while ($state.StartsWith('1|1|1|') -and (Get-Date) -lt $until)
+          $pending = $client.GetField('pending',$flags).GetValue($null)
+          if (!$pending) { throw "No update staged. $state" }
+          if ("sha256:$((Get-FileHash -LiteralPath $pending).Hash)" -ne $env:EXPECTED_DIGEST) { throw 'Staged update differs from release' }
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.0.0') { throw 'Application changed before exit' }
+          Write-Host 'Verified startup download with private access. Existing version unchanged before exit.'
+          $client.GetMethod('OnExit',$flags).Invoke($null,$null)
+      - name: Verifiera installerad version, sparat utkast och ny versionskontroll
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
+          $installed = Join-Path $folder 'Zagros Office.exe'
+          $until = (Get-Date).AddSeconds(75)
+          do {
+            Start-Sleep -Seconds 1
+            $current = [Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion
+            $version = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SkrivrumEditor' -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
+          } until (($current -eq "$env:EXPECTED_VERSION.0" -and $version -eq $env:EXPECTED_VERSION) -or (Get-Date) -gt $until)
+          if ($version -ne $env:EXPECTED_VERSION -or $current -ne "$env:EXPECTED_VERSION.0") { throw "Unexpected installed version $current and registry value $version" }
+          if ("sha256:$((Get-FileHash $installed).Hash)" -ne $env:EXPECTED_DIGEST) { throw 'Installed EXE differs from GitHub release' }
+          if ([IO.File]::ReadAllText((Join-Path $folder 'test-draft.txt')) -ne 'My saved draft') { throw 'Draft changed' }
+          $html = [IO.File]::ReadAllText((Join-Path $folder 'Zagros Office.html'))
+          if (!$html.Contains("version: '$version'")) { throw 'Outdated HTML' }
+          Write-Host "Installed $version with matching EXE and HTML. Draft preserved."
+          $client = [Reflection.Assembly]::LoadFrom($installed).GetType('OfficeUpdates',$true)
+          $flags = [Reflection.BindingFlags]'Static,NonPublic'
+          $result = $client.GetMethod('Check',$flags).Invoke($null,[object[]]@(0))
+          if ($result -notlike 'Ingen nyare publicerad version*' -or $client.GetField('pending',$flags).GetValue($null)) { throw "Unexpected result after update: $result" }
+          Write-Host 'Second check passed. No repeated installation.'
+      - name: Radera tillfällig GitHub-åtkomst
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+            $key = Join-Path $env:LOCALAPPDATA 'Zagros Office\Updates\access.bin'
+            if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key }
+          }
