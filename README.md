@@ -17,8 +17,9 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
-### Version 25.0.0
+### Version 25.0.1
 
+- Uppgraderingen slutförs även om Windows håller kvar den tillfälliga WebView2-filen.
 - Ljust tema som standard i alla tre programdelar. Tidigare temaval bevaras.
 - Skriv med centrerat dokumentnamn på breda skärmar, infällbara sidopaneler och förhandsvisning av formatmallar.
 - Windows kan hämta och verifiera nya utgåvor automatiskt. Installationen sker efter avslutat arbete. Det privata projektet kräver läsåtkomst via GitHub.
@@ -92,11 +93,11 @@ Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 
 Om en ny version håller på att byggas kan du alltid [hämta den senaste färdiga utgåvan](https://github.com/Sevenulgu/Zagros-Office/releases/latest).
 
 
-- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.0.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.0.0/Zagros-Office-25.0.0-Installera.exe)
-- **ZIP-paket:** [Ladda ner Zagros Office 25.0.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.0.0/Zagros-Office-25.0.0-Windows.zip)
+- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.0.1-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.0.1/Zagros-Office-25.0.1-Installera.exe)
+- **ZIP-paket:** [Ladda ner Zagros Office 25.0.1 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.0.1/Zagros-Office-25.0.1-Windows.zip)
 - **Senaste versionen på GitHub:** [https://github.com/Sevenulgu/Zagros-Office/releases/latest](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
 
-Stäng tidigare versioner och kör **Zagros-Office-25.0.0-Installera.exe** direkt (eller extrahera **Zagros-Office-25.0.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner och kör **Zagros-Office-25.0.1-Installera.exe** direkt (eller extrahera **Zagros-Office-25.0.1-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 

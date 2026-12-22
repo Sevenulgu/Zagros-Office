@@ -186,7 +186,15 @@ internal static class Skrivrum {
                 if(previous[i])File.Replace(Path.Combine(stage,"old"+i),to,null);else File.Delete(to);
             }}catch{cleanup=false;throw new IOException("Uppdateringen avbröts. Tidigare programfiler finns i "+stage+".");}
             throw;
-        }finally{if(cleanup&&Directory.Exists(stage))Directory.Delete(stage,true);}
+        }finally{
+            // The runtime can keep the probed WebView2 loader mapped on Windows on ARM.
+            // A locked temporary file must not interrupt registration or mask a rollback.
+            if(cleanup && Directory.Exists(stage)){
+                try { Directory.Delete(stage,true); }
+                catch(IOException ex){ Debug.WriteLine(ex.Message); }
+                catch(UnauthorizedAccessException ex){ Debug.WriteLine(ex.Message); }
+            }
+        }
     }
     static bool OwnedLegacyLauncher(string path) {
         if(!File.Exists(path))return false;
