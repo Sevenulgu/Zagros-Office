@@ -1,0 +1,116 @@
+name: Testa den publicerade uppdateringen från 25.0.1 till 25.1.0
+on:
+  push:
+    branches: ['verification/25-0-1-to-25-1-0']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - name: Kontrollera versioner och verifiera hämtade filer
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $repo='Sevenulgu/Zagros-Office'
+          $latest=gh api "repos/$repo/releases/latest" | ConvertFrom-Json
+          if ($latest.tag_name -ne 'v25.1.0' -or $latest.draft -or $latest.prerelease) { throw 'Unexpected stable version' }
+          $exe=$latest.assets | Where-Object name -eq 'Zagros-Office-25.1.0-Installera.exe'
+          if (!$exe.digest) { throw 'Missing release digest' }
+          Write-Host "Stable $($latest.tag_name), release $($latest.id), $($exe.name) $($exe.digest)"
+          $exe.digest | Set-Content -Path expected.txt -Encoding ascii
+          function Get-VerifiedPackage($tag,$name) {
+            $r=gh api "repos/$repo/releases/tags/$tag" | ConvertFrom-Json
+            $asset=$r.assets | Where-Object name -eq $name
+            if (!$asset.digest) { throw 'Missing release metadata' }
+            gh release download $tag --repo $repo --pattern $name
+            if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+            $hash=(Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ("sha256:$hash" -ne $asset.digest) { throw 'Release digest mismatch' }
+            Write-Host "Verified $name $hash"
+          }
+          Get-VerifiedPackage v25.0.1 Zagros-Office-25.0.1-Installera.exe
+          Get-VerifiedPackage v25.1.0 Zagros-Office-25.1.0-Windows.zip
+          Expand-Archive -LiteralPath Zagros-Office-25.1.0-Windows.zip -DestinationPath extracted
+          $inZip=(Get-FileHash -LiteralPath (Join-Path 'extracted' $exe.name) -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ("sha256:$inZip" -ne $exe.digest) { throw 'ZIP installer mismatch' }
+      - name: Installera 25.0.1 på en ren Windows-maskin
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $dest=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
+          if (Test-Path $dest) { throw 'Expected a clean runner' }
+          $from=(Resolve-Path .\Zagros-Office-25.0.1-Installera.exe).Path
+          $a=[Reflection.Assembly]::LoadFrom($from)
+          if ($a.GetName().Version.ToString() -ne '25.0.1.0') { throw 'Wrong starting version' }
+          $a.GetType('Skrivrum',$true).GetMethod('InstallFiles',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($dest))
+          $installed=Join-Path $dest 'Zagros Office.exe'
+          if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $from).Hash) { throw 'Install mismatch' }
+          Set-Content -Path (Join-Path $dest 'verification.txt') -Value 'preserve'
+          Write-Host "Installed $([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion)"
+      - name: Kör Start och OnExit i den installerade versionen mot GitHub
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          Add-Type -AssemblyName System.Security
+          Add-Type -AssemblyName System.Windows.Forms
+          $dir=Join-Path $env:LOCALAPPDATA 'Zagros Office\Updates'
+          $key=Join-Path $dir 'access.bin'
+          if (Test-Path $dir) { throw 'Expected a new update profile' }
+          [void][IO.Directory]::CreateDirectory($dir)
+          $installed=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office\Zagros Office.exe'
+          $a=[Reflection.Assembly]::LoadFrom($installed)
+          $t=$a.GetType('OfficeUpdates',$true)
+          $flags=[Reflection.BindingFlags]'Static,NonPublic'
+          try {
+            [IO.File]::WriteAllBytes($key,[Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($env:GH_TOKEN),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))
+            Remove-Item Env:\GH_TOKEN
+            $t.GetMethod('Start',$flags).Invoke($null,$null)
+            $until=[DateTime]::UtcNow.AddSeconds(90)
+            do {
+              Start-Sleep -Milliseconds 500
+              $state=$t.GetMethod('Command',$flags).Invoke($null,[object[]]@($null,'status'))
+            } while ($state.StartsWith('1|1|1|') -and [DateTime]::UtcNow -lt $until)
+            Write-Host "25.0.1 updater: $state"
+            $pending=$t.GetField('pending',$flags).GetValue($null)
+            if (!$pending -or !$state.StartsWith('1|1|0|')) { throw 'No verified automatic update' }
+            $hash=(Get-FileHash -LiteralPath $pending -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ("sha256:$hash" -ne (Get-Content expected.txt)) { throw 'Pending file is not the GitHub release' }
+            if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.1.0') { throw 'Changed before shutdown' }
+          } finally {
+            if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Force }
+          }
+          $t.GetMethod('OnExit',$flags).Invoke($null,$null)
+      - name: Kontrollera automatisk installation och att ingen ny uppdatering erbjuds
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $dest=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
+          $installed=Join-Path $dest 'Zagros Office.exe'
+          $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SkrivrumEditor'
+          $until=[DateTime]::UtcNow.AddSeconds(50)
+          do {
+            Start-Sleep -Milliseconds 500
+            $v=(Get-ItemProperty -LiteralPath $reg -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
+          } while ($v -ne '25.1.0' -and [DateTime]::UtcNow -lt $until)
+          if ($v -ne '25.1.0') { throw 'Missing installed registry version' }
+          $hash=(Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ("sha256:$hash" -ne (Get-Content expected.txt)) { throw 'Unexpected installed executable' }
+          if ((Get-Content (Join-Path $dest 'verification.txt')) -ne 'preserve') { throw 'Missing sentinel' }
+          if (!(Select-String -Quiet -SimpleMatch "version: '25.1.0'" -LiteralPath (Join-Path $dest 'Zagros Office.html'))) { throw 'Outdated HTML' }
+          $a=[Reflection.Assembly]::LoadFrom($installed)
+          $version=$a.GetName().Version
+          if ($version.ToString() -ne '25.1.0.0') { throw 'Wrong version after shutdown' }
+          $latest=gh api repos/Sevenulgu/Zagros-Office/releases/latest
+          if ($LASTEXITCODE -ne 0) { throw 'Update recheck failed' }
+          $argsList=[object[]]@([Text.Encoding]::UTF8.GetBytes(($latest -join ' ')),$version,$null)
+          $result=$a.GetType('OfficeUpdates',$true).GetMethod('SelectAsset',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,$argsList)
+          if ($null -ne $result) { throw 'Update loop' }
+          Write-Host "PASS verified 25.0.1 -> $version on shutdown, installed SHA256 $hash, registry $v, HTML, sentinel and no repeat update."
