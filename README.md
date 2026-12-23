@@ -5,7 +5,7 @@
 
 | Version | Status | Nedladdning |
 | --- | --- | --- |
-| **25.0.1** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
+| **25.1.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
 <!-- /zagros-versions -->
 
 Logga in på GitHub med ett konto som har tillgång till projektet. Välj den publicerade utgåvan för vanlig användning. Testpaket är tillfälliga och innehåller en installationsfil i ett ZIP-arkiv.
