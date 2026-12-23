@@ -46,7 +46,7 @@ jobs:
           $from=(Resolve-Path .\Zagros-Office-25.0.1-Installera.exe).Path
           $a=[Reflection.Assembly]::LoadFrom($from)
           if ($a.GetName().Version.ToString() -ne '25.0.1.0') { throw 'Wrong starting version' }
-          $a.GetType('Skrivrum',$true).GetMethod('InstallFiles',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($dest))
+          $a.GetType('Skrivrum',$true).GetMethod('InstallFiles',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,[string[]]@($dest))
           $installed=Join-Path $dest 'Zagros Office.exe'
           if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $from).Hash) { throw 'Install mismatch' }
           Set-Content -Path (Join-Path $dest 'verification.txt') -Value 'preserve'
