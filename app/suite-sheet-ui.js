@@ -498,7 +498,7 @@ const SheetUI=(()=>{
    const accept=()=>{hideSuggest();nav(1,0,false)};val.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();accept()}else if(e.key==='Escape'){e.preventDefault();cancelFormula()}};
    const cancel=action('Avbryt inmatning',cancelFormula,'x'),ok=action('Bekräfta inmatning',accept,'check');for(const b of [cancel,ok]){b.setAttribute('aria-label',b.textContent);b.title=b.textContent;b.lastChild.remove();b.onmousedown=e=>e.preventDefault()}
    const fx=action('Infoga funktion',()=>SheetCommands.create(api).formula());fx.setAttribute('aria-label','Infoga funktion');fx.title='Infoga funktion';fx.textContent='ƒx';fx.disabled=val.readOnly;formula.append(addr,cancel,ok,fx,val);view.append(formula);
-   const scroll=node('div',undefined,'grid-scroll');scroll.id='suiteScroll';const table=node('table');table.id='suiteGrid';table.setAttribute('aria-label',s.name);table.classList.toggle('no-grid',s.gridlines===false);table.style.zoom=(s.zoom||100)/100;
+   const scroll=node('div',undefined,'grid-scroll');scroll.id='suiteScroll';const table=node('table');table.id='suiteGrid';table.setAttribute('aria-label',s.name);table.classList.toggle('no-grid',s.gridlines===false);table.style.zoom=(window.ZagrosView?.sheetZoom(s)||s.zoom||100)/100;
    // Click cell to insert cell reference while writing a formula in the formula bar
    table.addEventListener('pointerdown',e=>{
      if(document.activeElement!==val||val.readOnly||!val.value.startsWith('='))return;

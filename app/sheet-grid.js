@@ -124,7 +124,7 @@ const SheetGrid=(()=>{
       return result;
     }
     draw();
-    SheetPointer.attach(table,scroll,{...a,selection:()=>({...a.selection(),window:a.window(),x:scroll.scrollLeft,y:scroll.scrollTop}),range,header,pan,commands,writable,size:(axis,i)=>G.size(s,axis,i),zoom:()=>(s.zoom||100)/100,
+    SheetPointer.attach(table,scroll,{...a,selection:()=>({...a.selection(),window:a.window(),x:scroll.scrollLeft,y:scroll.scrollTop}),range,header,pan,commands,writable,size:(axis,i)=>G.size(s,axis,i),zoom:()=>(window.ZagrosView?.sheetZoom(s)||s.zoom||100)/100,
       axisSelection:(axis,i)=>selectedHeader(axis,i)?m.limits(axis):[i,i],axisAnchor:(axis,i)=>a.selection().kind===axis?a.selection().anchor:i,
       hasHeader:selectedHeader,contains:key=>contained(C.coords(key),a.bounds()),sizePreview:sizes,resize:m.resize,fit:m.fit,fill:m.fill,
       restore:sel=>{a.set(sel.start,sel.end,sel.kind,sel.anchor);preview=null;

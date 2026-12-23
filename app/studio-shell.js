@@ -59,7 +59,7 @@ const OfficeStudio = (() => {
     }
     syncToggles();
   });
-  dockButton('Projekt och verktyg (Ctrl+Skift+P)','layout-template',()=>Work24.open()).id='work24';
+  dockButton('Projekt och verktyg (Ctrl+Skift+P)','layers',()=>Work24.open()).id='work24';
   dock.append(node('div', undefined, 'studio-dock-spacer'));
   dockButton('Kommandopalett (Ctrl+K)','command',()=>window.ZagrosEnhancements?.openCommandPalette());
   dockButton('Versionshistorik','history',()=>window.ZagrosEnhancements?.openSnapshots());
