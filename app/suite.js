@@ -111,7 +111,7 @@ const PapyraSuite=(()=>{
    ['Sök efter uppdateringar',()=>window.ZagrosEnhancements?.checkUpdates(),'refresh-cw']];
    RibbonTools.choices(modes[kind].name+' · Zagros Office '+PapyraRelease.version,items);body.append(node('p','Utgivare: '+PapyraRelease.publisher,'dlg-note'))}
  function render(){const s=model();if(!s)return;const oldBar=host.querySelector('.suite-ribbon'),oldView=host.querySelector('.suite-surface');const bar=node('div',undefined,'suite-ribbon');bar.setAttribute('aria-label',modes[s.kind].name+' – verktyg');
-   const view=node('div',undefined,'suite-surface');if(oldBar&&oldView){oldBar.replaceWith(bar);oldView.replaceWith(view)}else host.append(bar,view);if(!footer.isConnected)host.append(footer);modes[s.kind].editor.render(view,bar);updateStatus()}
+   const view=node('div',undefined,'suite-surface');if(oldBar&&oldView){oldBar.replaceWith(bar);oldView.replaceWith(view)}else host.append(bar,view);if(!footer.isConnected)host.append(footer);modes[s.kind].editor.render(view,bar);updateStatus();window.ZagrosView?.sync()}
  function updateStatus(){const s=model();if(!s)return;const state=modes[s.kind].editor.status();statusMode.textContent=state[0];statusDetail.textContent=state[1];}
  const newAuto=new MutationObserver(()=>{$('suiteAuto')?.setAttribute('aria-checked',$('autosaveOriginal').getAttribute('aria-checked'))});newAuto.observe($('autosaveOriginal'),{attributes:true,attributeFilter:['aria-checked']});
  function mountSuite(){if(!document.querySelector('.studio-dock'))return;const kind=model()?.kind;document.body.classList.toggle('suite-mode',!!kind);document.body.dataset.office=kind||'word';host.hidden=!kind;host.replaceChildren();print.replaceChildren();if(kind){modes[kind].editor.reset();render()}}
