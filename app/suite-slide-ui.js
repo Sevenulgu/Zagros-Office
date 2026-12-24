@@ -743,7 +743,7 @@ const SlideUI=(()=>{
      case 'Design':
        group('Placering',studio('Objektplacering','Objektplacering','layout-template'));group('Bilddesign',picker(true),picker(false),color('Bakgrund',slide().bg,v=>change({...slide(),bg:v,bgChanged:true})),action('Sidmall & bildnummer',masterDialog,'tag'));break;
      case 'Bildspel':
-       group('Manus',studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta med bildöversikt',()=>presentFrom(0,{overview:true}),'layout-grid'),action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
+       group('Manus',action('Åhörarkopior',()=>Zagros254.handouts(),'printer'),studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta med bildöversikt',()=>presentFrom(0,{overview:true}),'layout-grid'),action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
      case 'Visa':
        group('Granska',action('Kontrollera presentationen',reviewDeck,'check-square'),studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action(lightTable?'Stäng bildsorterare':'Bildsorterare',()=>toggleLightTable(),'layout-grid'),action(showGrid?'Dölj stödrutnät':'Stödrutnät',()=>toggleGrid(),'grid'),select('Bildzoom',[['fit','Anpassa'],['75','75 %'],['100','100 %'],['125','125 %']],slideZoom,v=>{setZoom(v);ZagrosView.sync()}),action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
          action('Gå till bildminiatyrerna',()=>activeThumb()?.focus(),'panels-top-left'),action('Växla ljust/mörkt tema',()=>window.ZagrosEnhancements?.toggleTheme(),'sun'));break;
@@ -898,6 +898,7 @@ const SlideUI=(()=>{
    }
    else{
      OfficeStudio.group(ins,'Bildinställningar');
+     OfficeStudio.action(ins,'Åhörarkopior','printer',Zagros254.handouts);
      ins.append(color('Bakgrundsfärg',s.bg||'#ffffff',v=>change({...s,bg:v,bgChanged:true})),
        select('Bildövergång',[['','Ingen övergång'],['fade','Tona'],['push','Skjut'],['wipe','Svep']],s.transition||'',v=>change({...s,transition:v,transitionChanged:true})),
        action(s.hidden?'Visa bild i bildspel':'Dölj bild i bildspel',()=>change({...s,hidden:!s.hidden,hiddenChanged:true}),s.hidden?'eye':'eye-off'));

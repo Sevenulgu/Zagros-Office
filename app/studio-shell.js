@@ -33,6 +33,7 @@ const OfficeStudio = (() => {
   panel.id = 'studioPanel';
   const moduleLabel = $('activeEditorLabel');
   const badge = node('span', undefined, 'studio-badge');
+  badge.append($('suiteHome').querySelector('img'));
   $('suiteHome').replaceChildren(badge);
   root.append(dock, panel);
   const mode = () => root.dataset.office || 'word';
@@ -217,6 +218,7 @@ const OfficeStudio = (() => {
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
     group(panel,'Granska texten');
+    action(panel,'Ordna avsnitt','list-tree',Zagros254.sections);
     action(panel,'Kontrollera stavningen','spell-check',()=>$('spell').click());
     action(panel,'Sök och ersätt','search',()=>$('search').click());
     action(panel,'Läs upp högt','volume-2',()=>window.WriterPro?.startReadAloud());
@@ -273,6 +275,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    action(panel,'Datakort','table-2',()=>Zagros254.records(api));
     action(panel,'Snabbanalys','activity',()=>Zagros253.analysis(api));
     action(panel,'Sammanfatta markeringen','list',commands.summary);
     group(panel,'Bearbeta data');
@@ -391,7 +394,7 @@ const OfficeStudio = (() => {
     const hideSupport=getItem('support-hidden-'+kind);
     root.classList.toggle('studio-no-support',hideSupport==null ? writer : hideSupport==='true');
     requestAnimationFrame(()=>resize());
-    badge.replaceChildren(Zagros253.emblem(kind));
+    badge.title='Zagros Office · Öppna startsidan';
     moduleLabel.textContent='Zagros Office · '+name;
     sectionHeading.textContent=heading;
     headingSearch.hidden = kind !== 'word';

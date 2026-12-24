@@ -144,8 +144,12 @@ const PapyraSuite=(()=>{
  },true);
  const printRules=node('style');document.head.append(printRules);
  window.addEventListener('beforeprint',()=>{const s=model();if(!s)return;
+   print.replaceChildren();
+   if(s.kind==='pptx'&&Zagros254.printHandouts(s,print)){
+     printRules.textContent='@page{size:A4 portrait;margin:0}';return;
+   }
    printRules.textContent=s.kind==='pptx'?'@page{size:254mm '+(254*s.cy/s.cx)+'mm;margin:0}':'@page{size:A4 '+(SheetUI.orientation()==='landscape'?'landscape':'portrait')+';margin:10mm}';
-   print.replaceChildren();modes[s.kind].editor.printView(print)});
+   modes[s.kind].editor.printView(print)});
  window.addEventListener('afterprint',()=>{print.replaceChildren();printRules.textContent=''});
  document.addEventListener('officestudioready',()=>{if(doc)mountSuite()},{once:true});
  return {updateStatus,importInto,restoreSlideMedia,exportFile,create,render,commit,action,select,color};
