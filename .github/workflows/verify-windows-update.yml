@@ -13,23 +13,45 @@ permissions:
 jobs:
   update:
     if: github.repository == 'Sevenulgu/Zagros-Office' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: ['25.0.0', '25.2.0']
     runs-on: windows-2022
     timeout-minutes: 10
     env:
       PYTHONUTF8: '1'
+      BASELINE: ${{ matrix.baseline }}
     steps:
       - name: Hämta källkoden för 25.0.0 med den första uppdateringsklienten
+        if: matrix.baseline == '25.0.0'
         uses: actions/checkout@v4
         with:
           ref: 85c642d1c67ef273671eaa68ca01c2291cce5c61
           persist-credentials: false
       - uses: actions/setup-python@v5
+        if: matrix.baseline == '25.0.0'
         with:
           python-version: '3.12'
       - name: Bygg den äldre klienten
+        if: matrix.baseline == '25.0.0'
         run: |
           python -m pip install pillow
           python build/package.py
+      - name: Hämta originalinstallationen från v25.2.0
+        if: matrix.baseline == '25.2.0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "Zagros-Office-$env:BASELINE-Installera.exe"
+          gh release download "v$env:BASELINE" --repo $env:GITHUB_REPOSITORY --pattern $name --dir out
+          if ($LASTEXITCODE) { throw 'Baseline download failed' }
+          # SHA-256 from the Defender-verified 25.2.0 release build, run 51581373038.
+          $expected = '40A355593703CA003A8317341865D172C9E17E1C3E1FE348C07F3A5175B8DBB5'
+          if ((Get-FileHash -LiteralPath (Join-Path 'out' $name)).Hash -ne $expected) { throw 'Unexpected baseline installer' }
+          Write-Host "Verified original installer $name"
       - name: Kontrollera senaste stabila utgåvan och båda filerna
         shell: pwsh
         env:
@@ -75,12 +97,12 @@ jobs:
           $folder = Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
           $updateDir = Join-Path $env:LOCALAPPDATA 'Zagros Office\Updates'
           if ((Test-Path $folder) -or (Test-Path $updateDir)) { throw 'Expected a clean Windows profile' }
-          $old = (Resolve-Path 'out\Zagros-Office-25.0.0-Installera.exe').Path
+          $old = (Resolve-Path "out\Zagros-Office-$env:BASELINE-Installera.exe").Path
           $app = [Reflection.Assembly]::LoadFrom($old)
           $flags = [Reflection.BindingFlags]'Static,NonPublic'
           $app.GetType('Skrivrum',$true).GetMethod('InstallFiles',$flags).Invoke($null,[string[]]@($folder))
           $installed = Join-Path $folder 'Zagros Office.exe'
-          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.0.0') { throw 'Missing baseline' }
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne "$env:BASELINE.0") { throw 'Missing baseline' }
           [IO.File]::WriteAllText((Join-Path $folder 'test-draft.txt'),'My saved draft')
           $client = $app.GetType('OfficeUpdates',$true)
           $null = [IO.Directory]::CreateDirectory($updateDir)
@@ -98,8 +120,9 @@ jobs:
           $pending = $client.GetField('pending',$flags).GetValue($null)
           if (!$pending) { throw "No update staged. $state" }
           if ("sha256:$((Get-FileHash -LiteralPath $pending).Hash)" -ne $env:EXPECTED_DIGEST) { throw 'Staged update differs from release' }
-          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne '25.0.0.0') { throw 'Application changed before exit' }
-          Write-Host 'Verified startup download with private access. Existing version unchanged before exit.'
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne "$env:BASELINE.0") { throw 'Application changed before exit' }
+          if ($env:BASELINE -eq '25.2.0' -and !$state.EndsWith("|$env:EXPECTED_VERSION|ready")) { throw 'Missing update notification' }
+          Write-Host "Verified startup download from $env:BASELINE to $env:EXPECTED_VERSION with private access. Existing version unchanged before exit."
           $client.GetMethod('OnExit',$flags).Invoke($null,$null)
       - name: Verifiera installerad version, sparat utkast och ny versionskontroll
         shell: powershell
