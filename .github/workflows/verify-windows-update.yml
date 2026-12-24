@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        baseline: ['25.0.0', '25.2.0']
+        baseline: ['25.0.0', '25.2.0', '25.3.0']
     runs-on: windows-2022
     timeout-minutes: 10
     env:
@@ -38,8 +38,8 @@ jobs:
         run: |
           python -m pip install pillow
           python build/package.py
-      - name: Hämta originalinstallationen från v25.2.0
-        if: matrix.baseline == '25.2.0'
+      - name: Hämta originalinstallationen från v${{ matrix.baseline }}
+        if: matrix.baseline != '25.0.0'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,8 +48,13 @@ jobs:
           $name = "Zagros-Office-$env:BASELINE-Installera.exe"
           gh release download "v$env:BASELINE" --repo $env:GITHUB_REPOSITORY --pattern $name --dir out
           if ($LASTEXITCODE) { throw 'Baseline download failed' }
-          # SHA-256 from the Defender-verified 25.2.0 release build, run 51581373038.
-          $expected = '40A355593703CA003A8317341865D172C9E17E1C3E1FE348C07F3A5175B8DBB5'
+          # Installer digests recorded in the corresponding Defender-verified release jobs.
+          $digests = @{
+            '25.2.0' = '40A355593703CA003A8317341865D172C9E17E1C3E1FE348C07F3A5175B8DBB5' # 51581373038
+            '25.3.0' = '503ACACE7C426475F02A02221373FFF78EFC6A8E2CEA6D0A37BAF5B8E1EDCD12' # 51620177968
+          }
+          $expected = $digests[$env:BASELINE]
+          if (!$expected) { throw 'No verified baseline digest' }
           if ((Get-FileHash -LiteralPath (Join-Path 'out' $name)).Hash -ne $expected) { throw 'Unexpected baseline installer' }
           Write-Host "Verified original installer $name"
       - name: Kontrollera senaste stabila utgåvan och båda filerna
@@ -121,7 +126,7 @@ jobs:
           if (!$pending) { throw "No update staged. $state" }
           if ("sha256:$((Get-FileHash -LiteralPath $pending).Hash)" -ne $env:EXPECTED_DIGEST) { throw 'Staged update differs from release' }
           if ([Diagnostics.FileVersionInfo]::GetVersionInfo($installed).FileVersion -ne "$env:BASELINE.0") { throw 'Application changed before exit' }
-          if ($env:BASELINE -eq '25.2.0' -and !$state.EndsWith("|$env:EXPECTED_VERSION|ready")) { throw 'Missing update notification' }
+          if ($env:BASELINE -ne '25.0.0' -and !$state.EndsWith("|$env:EXPECTED_VERSION|ready")) { throw 'Missing update notification' }
           Write-Host "Verified startup download from $env:BASELINE to $env:EXPECTED_VERSION with private access. Existing version unchanged before exit."
           $client.GetMethod('OnExit',$flags).Invoke($null,$null)
       - name: Verifiera installerad version, sparat utkast och ny versionskontroll
