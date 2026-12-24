@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        baseline: ['25.0.0', '25.2.0', '25.3.0']
+        baseline: ['25.0.0', '25.2.0', '25.3.0', '25.4.0']
     runs-on: windows-2022
     timeout-minutes: 10
     env:
@@ -52,6 +52,7 @@ jobs:
           $digests = @{
             '25.2.0' = '40A355593703CA003A8317341865D172C9E17E1C3E1FE348C07F3A5175B8DBB5' # 51581373038
             '25.3.0' = '503ACACE7C426475F02A02221373FFF78EFC6A8E2CEA6D0A37BAF5B8E1EDCD12' # 51620177968
+            '25.4.0' = '3578895AFD66CD484D4F52B614F6F873CFC14E69904C92E7A964BD56FB3CB78C' # 51625487562
           }
           $expected = $digests[$env:BASELINE]
           if (!$expected) { throw 'No verified baseline digest' }
