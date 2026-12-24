@@ -508,7 +508,7 @@ const Tools24=(()=>{
    const o=a.item();
    if(o){
      const jump=select([['','Ingen länk'],...a.deck().slides.flatMap((s,i)=>s.hidden||s===a.slide()?[]:[[s.path,'Bild '+(i+1)]])],o.jump24||'');
-     p.append(field('Vid klick i bildspelet',jump),btn('Spara bildlänk',()=>{a.patch({jump24:jump.value},{});dialog.close()}));
+     p.append(field('Vid klick i bildspelet',jump),btn('Spara bildlänk',()=>{a.patch({jump24:jump.value},{jump24:true});dialog.close()}));
      const d=o.motion24||{x:-25,y:0,duration:600,delay:0};
      const fields=[['Startläge i sidled (%)','x'],['Startläge i höjd (%)','y'],['Längd (ms)','duration'],['Start efter (ms)','delay']];
      const form=div('w24grid'),inputs={};

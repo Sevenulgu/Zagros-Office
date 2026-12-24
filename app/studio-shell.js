@@ -217,6 +217,7 @@ const OfficeStudio = (() => {
     }
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
+    Zagros255.feature(panel,'word');
     group(panel,'Granska texten');
     action(panel,'Ordna avsnitt','list-tree',Zagros254.sections);
     action(panel,'Kontrollera stavningen','spell-check',()=>$('spell').click());
@@ -275,6 +276,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    Zagros255.feature(panel,'xlsx');
     action(panel,'Datakort','table-2',()=>Zagros254.records(api));
     action(panel,'Snabbanalys','activity',()=>Zagros253.analysis(api));
     action(panel,'Sammanfatta markeringen','list',commands.summary);

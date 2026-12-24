@@ -491,6 +491,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Bildspel från text', 'Skriv · Infoga', 'slide-play', () => Zagros255.fromText());
       add('Ordna avsnitt', 'Skriv · Referenser', 'list-tree', () => Zagros254.sections());
       add('Försättsblad', 'Skriv · Infoga', 'file-text', () => Zagros253.cover());
       add('Läs med radfokus', 'Skriv · Visa', 'book-open', () => Zagros252.reader());
@@ -503,6 +504,7 @@ const ZagrosEnhancements = (() => {
     } else if (mode === 'xlsx') {
       add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Tabellstilar', 'Kalkyl · Data', 'table-2', () => Zagros255.table());
       add('Datakort', 'Kalkyl · Data', 'table-2', () => Zagros254.records());
       add('Snabbanalys', 'Kalkyl · Data', 'activity', () => Zagros253.analysis());
       add('Ta bort dubbletter', 'Kalkyl · Data', 'copy-x', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).removeDuplicates(); });
@@ -533,6 +535,7 @@ const ZagrosEnhancements = (() => {
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
+      add('Klickbar agenda', 'Presentera · Infoga', 'list-tree', () => Zagros255.agenda());
       add('Åhörarkopior', 'Presentera · Bildspel', 'printer', () => Zagros254.handouts());
       add('Starta med bildöversikt', 'Presentera · Bildspel', 'layout-grid', () => SlideUI.presentFrom(0,{overview:true}));
       add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
