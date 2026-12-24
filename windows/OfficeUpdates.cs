@@ -22,6 +22,10 @@ internal static class OfficeUpdates {
     static readonly object Gate = new object();
     static bool busy;
     static int revision;
+    internal static event Action StateChanged;
+    static string offered;
+    static bool accessDenied;
+    static void Publish() { var handler = StateChanged; if (handler != null) handler(); }
     static string pending, digest, status = "Ingen kontroll har slutförts ännu.";
     static System.Windows.Forms.Timer timer;
     static bool Enabled { get { return !File.Exists(Off); } }
@@ -124,8 +128,10 @@ internal static class OfficeUpdates {
             if (asset == null) return "Ingen nyare publicerad version finns.";
             lock (Gate) {
                 if (ticket != revision) return "";
-                status = "Hämtar version " + next.ToString(3) + " …";
+                offered = next.ToString(3);
+                status = "Hämtar version " + offered + " …";
             }
+            Publish();
             byte[] data = Download("assets/" + asset.id,token,true,(int)asset.size);
             if (data.Length != asset.size) throw new InvalidDataException("Ofullständig hämtning.");
             using (var stream = new MemoryStream(data)) Verify(stream,asset.digest);
@@ -145,8 +151,10 @@ internal static class OfficeUpdates {
             var response = e.Response as HttpWebResponse;
             if (response != null) {
                 using (response) {
-                    if ((int)response.StatusCode==401 || (int)response.StatusCode==404 || (int)response.StatusCode==403)
+                    if ((int)response.StatusCode==401 || (int)response.StatusCode==404 || (int)response.StatusCode==403) {
+                        lock (Gate) { if (ticket == revision) accessDenied = true; }
                         return "GitHub nekade åtkomst. Kontrollera läsbehörigheten för Zagros-Office eller försök senare.";
+                    }
                 }
             }
             return "Kunde inte nå GitHub. Försök igen när du är ansluten.";
@@ -166,7 +174,7 @@ internal static class OfficeUpdates {
         lock (Gate) {
             if (busy || pending != null || !Enabled) return;
             int ticket = revision;
-            busy = true;
+            busy = true; offered = null; accessDenied = false;
             status = "Söker efter nya utgåvor …";
             Task.Run(()=>{
                 var result = Check(ticket);
@@ -175,13 +183,14 @@ internal static class OfficeUpdates {
                     if (ticket == revision) status = result;
                     else if (Enabled && File.Exists(Key)) Begin();
                 }
+                Publish();
             });
         }
     }
     static void Reset(string message) {
         lock (Gate) {
             revision++;
-            pending = digest = null;
+            pending = digest = offered = null; accessDenied = false;
             status = message;
         }
     }
@@ -220,7 +229,8 @@ internal static class OfficeUpdates {
         } catch (InvalidDataException e) { error=e.Message; }
         catch { error="Det gick inte att spara inställningen på datorn."; }
         lock (Gate) return (Enabled?"1":"0")+"|"+(File.Exists(Key)?"1":"0")+"|"+(busy?"1":"0")+"|"+
-            (error ?? (!Enabled ? "Automatiska uppdateringar är avstängda." : status));
+            (error ?? (!Enabled ? "Automatiska uppdateringar är avstängda." : status))+"|"+offered+"|"+
+            (pending != null ? "ready" : accessDenied ? "access" : busy ? "checking" : "idle");
     }
 
     // Only the in-memory result of this session's trusted API response may be launched.

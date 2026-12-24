@@ -491,6 +491,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Läs med radfokus', 'Skriv · Visa', 'book-open', () => Zagros252.reader());
       add('Fokusläge', 'Skriv · Visa', 'scan', () => $('focus').click());
       if (typeof WriterProductivity !== 'undefined') {
         for (const e of WriterProductivity.entries) {
@@ -498,6 +499,7 @@ const ZagrosEnhancements = (() => {
         }
       }
     } else if (mode === 'xlsx') {
+      add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
       add('Ta bort dubbletter', 'Kalkyl · Data', 'copy-x', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).removeDuplicates(); });
       add('Text till kolumner (dela text)', 'Kalkyl · Data', 'split', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).textToColumns(); });
