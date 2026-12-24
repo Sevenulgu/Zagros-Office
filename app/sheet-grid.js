@@ -8,8 +8,9 @@ const SheetGrid=(()=>{
     const range=(first,last)=>{a.set(first,last);paint();};
     const contained=(p,r)=>p.row>=r.r1&&p.row<=r.r2&&p.col>=r.c1&&p.col<=r.c2;
     function paint(){
-      const r=a.bounds(),last=C.address(r.r2,r.c2),sel=a.selection();
+      const r=a.bounds(),last=C.address(r.r2,r.c2),sel=a.selection(),focus=C.coords(sel.end);
       for(const {cell,p,key} of visible){
+        cell.classList.toggle('cross-cell',!!focus&&(focus.row===p.row||focus.col===p.col));
         const on=contained(p,r);cell.classList.toggle('in-range',on);
         cell.classList.toggle('active-cell',key===sel.end);cell.classList.toggle('fill-preview',!!preview&&contained(p,preview)&&!on);
         cell.tabIndex=key===sel.end?0:-1;cell.setAttribute('aria-selected',String(on));

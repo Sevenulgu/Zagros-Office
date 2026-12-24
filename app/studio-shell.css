@@ -185,7 +185,7 @@
     body .topbar #activeEditorLabel{overflow:hidden;text-overflow:ellipsis}
     body .topbar #save{padding-inline:9px}
   }
-  body .topbar button:not(#save):not(.share-action):not(#suiteHome):not(.ribbon-profile):not(#workspaceSearch):not(#proAssist){
+  body .topbar button:where(:not(#releaseNotice)):not(#save):not(.share-action):not(#suiteHome):not(.ribbon-profile):not(#workspaceSearch):not(#proAssist){
     color:var(--studio-text);background-color:transparent;border:1px solid transparent;border-radius:7px;
   }
   body .topbar button:not(#save):not(.share-action):not(.ribbon-profile):hover,
@@ -1655,4 +1655,205 @@
   body[data-office=pptx] #suiteWorkspace .slide-home-groups button[data-tile]>.ico[data-glyph=plus]{
     background:var(--studio-soft);border-radius:6px
   }
+}
+
+/* 25.2 • Document toolbar, shortcuts and update states */
+@media screen {
+  .update-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body .topbar #releaseNotice[hidden],body .topbar .mac-quick{display:none}
+  body[data-office] .topbar button#releaseNotice:not([hidden]){
+    position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
+    color:#fff;background:#1262c6;border-radius:16px;border:1px solid #0001;gap:6px;padding:0;
+    width:30px;height:30px;min-height:30px;min-width:30px;box-shadow:inset 0 1px #fff3,0 1px 3px #16254420;
+    font-size:12px;font-weight:600;white-space:nowrap
+  }
+  body[data-office] .topbar button#releaseNotice[data-phase=ready]:not([hidden]){background:#087545}
+  body[data-office] .topbar button#releaseNotice[data-phase=access]:not([hidden]){background:var(--studio-hover);color:var(--studio-text);box-shadow:none}
+  .topbar #releaseNotice .ico{width:17px;height:17px;stroke-width:2}
+  .topbar #releaseNotice span{display:none}
+  .topbar #releaseNotice:not([data-phase=access])::after{
+    content:"";position:absolute;right:-2px;top:-2px;border-radius:50%;width:7px;height:7px;
+    background:#ffbe28;border:2px solid var(--studio-surface)
+  }
+  #releaseNotice:hover{filter:brightness(1.09)}
+  body .quick-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin:12px 0 18px}
+  body .quick-list label{display:flex;align-items:center;gap:9px;padding:10px;border-radius:8px;
+    border:1px solid var(--studio-line);color:var(--studio-text);background:var(--studio-card)}
+  body .quick-list label:has(:checked){background:var(--studio-soft);border-color:var(--studio-accent)}
+  body .quick-list label input{width:16px;height:16px;accent-color:var(--studio-accent)}
+  body .quick-list .ico{color:var(--studio-accent);width:18px}
+  body[data-theme=light] .topbar{
+    background:linear-gradient(180deg,#ffffffaf,transparent),color-mix(in srgb,var(--studio-soft) 42%,#edf0f5);
+    border-bottom:1px solid color-mix(in srgb,var(--studio-accent) 15%,#eaeef4)
+  }
+  body[data-theme=light] .topbar #workspaceSearch{
+    background:#ffffffaf;border:1px solid #162c5419;
+    box-shadow:inset 0 1px 2px #172e520a,0 1px #fffa;border-radius:9px
+  }
+  body[data-theme=light] .topbar #workspaceSearch kbd{font-size:10px;color:#535d6f;background:#e6eaf2;border-radius:5px;padding:2px 6px}
+  body .topbar #suiteHome .studio-badge{
+    isolation:isolate;position:relative;overflow:hidden;border-radius:9px;
+    background:linear-gradient(147deg,#ffffff46,transparent 58%),linear-gradient(165deg,var(--studio-strong),var(--studio-strong-end));
+    box-shadow:0 2px 5px #1c355233,inset 0 0 0 1px #0001,inset 0 1px #fff6
+  }
+  .topbar .studio-badge::before,.topbar .studio-badge::after{
+    content:"";position:absolute;z-index:-1;background:#ffffff20;border-radius:30%;
+    width:40px;height:27px;transform:rotate(-35deg);left:6px;top:15px
+  }
+  .topbar .studio-badge::after{top:23px;background:#08214226}
+  body .topbar .studio-badge svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px #12214144)}
+  body .topbar #title{letter-spacing:-.02em}
+  body[data-theme=light] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs){
+    background:#f9fafc;box-shadow:inset 0 -1px #dce1ea;border-bottom:0
+  }
+  body[data-theme=light] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected:not(:hover):not(:focus-visible){
+    color:var(--studio-accent);background:transparent;box-shadow:none;position:relative;font-weight:650
+  }
+  body[data-theme=light] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected::after{
+    content:"";position:absolute;bottom:0;inset-inline:8px;height:3px;border-radius:3px;background:var(--studio-accent)
+  }
+  body[data-theme=light] :is(#format,.suite-command-groups) :is(select,.rib-items button.style-sample){
+    background-color:#fff;box-shadow:0 1px 2px #14284714;border-color:#cdd3dd;border-radius:6px
+  }
+  body[data-theme=light] #format .rib-items .style-sample.sample-h1::before{font-size:18px;font-weight:650}
+  body[data-theme=light] #format .rib-items .style-sample.sample-h2::before{font-size:16px;font-weight:500}
+  body[data-theme=light] #format .rib-items .style-sample.sample-h2::before{color:#2367b4}
+  body :is(.studio-panel,.slide-inspector) .studio-action .ico{width:17px;height:17px;stroke-width:1.75}
+  body .studio-metrics .studio-metric{box-shadow:0 1px 4px #14243808;border-radius:9px}
+  body[data-theme=light] #desk,body[data-theme=light] .slide-stage{
+    background:radial-gradient(ellipse at 50% 35%,#f7f8fb 5%,#e7ebf1 76%,#e2e7ee);
+  }
+  body[data-theme=light] #paper{box-shadow:0 0 0 1px #2036571e,0 2px 4px #172e5214,0 10px 24px #172e5217}
+  body[data-theme=light] .studio-dock{background:#edf1f7}
+  body[data-theme=light] .studio-dock-button[aria-expanded=true]{background:var(--studio-card);box-shadow:0 1px 3px #19345620,inset 0 0 0 1px #15325b19}
+  body[data-theme=light] #docTabs{background:#e8ecf3;box-shadow:inset 0 1px #fff8}
+  body[data-theme=light] #docTabs .doc-tab.active{background:#fff;box-shadow:0 1px 4px #1d2c441c;border-color:#cdd5e0}
+  body #docTabs .doc-tab .tab-label{font-size:12.5px}
+  body .topbar .mac-quick .mac-tool[aria-pressed=true]{background:var(--studio-soft);color:var(--studio-accent)}
+  body .topbar #save .ico,body .topbar #printDocument .ico{stroke-width:1.75}
+}
+@media screen and (min-width:1370px){
+  body[data-office] .topbar .mac-quick{
+    display:flex;order:-5;gap:1px;padding:1px 3px;border:1px solid var(--studio-line);border-radius:8px;
+    background:color-mix(in srgb,var(--studio-card) 64%,transparent);box-shadow:0 1px 2px #10274609
+  }
+  body[data-office] .topbar .mac-quick button.mac-tool{width:28px;height:26px;min-width:0;min-height:0;padding:4px;justify-content:center}
+  body .mac-quick .mac-tool .ico{width:16px;height:16px;stroke-width:1.7}
+  body .mac-quick button:last-child .ico{width:13px}
+}
+@media screen and (min-width:1750px){
+  body[data-office] .topbar button#releaseNotice:not([hidden]){width:auto;padding-inline:12px;max-width:176px}
+  body .topbar #releaseNotice span{display:block;overflow:hidden;text-overflow:ellipsis}
+  .topbar #releaseNotice::after{display:none}
+  body.has-release[data-office] .topbar #workspaceSearch{width:clamp(85px,38vw - 571px,196px)}
+  body.has-release[data-office] .topbar #workspaceSearch kbd{display:none}
+  body.has-release[data-office] .topbar :is(#ribbonMeta,.suite-common) .doc-control:not(.share-action):not(.ribbon-profile){font-size:0;gap:0;padding-inline:7px}
+}
+@media screen and (min-width:1180px) and (max-width:1749px){
+  body.has-release[data-office] .topbar #workspaceSearch{width:clamp(36px,39vw - 492px,196px)}
+  body.has-release[data-office] .topbar #workspaceSearch kbd{display:none}
+}
+@media screen and (min-width:1180px) and (max-width:1510px){
+  body.has-release[data-office] .topbar #workspaceSearch{width:34px;justify-content:center;padding:0;gap:0}
+  body.has-release[data-office] .topbar #workspaceSearch span{display:none}
+}
+@media screen and (max-width:680px){
+  body.has-release .topbar #proAssist{display:none}
+}
+@media print{.mac-quick,#releaseNotice,.update-announcement,#reader252{display:none!important}}
+
+@media screen and (min-width:1390px) and (min-height:685px){
+  body #format .rib-group[aria-label="Urklipp"] .rib-items{
+    display:grid;grid-template-columns:1fr 24px 24px;grid-template-rows:repeat(2,27px);gap:1px
+  }
+  body #format .rib-group[aria-label="Urklipp"] .rib-items button{min-width:0;width:100%;padding:2px;justify-content:center}
+  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child{
+    height:54px;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;gap:3px
+  }
+  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child::after{content:"Klistra";font-size:11px}
+  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child svg{width:28px;height:28px;stroke-width:1.55}
+  body #format .rib-group[aria-label="Urklipp"] .rib-items button:nth-child(2){grid-area:2/3}
+  body #format .rib-group[aria-label="Skrivstöd"] .rib-items{
+    display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:1px;align-content:center;
+  }
+  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button{
+    display:flex;flex-direction:column;justify-content:center;height:56px;padding:3px 1px;gap:5px;font-size:11px;min-width:0
+  }
+  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button:nth-child(2){font-size:0;gap:0}
+  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button:nth-child(2)::after{content:"Granska";font-size:11px;margin-top:5px}
+  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button svg{width:25px;height:25px;stroke-width:1.65}
+  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"]{
+    height:48px;display:flex;flex-direction:column;justify-content:center;gap:2px;width:42px;padding:1px;order:-1
+  }
+  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"]::after{content:"Klistra";font-size:11px}
+  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"] svg{width:24px;height:24px}
+}
+@media screen {
+  body[data-theme=light] :is(#format,#suiteWorkspace .suite-command-group) [data-glyph=clipboard-list] rect:first-child{fill:#ffcf77;stroke:#ad6916}
+  body[data-theme=light] :is(#format,#suiteWorkspace .suite-command-group) [data-glyph=clipboard-list] path:first-of-type{stroke:#ad6916;fill:#fff6e2}
+  body[data-theme=light] :is(#format,#suiteWorkspace .suite-command-group) [data-glyph=copy] rect{stroke:#2575c4;fill:#e2effd}
+  body[data-theme=light] #format [data-glyph=microphone] rect{fill:#4595eb;stroke:#1555a3}
+  body[data-theme=light] #format [data-glyph=panels-top-left] rect{fill:#a179da;stroke:#703c9f}
+  body[data-theme=light] #format [data-glyph=spell-check] path:last-child{stroke:#137944;stroke-width:2.5}
+  body[data-theme=light] :is(#format,#suiteWorkspace) .ico[data-glyph=image] rect{fill:#d7f0e2}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=image] circle{fill:#f4b73e;stroke:#d1810e}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=layout-template] rect:first-child{fill:currentColor}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=chart-no-axes-column] path{stroke-width:4}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=chart-no-axes-column] path:nth-child(2){stroke:#2674c4}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=chart-no-axes-column] path:last-child{stroke:#d78915}
+  body[data-theme=light] #suiteWorkspace .ico[data-glyph=play]{fill:currentColor}
+  body .slide-show .show-controls{max-width:calc(100vw - 24px);overflow-x:auto;z-index:20;scrollbar-width:thin}
+  body .slide-show .show-controls :is(button,span){flex-shrink:0;white-space:nowrap}
+  .present-zoom:not([hidden]){display:flex;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+  .present-pan{position:absolute;inset:0;z-index:14;touch-action:none;cursor:grab}
+  .present-pan:active{cursor:grabbing}
+  .show-stage-wrap.magnified{overflow:hidden}
+  body[data-cross=green]{--cross-color:#0099642e}
+  body[data-cross=blue]{--cross-color:#0686ff2e}
+  body[data-cross=amber]{--cross-color:#ffc4004f}
+  body[data-cross=violet]{--cross-color:#973bed30}
+  body.focus-cell #suiteGrid td.cross-cell:not(.in-range){box-shadow:inset 0 0 0 2000px var(--cross-color)}
+  body.focus-cell #suiteGrid td.active-cell{outline-width:3px}
+  body #reader252[open]{
+    --paper-tone:#fff;--ink-tone:#172132;--shade:#f8fafcbb;--bar-tone:#f3f5f9;
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;
+    width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+    margin:0;padding:0;border:0;border-radius:0;color:var(--ink-tone);background:var(--paper-tone);color-scheme:light
+  }
+  body #reader252[data-tone=warm]{--paper-tone:#fff7e6;--ink-tone:#392d20;--shade:#fff6dfbd;--bar-tone:#f8ecd5}
+  body #reader252[data-tone=night]{--paper-tone:#162032;--ink-tone:#eff3ff;--shade:#162032b8;--bar-tone:#202d42;color-scheme:dark}
+  #reader252 .read-tools,#reader252 .read-steps{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;padding:11px;
+    background:var(--bar-tone);color:inherit;font-size:14px;z-index:1
+  }
+  #reader252 .read-tools strong{margin-right:12px}
+  #reader252 :is(button,select){border:1px solid #8791a355;color:inherit;background:var(--paper-tone);border-radius:8px;
+    min-height:34px;padding:5px 9px;min-width:30px;font:inherit}
+  #reader252 .ico{width:19px;height:19px;color:inherit}
+  #reader252 .read-viewport{overflow:auto;overscroll-behavior:contain}
+  #reader252 .read-sheet{position:relative;overflow:hidden;min-height:100%;padding:15vh 5vw 35vh}
+  #reader252 article{margin:auto;max-width:52ch;color:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+  #reader252[data-spacing=wide] article{letter-spacing:.07em;word-spacing:.2em;line-height:2}
+  #reader252 .read-window{position:absolute;inset-inline:0;pointer-events:none;box-shadow:0 0 0 120vmax var(--shade);
+    border-block:1px solid #4e8cc644;background:#539be10a}
+  #reader252 .read-steps span{font-variant-numeric:tabular-nums;min-width:128px;text-align:center}
+}
+
+@media screen and (min-width:1320px) and (max-width:1749px){
+  body[data-office] .topbar button#releaseNotice:not([hidden]){width:85px;gap:4px;padding-inline:5px}
+  body .topbar #releaseNotice::before{content:attr(data-tag);order:1;overflow:hidden;text-overflow:ellipsis}
+}
+@media screen and (min-width:1180px) and (max-width:1399px){
+  body[data-office] .topbar .doc-ident #saveStatus{max-width:12px}
+}
+@media screen and (min-width:1390px) and (min-height:685px){
+  body[data-office=xlsx] .suite-command-groups:has([aria-label="Tecken"])>.sheet-group{align-self:stretch}
+  body[data-office=xlsx] #suiteWorkspace .sheet-group:is([aria-label="Bearbeta"],[aria-label="Verktyg"],[aria-label="Celler"]) button.sheet-small svg{width:19px;height:19px}
+}
+@media screen and (min-width:1530px) and (min-height:685px){
+  body[data-office=xlsx] #suiteWorkspace .sheet-group:is([aria-label="Bearbeta"],[aria-label="Verktyg"],[aria-label="Celler"]) button[data-caption]{
+    display:flex;flex-direction:column;justify-content:center;align-items:center;width:auto;height:49px;gap:3px;padding:2px 6px;font-size:19px
+  }
+  body[data-office=xlsx] #suiteWorkspace .sheet-group button[data-caption]::after{content:attr(data-caption);font-size:11px;font-weight:500;line-height:14px}
+  body[data-office=xlsx] #suiteWorkspace .sheet-group button[data-caption].sheet-small .ico{width:23px;height:23px}
 }

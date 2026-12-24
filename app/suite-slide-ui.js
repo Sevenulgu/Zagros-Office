@@ -533,7 +533,7 @@ const SlideUI=(()=>{
    const visible=deck().slides.map((s,i)=>s.hidden?-1:i).filter(i=>i!==-1);
    if(!visible.length){notify('Alla presentationsbilder är dolda.');return;}
    let pos=visible.findIndex(i=>i>=first),dark=false,presenter=!!options.presenter,tool='none';
-   let elapsed=0,slideElapsed=0,paused=false,notesSize=15;
+   let elapsed=0,slideElapsed=0,paused=false,notesSize=15,zoomKey;
    if(pos<0)pos=visible.length-1;
    SlideVideo.stop(document.querySelector('.slide-stage'));
    show=node('section',undefined,'slide-show');show.style.setProperty('--show-width',(deck().cx/deck().cy*100)+'vh');show.tabIndex=-1;show.setAttribute('aria-label','Bildspel');document.body.append(show);
@@ -613,6 +613,8 @@ const SlideUI=(()=>{
      const penBtn=PapyraSuite.action('Penna (P)',()=>{tool=tool==='pen'?'none':'pen';paint()},'pen-line');
      penBtn.setAttribute('aria-pressed',String(tool==='pen'));
      bar.append(laserBtn,penBtn);
+     const audience=options.audience&&!options.audience.closed?options.audience.document.querySelector('.slide-canvas'):null;
+     zoomKey=Zagros252.magnifier(stageWrap,surface,bar,audience);
      if(tool==='pen')bar.append(PapyraSuite.action('Rensa',()=>ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height)));
      const pvBtn=PapyraSuite.action(presenter?'Standardvy':'Föredragshållarvy',()=>{presenter=!presenter;paint()},'monitor');
      pvBtn.setAttribute('aria-pressed',String(presenter));bar.append(pvBtn);
@@ -629,6 +631,7 @@ const SlideUI=(()=>{
    show.onkeydown=e=>{
      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endShow();return;}if(e.target.closest('video,button,select'))return;
      const lk=e.key.toLowerCase();
+     if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&zoomKey?.(lk)){e.preventDefault();e.stopPropagation();return}
      if(lk==='l'){tool=tool==='laser'?'none':'laser';paint();return}
      if(lk==='p'){tool=tool==='pen'?'none':'pen';paint();return}
      if(lk==='c'){const cv=show.querySelector('.show-annotate');cv?.getContext('2d').clearRect(0,0,cv.width,cv.height);return}

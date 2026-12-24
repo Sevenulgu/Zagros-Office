@@ -51,4 +51,5 @@ glyphs.split=[['path',{d:'M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.17-2.83L3 3m1
 glyphs.repeat=[['path',{d:'m17 2 4 4-4 4'}],['path',{d:'M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4'}],['path',{d:'M21 13v1a4 4 0 0 1-4 4H3'}]];
 glyphs.pivot=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M3 9h18M9 3v18M13 15h4v-4M13 15l4-4'}]];
 glyphs.wand=[['path',{d:'m15 4-1 2 2 1-2 1 1 2-2-1-1 2-1-2-2 1 1-2-2-1 2-1-1-2 2 1 1-2 1 2 2-1Z'}],['path',{d:'M3 21l9-9'}]];
+glyphs.save=[['path',{d:'M4 3h12l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z'}],['path',{d:'M7 3v6h9V3M7 21v-8h10v8M13 5v2'}]];
 function icon(name){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round',class:'ico','aria-hidden':'true'}))s.setAttribute(k,v);s.dataset.glyph=name;for(const [tag,attrs] of glyphs[name]||[]){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);s.append(e)}return s}

@@ -106,7 +106,17 @@ internal sealed class EditorWindow : Form {
         base.OnDpiChanged(e);
         RefreshWindowIcon(e.DeviceDpiNew);
     }
+    void SendUpdateStatus() {
+        if (webReady && !IsDisposed && view.CoreWebView2 != null && OwnPage(view.CoreWebView2.Source))
+            view.CoreWebView2.PostWebMessageAsString("updateState|" + OfficeUpdates.Command(this, "status"));
+    }
+    void UpdateChanged() {
+        // The download completes on a worker thread. The window can close before dispatch.
+        try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(SendUpdateStatus)); }
+        catch (InvalidOperationException) {}
+    }
     protected override void Dispose(bool disposing) {
+        if (disposing) OfficeUpdates.StateChanged -= UpdateChanged;
         base.Dispose(disposing);
         if (disposing && displayIcon!=null) {displayIcon.Dispose();displayIcon=null;}
     }
@@ -180,6 +190,7 @@ internal sealed class EditorWindow : Form {
             core.NavigationCompleted+=(s,a)=>{
                 if(!a.IsSuccess||!OwnPage(core.Source))return;
                 webReady=true;
+                SendUpdateStatus();
                 if(pendingExternalFiles.Count>0){
                     var queued=pendingExternalFiles.ToArray();
                     pendingExternalFiles.Clear();
@@ -219,6 +230,7 @@ internal sealed class EditorWindow : Form {
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("if(window===top)window.papyraNativeSlideMenu=true");
             }catch(NotImplementedException){} // Older runtimes use the in-page slide menu.
             core.WebMessageReceived+=RequestFile;
+            OfficeUpdates.StateChanged += UpdateChanged;
             core.Navigate(new Uri(entry).AbsoluteUri+fragment);
         }catch(WebView2RuntimeNotFoundException){
             if(IsDisposed)return;

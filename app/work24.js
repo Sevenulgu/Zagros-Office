@@ -256,9 +256,13 @@ const Work24=(()=>{
  async function updateCheck(){
    const r=await fetch('https://api.github.com/repos/Sevenulgu/Zagros-Office/releases/latest',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
    if(!r.ok)throw Error('Kunde inte läsa den offentliga utgåvan. Ett privat projekt kräver inloggning på GitHub.');
-   const tag=(await r.json()).tag_name?.replace(/^v/,'');
+   const release=await r.json();
+   if(release.draft||release.prerelease)throw Error('Ingen stabil utgåva hittades.');
+   const tag=release.tag_name?.replace(/^v/,'');
    if(!/^\d+\.\d+\.\d+$/.test(tag))throw Error('Okänd version.');
-   return tag.localeCompare(PapyraRelease.version,'en',{numeric:true})>0?'Ny version finns · '+tag:'Du har den senaste versionen.';
+   const newer=tag.localeCompare(PapyraRelease.version,'en',{numeric:true})>0;
+   window.Zagros252?.release(newer?tag:'','web');
+   return newer?'Ny version finns · '+tag:'Du har den senaste versionen.';
  }
  function nativeUpdates(){
    const p=page('Programuppdateringar'),enabled=input('','checkbox');
@@ -309,11 +313,15 @@ const Work24=(()=>{
  function updates(){
    if(window.chrome?.webview)return nativeUpdates();
    const p=page('Programuppdateringar'),c=input('','checkbox'),result=note('');
-   c.checked=getItem('updates')==='yes';c.onchange=()=>setItem('updates',c.checked?'yes':'no');
-   p.append(note('Installerad version '+PapyraRelease.version+'. Kontrollen kontaktar GitHub utan dokument eller inloggning.'),field('Kontrollera vid programstart',c),
+   c.checked=getItem('updates')==='yes';c.onchange=()=>{setItem('updates',c.checked?'yes':'no');if(!c.checked)Zagros252.release('','web')};
+   p.append(note('Installerad version '+PapyraRelease.version+'. Kontrollen kontaktar GitHub utan dokument eller inloggning.'),field('Kontrollera vid start och var sjätte timme',c),
     btn('Sök nu',async()=>{result.textContent=await updateCheck()}),result,btn('Öppna utgivningssidan',ZagrosEnhancements.checkUpdates));
  }
- if(!window.chrome?.webview&&getItem('updates')==='yes')updateCheck().then(s=>{if(s.startsWith('Ny'))notify(s)}).catch(()=>{});
+ if(!window.chrome?.webview){
+   const checkPublic=()=>{if(getItem('updates')==='yes')updateCheck().catch(()=>{})};
+   editorReady.then(checkPublic);
+   setInterval(checkPublic,6*60*60*1000);
+ }
  apply();
  function savePosition(){
    if(!doc||kind()!=='word')return;

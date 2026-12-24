@@ -9,6 +9,8 @@ const SheetRibbon=(()=>{
    host.dataset.density=cmd.settingsState.density||'normal';
    function btn(label,fn,glyph,short,edit=false,pressed){
      const b=action(label,fn,glyph);b.title=label;b.setAttribute('aria-label',label);if(short!==undefined){b.lastChild.textContent=short;b.classList.add('sheet-small')}
+     const caption={'Formatera som tabell':'Tabell','Cellstilar':'Stilar','Autosumma':'Summa','Sortera och filtrera':'Sortera','Diagram':'Diagram','Analysera data':'Analys'}[label];
+     if(current==='Start'&&caption)b.dataset.caption=caption;
      b.disabled=edit&&(cmd.viewOnly||s.locked);if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));return b
    }
    function sym(label,fn,sign,edit=true){const b=btn(label,fn,null,sign,edit);b.classList.add('sheet-symbol');return b}
@@ -56,6 +58,7 @@ const SheetRibbon=(()=>{
    else if(current==='Data')group('Dataområde',btn('Pivottabell',cmd.pivotTable,'pivot',undefined,true),btn('Ta bort dubbletter',cmd.removeDuplicates,'copy-x',undefined,true),btn('Text till kolumner',cmd.textToColumns,'split',undefined,true),btn('Transponera',cmd.transpose,'repeat',undefined,true),menu('Sortera och filtrera','list-ordered',sorts,undefined,true),btn('Datavalidering',cmd.validation,'shield-check',undefined,true),btn('Produktivitetsverktyg',()=>SheetProductivity.open('Produktivitetsverktyg för kalkylblad',a),'layout-template'),btn('Exportera blad som CSV',cmd.exportCsv,'file-type'),btn('Analysera data',cmd.summary,'sheet-analysis'),btn('Diagram',a.charts,'chart-no-axes-column',undefined,true));
    else if(current==='Granska')group('Granskning',btn('Cellkommentarer',cmd.comment,'notebook-pen'),btn('Ändringshistorik',cmd.history,'list-ordered'),btn('Kontrollera formler',cmd.checks,'check'));
    else if(current==='Visa'){
+     group('Markering',...Zagros252.cellTools());
      const freezeMenu=[['Lås översta raden',()=>cmd.freeze('row'),'lock'],['Lås första kolumnen',()=>cmd.freeze('col'),'lock'],['Lås vid aktuell cell ('+a.start()+')',()=>cmd.freeze('cell'),'lock'],['Lås upp fönsterrutor',()=>cmd.freeze('off'),'unlock',!!(s.freeze&&(s.freeze.rows||s.freeze.cols))]];
      group('Bladvy',btn(s.gridlines===false?'Visa rutnät':'Dölj rutnät',()=>cmd.view('gridlines',s.gridlines===false),'table-2',undefined,true),menu('Lås fönsterrutor','lock',freezeMenu,undefined,true),sel('Zoom',[50,75,90,100,110,125,150,200,s.zoom||100].filter((v,i,all)=>all.indexOf(v)===i).map(n=>[String(n),n+' %']),s.zoom||100,v=>{ZagrosView.clearZoom(s);cmd.view('zoom',+v)}),btn('Växla ljust/mörkt tema',()=>ZagrosEnhancements.toggleTheme(),'sun'),btn(cmd.viewOnly?'Aktivera redigering':'Öppna läsläge',cmd.changeMode,'book-open'));
    }
