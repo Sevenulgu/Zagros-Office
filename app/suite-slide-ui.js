@@ -537,6 +537,26 @@ const SlideUI=(()=>{
    if(pos<0)pos=visible.length-1;
    SlideVideo.stop(document.querySelector('.slide-stage'));
    show=node('section',undefined,'slide-show');show.style.setProperty('--show-width',(deck().cx/deck().cy*100)+'vh');show.tabIndex=-1;show.setAttribute('aria-label','Bildspel');document.body.append(show);
+   let deadline=0;
+   function advance(ms){
+     deadline=performance.now()+ms;
+     showTimer=setTimeout(()=>step(1),ms);
+   }
+   function overview(){
+     if(!show||show.querySelector('.navigator253'))return;
+     const wasPaused=paused,remaining=Math.max(0,deadline-performance.now());
+     paused=true;clearTimeout(showTimer);
+     const items=visible.map((index,pos)=>{
+       const sl=deck().slides[index];
+       return {index,pos,title:title(sl),preview:()=>board(sl,'preview'),
+         text:sl.objects.filter(o=>o.kind==='text').map(o=>o.text).join(' ')};
+     });
+     Zagros253.overview(show,items,pos,next=>{
+       paused=wasPaused;
+       if(next!=null&&next!==pos){pos=next;slideElapsed=0;paint()}
+       else if(options.seconds&&pos<visible.length-1)advance(remaining);
+     });
+   }
    const fmtClock=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
    clockTimer=setInterval(()=>{if(!paused){elapsed++;slideElapsed++;const el=show?.querySelector('.presenter-clock');if(el)el.textContent=fmtClock(elapsed);const slEl=show?.querySelector('.presenter-slide-clock');if(slEl)slEl.textContent='Bild: '+fmtClock(slideElapsed)}},1000);
    function paint(){
@@ -612,7 +632,7 @@ const SlideUI=(()=>{
      laserBtn.setAttribute('aria-pressed',String(tool==='laser'));
      const penBtn=PapyraSuite.action('Penna (P)',()=>{tool=tool==='pen'?'none':'pen';paint()},'pen-line');
      penBtn.setAttribute('aria-pressed',String(tool==='pen'));
-     bar.append(laserBtn,penBtn);
+     bar.append(PapyraSuite.action('Översikt (G)',overview,'layout-grid'),laserBtn,penBtn);
      const audience=options.audience&&!options.audience.closed?options.audience.document.querySelector('.slide-canvas'):null;
      zoomKey=Zagros252.magnifier(stageWrap,surface,bar,audience);
      if(tool==='pen')bar.append(PapyraSuite.action('Rensa',()=>ctx.clearRect(0,0,inkCanvas.width,inkCanvas.height)));
@@ -625,10 +645,12 @@ const SlideUI=(()=>{
      if(options.jump)bar.append(PapyraSuite.select('Gå till bild',visible.map(n=>[String(n),'Bild '+(n+1)]),String(i),v=>{pos=visible.indexOf(+v);slideElapsed=0;paint();show.focus();}));
      bar.append(PapyraSuite.action('Avsluta',endShow,'x'));show.append(bar);
      if(!show.contains(document.activeElement))show.focus({preventScroll:true});
-     if(options.seconds&&pos<visible.length-1)showTimer=setTimeout(()=>step(1),options.seconds*1000);
+     if(options.seconds&&pos<visible.length-1)advance(options.seconds*1000);
    }
    function step(d){pos=options.loop?(pos+d+visible.length)%visible.length:Math.min(visible.length-1,Math.max(0,pos+d));slideElapsed=0;paint();show.focus();}
    show.onkeydown=e=>{
+     if(e.target.closest('.navigator253'))return;
+     if(e.key.toLowerCase()==='g'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();e.stopPropagation();overview();return}
      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endShow();return;}if(e.target.closest('video,button,select'))return;
      const lk=e.key.toLowerCase();
      if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&zoomKey?.(lk)){e.preventDefault();e.stopPropagation();return}
@@ -640,6 +662,7 @@ const SlideUI=(()=>{
      if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
    };
    paint();show.focus();if(!options.audience)show.requestFullscreen?.().catch(()=>{});
+   if(options.overview)overview();
  }
  function toolsContext(){
    function reorder(slides,selectedSlide){current=slides.indexOf(selectedSlide);selected=null;PapyraSuite.commit({...deck(),slides});}
@@ -720,7 +743,7 @@ const SlideUI=(()=>{
      case 'Design':
        group('Placering',studio('Objektplacering','Objektplacering','layout-template'));group('Bilddesign',picker(true),picker(false),color('Bakgrund',slide().bg,v=>change({...slide(),bg:v,bgChanged:true})),action('Sidmall & bildnummer',masterDialog,'tag'));break;
      case 'Bildspel':
-       group('Manus',studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
+       group('Manus',studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta med bildöversikt',()=>presentFrom(0,{overview:true}),'layout-grid'),action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
      case 'Visa':
        group('Granska',action('Kontrollera presentationen',reviewDeck,'check-square'),studio('Bildgranskning','Bildgranskning','search'),studio('Manusanalys','Manusanalys','list-tree'));group('Navigering',action(lightTable?'Stäng bildsorterare':'Bildsorterare',()=>toggleLightTable(),'layout-grid'),action(showGrid?'Dölj stödrutnät':'Stödrutnät',()=>toggleGrid(),'grid'),select('Bildzoom',[['fit','Anpassa'],['75','75 %'],['100','100 %'],['125','125 %']],slideZoom,v=>{setZoom(v);ZagrosView.sync()}),action('Sök i bilder och anteckningar',find,'search'),action('Visa talaranteckningar',notes,'notebook-pen'),
          action('Gå till bildminiatyrerna',()=>activeThumb()?.focus(),'panels-top-left'),action('Växla ljust/mörkt tema',()=>window.ZagrosEnhancements?.toggleTheme(),'sun'));break;
