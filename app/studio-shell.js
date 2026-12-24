@@ -223,6 +223,7 @@ const OfficeStudio = (() => {
     action(panel,'Visa textstatistik','list',()=>$('stats').click());
     action(panel,'Sätt ordmål','target',()=>window.WriterPro?.setWordGoal());
     group(panel,'Infoga & design');
+    action(panel,'Försättsblad','file-text',()=>Zagros253.cover());
     action(panel,'Symboler & emoji','smile',()=>window.WriterPro?.openSymbolPicker());
     action(panel,'Vattenstämpel','shield-check',()=>window.WriterPro?.openWatermarkDialog());
     action(panel,'Öppna formpanelen','palette',()=>$('panelSwitch').click());
@@ -272,6 +273,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    action(panel,'Snabbanalys','activity',()=>Zagros253.analysis(api));
     action(panel,'Sammanfatta markeringen','list',commands.summary);
     group(panel,'Bearbeta data');
     action(panel,'Cellstilar (snabbformat)','wand',commands.cellStyles);
@@ -389,7 +391,7 @@ const OfficeStudio = (() => {
     const hideSupport=getItem('support-hidden-'+kind);
     root.classList.toggle('studio-no-support',hideSupport==null ? writer : hideSupport==='true');
     requestAnimationFrame(()=>resize());
-    badge.replaceChildren(icon(glyph));
+    badge.replaceChildren(Zagros253.emblem(kind));
     moduleLabel.textContent='Zagros Office · '+name;
     sectionHeading.textContent=heading;
     headingSearch.hidden = kind !== 'word';

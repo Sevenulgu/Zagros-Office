@@ -146,7 +146,7 @@
     const actions=node('div',undefined,'office-launchers');
     for(const [kind,label,glyph,target,sub] of types){
       const b=button('',()=>{dialog.close();$(target).click();},'launcher '+kind,glyph);
-      b.append(node('span',label),node('small',sub,'launcher-sub'));
+      b.replaceChildren(Zagros253.emblem(kind),node('span',label),node('small',sub,'launcher-sub'));
       b.title='Skapa '+label.toLocaleLowerCase('sv');actions.append(b);
     }
     body.append(actions);Work24.home();

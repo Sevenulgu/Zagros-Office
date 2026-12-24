@@ -61,7 +61,12 @@ window.Zagros252=(()=>{
     search:['Kommandopalett','command',()=>ZagrosEnhancements.openCommandPalette()]
   };
   function shortcuts(){
-    const choices={main:primary[mode()],...shared};
+    const extra={
+      word:['Försättsblad','file-text',()=>Zagros253.cover()],
+      xlsx:['Snabbanalys','activity',()=>Zagros253.analysis()],
+      pptx:['Starta med bildöversikt','layout-grid',()=>SlideUI.presentFrom(0,{overview:true})]
+    };
+    const choices={main:primary[mode()],extra:extra[mode()],...shared};
     const key='quick252-'+mode();
     const picked=(getItem(key)??'main,open').split(',').filter(k=>Object.hasOwn(choices,k)).slice(0,3);
     const settings=tool('Anpassa snabbåtkomst','chevron-down',()=>{
