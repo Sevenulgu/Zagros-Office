@@ -133,6 +133,7 @@ const {chromium} = require(process.env.ZAGROS_PLAYWRIGHT || 'playwright');
     await require('./office253.cjs')();
     await require('./office254.cjs')();
     await require('./office255.cjs')();
+    await require('./office256.cjs')();
     console.log('Skriv, Kalkyl och Presentera: paneler, navigering, budgetexport, anteckningar, bildspel och smala fönster verifierade.');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1;});

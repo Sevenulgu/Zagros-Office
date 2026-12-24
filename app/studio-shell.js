@@ -87,7 +87,7 @@ const OfficeStudio = (() => {
   }
   function panelHeading(parent,title,glyph) {
     const header=node('header',undefined,'studio-panel-head');
-    header.append(icon(glyph),node('h2',title));parent.append(header);
+    header.append(icon(glyph),node('h2',title));parent.append(header);Zagros256.filePanel(parent);
   }
   function updateWordMetrics() {
     const box = $('studioWordMetrics');
@@ -217,6 +217,7 @@ const OfficeStudio = (() => {
     }
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
+    Zagros256.feature(panel,'word');
     Zagros255.feature(panel,'word');
     group(panel,'Granska texten');
     action(panel,'Ordna avsnitt','list-tree',Zagros254.sections);
@@ -276,6 +277,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    Zagros256.feature(panel,'xlsx');
     Zagros255.feature(panel,'xlsx');
     action(panel,'Datakort','table-2',()=>Zagros254.records(api));
     action(panel,'Snabbanalys','activity',()=>Zagros253.analysis(api));
