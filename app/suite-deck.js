@@ -102,6 +102,41 @@ const PapyraDeck=(()=>{
     const click=el(nv,'a','hlinkClick',{action:'ppaction://hlinksldjump'},nv.firstElementChild);
     click.setAttributeNS(ns.r,'r:id',addRel(rs,'slide',dest));
   }
+  // A custom show refers to slide relationships, independent of the current order.
+  function readShows(m,slides){
+    const paths=new Map(slides.map(s=>[s.rel,s.path]));
+    return children(one(m.part.documentElement,'custShowLst'),'custShow').map(show=>({
+      name:att(show,'name')||'Bildurval',id:att(show,'id'),
+      paths:children(one(show,'sldLst'),'sld').map(item=>paths.get(item.getAttributeNS(ns.r,'id'))).filter(Boolean)
+    }));
+  }
+  function writeShows(m,shows){
+    const root=m.part.documentElement;
+    let list=one(root,'custShowLst');
+    const before=[...root.children].find(n=>['photoAlbum','custDataLst','kinsoku','defaultTextStyle','modifyVerifier','extLst'].includes(n.localName));
+    const rels=new Map(children(one(root,'sldIdLst'),'sldId').map(sl=>{
+      const id=sl.getAttributeNS(ns.r,'id');return [target(m.relations,m.path,id),id];
+    }));
+    const old=new Map(children(list,'custShow').map(el=>[att(el,'id'),el]));
+    const used=new Set(old.keys());let next=1;
+    for(const show of shows){
+      const ids=show.paths.map(path=>rels.get(path)).filter(Boolean);
+      if(!ids.length)continue;
+      if(!list)list=el(root,'p','custShowLst',{},before||null);
+      let item=old.get(show.id);
+      if(item)old.delete(show.id);
+      else{
+        while(used.has(String(next)))next++;
+        item=el(list,'p','custShow',{id:next++});
+      }
+      item.setAttribute('name',show.name);
+      const refs=one(item,'sldLst')||el(item,'p','sldLst',{},one(item,'extLst')||null);
+      for(const row of children(refs,'sld'))row.remove();
+      for(const id of ids)el(refs,'p','sld').setAttributeNS(ns.r,'r:id',id);
+    }
+    for(const item of old.values())item.remove();
+    if(list&&!children(list,'custShow').length)list.remove();
+  }
   async function read(z,assets){
     const m=await main(z,'pptx'),size=one(m.part.documentElement,'sldSz'),cx=+att(size,'cx'),cy=+att(size,'cy');
     if(!(cx>0&&cy>0))throw Error('Presentationen saknar giltiga sidmått.');
@@ -145,7 +180,7 @@ const PapyraDeck=(()=>{
       const notes=linked(r,path,'notesSlide');if(notes){slide.notes=textOf(one(noteBody(await xml(z,notes)),'txBody'))}
       slides.push(slide);
     }
-    if(!slides.length)throw Error('Presentationen saknar bilder.');return {kind:'pptx',cx,cy,slides};
+    if(!slides.length)throw Error('Presentationen saknar bilder.');return {kind:'pptx',cx,cy,slides,shows257:readShows(m,slides)};
   }
   function setFill(root,color){if(!root||!color)return;const prior=[...root.children].find(n=>['noFill','solidFill','gradFill','blipFill','pattFill','grpFill'].includes(n.localName));
     const fill=el(root,'a','solidFill',{},prior||[...root.children].find(n=>['ln','effectLst','effectDag','latin','ea','cs','hlinkClick','extLst'].includes(n.localName))||null);prior?.remove();el(fill,'a','srgbClr',{val:hex(color)})}
@@ -361,6 +396,7 @@ const PapyraDeck=(()=>{
       if(fresh||jumpChanged||sl.orderChanged||sl.hiddenChanged||sl.bgChanged||writeNotes||sl.transitionChanged||sl.deleted?.length||sl.objects.some(o=>o.added||o.change)){save(z,path,d);save(z,X.relPath(path),rs)}
     }
     for(const entry of removed){const rel=byRel(m.relations,entry.getAttributeNS(ns.r,'id'));rel?.remove();entry.remove()}
+    if(deck.showsChanged257||removed.length&&deck.shows257)writeShows(m,deck.shows257);
     save(z,m.path,m.part);save(z,X.relPath(m.path),m.relations);
     if(removed.length||removedMedia){
       const visited=new Set();

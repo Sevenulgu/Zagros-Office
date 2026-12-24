@@ -491,6 +491,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Fältmallar', 'Skriv · Infoga', 'fields257', () => Zagros257.templates());
       add('Jämför texter', 'Skriv · Granska', 'compare256', () => Zagros256.compare());
       add('Bildspel från text', 'Skriv · Infoga', 'slide-play', () => Zagros255.fromText());
       add('Ordna avsnitt', 'Skriv · Referenser', 'list-tree', () => Zagros254.sections());
@@ -505,6 +506,7 @@ const ZagrosEnhancements = (() => {
     } else if (mode === 'xlsx') {
       add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Fyll serie', 'Kalkyl · Data · tal och datum', 'series257', () => Zagros257.series());
       add('Kolumnöversikt', 'Kalkyl · Data', 'chart-no-axes-column', () => Zagros256.profile());
       add('Tabellstilar', 'Kalkyl · Data', 'table-2', () => Zagros255.table());
       add('Datakort', 'Kalkyl · Data', 'table-2', () => Zagros254.records());
@@ -537,6 +539,7 @@ const ZagrosEnhancements = (() => {
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
+      add('Egna bildspel', 'Presentera · Bildspel', 'shows257', () => Zagros257.shows());
       add('Nedräkning', 'Presentera · Bildspel', 'timer256', () => Zagros256.timerSetup());
       add('Klickbar agenda', 'Presentera · Infoga', 'list-tree', () => Zagros255.agenda());
       add('Åhörarkopior', 'Presentera · Bildspel', 'printer', () => Zagros254.handouts());
@@ -584,6 +587,7 @@ const ZagrosEnhancements = (() => {
     total.setAttribute('role', 'status');
     const hint = node('p', 'Välj med ↑ ↓ och öppna med Enter.', 'dlg-note');
     wrap.append(input, filters, list, hint);
+    const recent=Zagros257.palette(wrap,items,runItem);
     body.append(wrap);
     let scope = 'Alla', filtered = [], activeIdx = -1;
     for (const label of ['Alla', 'Kommandon', 'Verktyg', 'Dokument']) {
@@ -598,6 +602,7 @@ const ZagrosEnhancements = (() => {
 
     function runItem(entry) {
       if (!entry) return;
+      recent.remember(entry);
       dialog.close();
       protect(entry.run)();
     }
@@ -636,6 +641,7 @@ const ZagrosEnhancements = (() => {
       }
       const query = input.value.trim().toLocaleLowerCase('sv');
       const terms = query.split(/\s+/).filter(Boolean);
+      recent.filter(scope,query);
       filtered = items.filter(item => (scope === 'Alla' || scope === item.scope) &&
         terms.every(term => item.search.includes(term)));
       if (query) {
