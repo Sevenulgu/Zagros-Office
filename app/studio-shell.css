@@ -1874,7 +1874,9 @@
     background:var(--studio-soft);border-color:transparent;border-radius:8px;
     color:var(--studio-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--studio-accent) 13%,transparent)
   }
-  body[data-office][data-theme] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button:not(.material-toggle){position:relative;top:-2px}
+  body[data-office][data-theme] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button:not(.material-toggle){
+    position:relative;top:-2px;border-radius:8px;transition-property:background-color,color,box-shadow
+  }
   body[data-office] :is(#format,.suite-command-groups) button[aria-pressed=true]:not(:disabled){
     background:var(--studio-soft);color:var(--studio-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--studio-accent) 20%,transparent)
   }
