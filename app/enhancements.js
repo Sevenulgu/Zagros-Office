@@ -491,6 +491,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Ordna avsnitt', 'Skriv · Referenser', 'list-tree', () => Zagros254.sections());
       add('Försättsblad', 'Skriv · Infoga', 'file-text', () => Zagros253.cover());
       add('Läs med radfokus', 'Skriv · Visa', 'book-open', () => Zagros252.reader());
       add('Fokusläge', 'Skriv · Visa', 'scan', () => $('focus').click());
@@ -502,6 +503,7 @@ const ZagrosEnhancements = (() => {
     } else if (mode === 'xlsx') {
       add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Datakort', 'Kalkyl · Data', 'table-2', () => Zagros254.records());
       add('Snabbanalys', 'Kalkyl · Data', 'activity', () => Zagros253.analysis());
       add('Ta bort dubbletter', 'Kalkyl · Data', 'copy-x', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).removeDuplicates(); });
       add('Text till kolumner (dela text)', 'Kalkyl · Data', 'split', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).textToColumns(); });
@@ -531,6 +533,7 @@ const ZagrosEnhancements = (() => {
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
+      add('Åhörarkopior', 'Presentera · Bildspel', 'printer', () => Zagros254.handouts());
       add('Starta med bildöversikt', 'Presentera · Bildspel', 'layout-grid', () => SlideUI.presentFrom(0,{overview:true}));
       add('Starta bildspel från aktuell bild', 'Presentera · F5', 'slide-play', () => SlideUI.present());
       add('Föredragshållarvy med talaranteckningar och timer', 'Presentera · Bildspel', 'monitor', () => SlideUI.presentFrom(SlideUI.toolsContext().index(), { presenter: true, curtain: true, jump: true }));

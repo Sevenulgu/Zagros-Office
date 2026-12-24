@@ -220,7 +220,9 @@
       button('Versionshistorik',()=>window.ZagrosEnhancements?.openSnapshots(),undefined,'history'),
       button('Kortkommandon',()=>window.ZagrosEnhancements?.openShortcuts(),undefined,'keyboard')
     );
-    body.append(row,bar,list,backupRow);render();actions.firstElementChild.focus();
+    body.append(row,bar,list,backupRow);
+    Zagros254.gallery(body,actions,starterGrid,filter);
+    render();actions.firstElementChild.focus();
   }
   $('suiteIdentity').onclick=openWorkspace;$('suiteHome').onclick=openWorkspace;
   function sync(){

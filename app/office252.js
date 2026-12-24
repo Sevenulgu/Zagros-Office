@@ -66,7 +66,12 @@ window.Zagros252=(()=>{
       xlsx:['Snabbanalys','activity',()=>Zagros253.analysis()],
       pptx:['Starta med bildöversikt','layout-grid',()=>SlideUI.presentFrom(0,{overview:true})]
     };
-    const choices={main:primary[mode()],extra:extra[mode()],...shared};
+    const tools254={
+      word:['Ordna avsnitt','list-tree',Zagros254.sections],
+      xlsx:['Datakort','table-2',()=>Zagros254.records()],
+      pptx:['Åhörarkopior','printer',Zagros254.handouts]
+    };
+    const choices={main:primary[mode()],extra:extra[mode()],tool254:tools254[mode()],...shared};
     const key='quick252-'+mode();
     const picked=(getItem(key)??'main,open').split(',').filter(k=>Object.hasOwn(choices,k)).slice(0,3);
     const settings=tool('Anpassa snabbåtkomst','chevron-down',()=>{
