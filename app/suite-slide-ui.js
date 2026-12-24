@@ -350,6 +350,7 @@ const SlideUI=(()=>{
    }
    else{const copy=node('div',undefined,'shape-copy');
      if(o.richHtml)copy.innerHTML=sanitizeRichHtml(o.richHtml);else copy.textContent=o.text;
+     if(o.middle255){el.style.display='flex';el.style.alignItems='center';copy.style.width='100%'}
      el.append(copy);
      if(mode==='edit'&&selected===o.id){
        copy.contentEditable='true';copy.setAttribute('role','textbox');copy.setAttribute('aria-multiline','true');copy.setAttribute('aria-label','Text på presentationsbilden');
@@ -738,6 +739,7 @@ const SlideUI=(()=>{
        break;
      }
      case 'Infoga':
+       group('Navigering',action('Klickbar agenda',()=>Zagros255.agenda(),'list-tree'));
        group('Datagrafik',studio('Datagrafik','Datagrafik','chart-no-axes-column'));group('Bild och objekt',add(),picker(false),text(),tableBtn(),picture(),video(),
          select('Figur',[['','Figur'],['rect','Rektangel'],['ellipse','Ellips'],['roundRect','Rundad rektangel'],['rightArrow','Pil'],['diamond','Romb'],['star5','Stjärna'],['triangle','Triangel'],['wedgeRoundRectCallout','Pratbubbla']],'',k=>{if(k)addObject(k)}));break;
      case 'Design':
@@ -840,6 +842,7 @@ const SlideUI=(()=>{
    OfficeStudio.action(toolsBox,showGrid?'Dölj stödrutnät':'Visa stödrutnät','grid',()=>toggleGrid());
    OfficeStudio.action(toolsBox,'Sidmall & bildnummer','tag',masterDialog);
    OfficeStudio.group(toolsBox,'Inför bildspelet');
+   Zagros255.feature(toolsBox,'pptx');
    OfficeStudio.action(toolsBox,'Kontrollera presentationen','check-square',reviewDeck);
    OfficeStudio.action(toolsBox,'Starta bildspel här','panels-top-left',present);
    OfficeStudio.action(toolsBox,'Föredragshållarvy','monitor',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}));

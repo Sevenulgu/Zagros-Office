@@ -480,7 +480,7 @@ const SheetUI=(()=>{
    hideSuggest();
    if(!model().sheets[index]||model().sheets[index].hidden)reset();
    const s=sheet(),f=style(s.cells[start]);const {action,select,color}=PapyraSuite;
-   const api={sheet,model,bounds,selectionStats,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog,createSheet};
+   const api={sheet,model,bounds,selectionStats,display,start:()=>start,end:()=>end,format:()=>style(sheet().cells[start]),raw,typeAt,updateCells,readOnly,apply,autosum,sort,charts,clear,go,paste,shiftCells,select:locate,selectionText,patch,find,fontDialog,createSheet};
    const selection=()=>({start,end,kind,anchor});
    function set(first,last,axis=null,origin=null){start=first;end=last;kind=axis;anchor=origin;}
    api.mouse=SheetMouseTools.create({...api,style,display,commit:commitSheet,selectRect:r=>set(C.address(r.r1,r.c1),C.address(r.r2,r.c2)),

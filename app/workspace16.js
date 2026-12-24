@@ -222,6 +222,7 @@
     );
     body.append(row,bar,list,backupRow);
     Zagros254.gallery(body,actions,starterGrid,filter);
+    Zagros255.gallery(body,actions,starterGrid);
     render();actions.firstElementChild.focus();
   }
   $('suiteIdentity').onclick=openWorkspace;$('suiteHome').onclick=openWorkspace;

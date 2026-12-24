@@ -79,6 +79,29 @@ const PapyraDeck=(()=>{
     flush();
     return paras.length?paras:[{bullet:false,runs:[{text:'',...baseStyle}]}];
   }
+  function jumpTarget(shape,rs,path){
+    const click=one(all(shape,'cNvPr')[0],'hlinkClick');
+    if(att(click,'action')!=='ppaction://hlinksldjump')return '';
+    const id=click.getAttributeNS(ns.r,'id');
+    return att(byRel(rs,id),'Type')===ns.r+'/slide'?target(rs,path,id):'';
+  }
+  function writeJump(shape,rs,dest){
+    const nv=all(shape,'cNvPr')[0];
+    if(!nv)return;
+    const old=one(nv,'hlinkClick');
+    if(old){
+      const rid=old.getAttributeNS(ns.r,'id');
+      old.remove();
+      // A relationship can be shared by multiple shapes or runs.
+      const doc=shape.ownerDocument;
+      if(rid&&![...doc.getElementsByTagName('*')].some(n=>n.getAttributeNS(ns.r,'id')===rid)){
+        byRel(rs,rid)?.remove();
+      }
+    }
+    if(!dest)return;
+    const click=el(nv,'a','hlinkClick',{action:'ppaction://hlinksldjump'},nv.firstElementChild);
+    click.setAttributeNS(ns.r,'r:id',addRel(rs,'slide',dest));
+  }
   async function read(z,assets){
     const m=await main(z,'pptx'),size=one(m.part.documentElement,'sldSz'),cx=+att(size,'cx'),cy=+att(size,'cy');
     if(!(cx>0&&cy>0))throw Error('Presentationen saknar giltiga sidmått.');
@@ -96,7 +119,7 @@ const PapyraDeck=(()=>{
         if(['nvGrpSpPr','grpSpPr','extLst'].includes(s.localName))continue;
         if (s.localName==='graphicFrame') {
           const table = readTable(s,cx,cy);
-          if(table) { slide.objects.push(table); continue; }
+          if(table) { const jump=jumpTarget(s,r,path);if(jump)table.jump24=jump;slide.objects.push(table); continue; }
         }
         if(!['sp','pic'].includes(s.localName)){slide.unsupported++;continue}
         const sp=one(s,'spPr'),ph=all(s,'ph')[0],kind=att(ph,'type')||'body',idx=att(ph,'idx')||'0';
@@ -106,6 +129,8 @@ const PapyraDeck=(()=>{
           font:att(one(props,'latin'),'typeface')||'',align:att(one(one(tx,'p'),'pPr'),'algn')||'l',underline:!!att(props,'u')&&att(props,'u')!=='none',size:+att(props,'sz')/100||(isTitle?32:20),bold:att(props,'b')==='1',italic:att(props,'i')==='1',color:solid(props)||'#272335',fill:solid(sp)||'',geom:att(one(sp,'prstGeom'),'prst')||'rect'};
         if(item.kind==='text'){const rich=richHtmlOf(tx,item);if(rich)item.richHtml=rich}
         item.description=att(all(s,'cNvPr')[0],'descr')||'';
+        const jump=jumpTarget(s,r,path);if(jump)item.jump24=jump;
+        if(att(one(one(s,'txBody'),'bodyPr'),'anchor')==='ctr')item.middle255=true;
         item.rotation=Number(att(xf,'rot')||0)/60000;
         item.flipH=['1','true'].includes(att(xf,'flipH'));item.flipV=['1','true'].includes(att(xf,'flipV'));
         if(item.kind==='image'){
@@ -260,6 +285,7 @@ const PapyraDeck=(()=>{
     }
     // A duplicate starts with the source XML as it was on import, independent of slide order.
     const copies=new Map(),notesCopies=new Map(),savedVideos=new Map();
+    const slidePaths=new Set(deck.slides.map(s=>s.path));
     let removedMedia=false;
     for(const sl of deck.slides)if(sl.copyOf&&!copies.has(sl.copyOf)){
       const sr=await rels(z,sl.copyOf);copies.set(sl.copyOf,[await xml(z,sl.copyOf),sr]);
@@ -288,7 +314,22 @@ const PapyraDeck=(()=>{
           if(all(video,'spTgt').some(n=>att(n,'spid')===id))video.remove();
         }
       }
-      for(const o of sl.objects){if(!o.added&&!o.change)continue;const s=o.added?newShape(tree,o,z,rs,assets,types):[...tree.children].find(n=>idOf(n)===o.id);if(s){if(o.added&&o.kind==='video')await SlideVideo.attach(s,o,z,rs,types,assets,d.documentElement,savedVideos);updateShape(s,o,deck)}}
+      let jumpChanged=false;
+      for(const o of sl.objects){
+        const jump=!!(o.jump24||o.change?.jump24);
+        if(!o.added&&!o.change&&!jump)continue;
+        const s=o.added?newShape(tree,o,z,rs,assets,types):[...tree.children].find(n=>idOf(n)===o.id);
+        if(!s)continue;
+        if(o.added&&o.kind==='video')await SlideVideo.attach(s,o,z,rs,types,assets,d.documentElement,savedVideos);
+        if(o.added||o.change)updateShape(s,o,deck);
+        if(o.added&&o.middle255)one(one(s,'txBody'),'bodyPr')?.setAttribute('anchor','ctr');
+        if(jump){
+          const dest=slidePaths.has(o.jump24)?o.jump24:'';
+          if(dest!==jumpTarget(s,rs,path)){
+            writeJump(s,rs,dest);jumpChanged=true;
+          }
+        }
+      }
       if(sl.hiddenChanged)d.documentElement.setAttribute('show',sl.hidden?'0':'1');
       if(sl.orderChanged){
         // Keep unsupported drawings in their original slots.
@@ -317,7 +358,7 @@ const PapyraDeck=(()=>{
           save(z,X.relPath(np),nr);override(types,np,type+'notesSlide+xml')}
         if(writeNotes){const obj=noteBody(nd);if(!obj)throw Error('Anteckningsformatet kunde inte redigeras.');setText(obj,sl.notes,null,{text:true})}save(z,np,nd)
       }
-      if(fresh||sl.orderChanged||sl.hiddenChanged||sl.bgChanged||writeNotes||sl.transitionChanged||sl.deleted?.length||sl.objects.some(o=>o.added||o.change)){save(z,path,d);save(z,X.relPath(path),rs)}
+      if(fresh||jumpChanged||sl.orderChanged||sl.hiddenChanged||sl.bgChanged||writeNotes||sl.transitionChanged||sl.deleted?.length||sl.objects.some(o=>o.added||o.change)){save(z,path,d);save(z,X.relPath(path),rs)}
     }
     for(const entry of removed){const rel=byRel(m.relations,entry.getAttributeNS(ns.r,'id'));rel?.remove();entry.remove()}
     save(z,m.path,m.part);save(z,X.relPath(m.path),m.relations);
