@@ -349,5 +349,5 @@ window.Zagros256=(()=>{
     const [label,glyph,run]=tools[kind],b=action(label,run,glyph,'tool256');
     b.append(icon('chevron-right'));host.append(b);
   }
-  return {compare,profile,timerSetup,countdown,tools,feature,filePanel};
+  return {compare,profile,timerSetup,countdown,tools,feature,filePanel,ui:{action,div,select,toggle,windowBox}};
 })();

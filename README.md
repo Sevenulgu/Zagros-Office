@@ -17,6 +17,15 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
+### Version 25.7.0
+
+- Använd programikonerna i vänsterkanten för att nå mallar och dokument. Ctrl+K visar dina senaste kommandon.
+- Skapa egna **fältmallar** i Skriv och fyll i ett återkommande värde på ett ställe.
+- Förhandsgranska **tal- och datumserier** i Kalkyl. Fyll nedåt eller åt höger och hoppa över helger.
+- Spara **egna bildspel** i Presentera och PPTX. Välj olika bilder och ordning för olika målgrupper.
+
+[Se åtta skärmbilder och prova verktygen steg för steg](docs/Nyheter-25.7.md)
+
 ### Version 25.6.0
 
 - Växla mellan **Verktyg** och **Filer** i sidopanelen. Fäst de dokument du återkommer till.
@@ -143,11 +152,11 @@ Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 
 Om en ny version håller på att byggas kan du alltid [hämta den senaste färdiga utgåvan](https://github.com/Sevenulgu/Zagros-Office/releases/latest).
 
 
-- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.6.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.6.0/Zagros-Office-25.6.0-Installera.exe)
-- **ZIP-paket:** [Ladda ner Zagros Office 25.6.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.6.0/Zagros-Office-25.6.0-Windows.zip)
+- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.7.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.7.0/Zagros-Office-25.7.0-Installera.exe)
+- **ZIP-paket:** [Ladda ner Zagros Office 25.7.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.7.0/Zagros-Office-25.7.0-Windows.zip)
 - **Senaste versionen på GitHub:** [https://github.com/Sevenulgu/Zagros-Office/releases/latest](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
 
-Stäng tidigare versioner och kör **Zagros-Office-25.6.0-Installera.exe** direkt (eller extrahera **Zagros-Office-25.6.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner och kör **Zagros-Office-25.7.0-Installera.exe** direkt (eller extrahera **Zagros-Office-25.7.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 

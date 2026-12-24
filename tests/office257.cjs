@@ -1,0 +1,102 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require(process.env.ZAGROS_PLAYWRIGHT||'playwright');
+const {pathToFileURL}=require('node:url');
+module.exports=async function verify257(){
+ const browser=await chromium.launch({executablePath:process.env.PAPYRA_CHROMIUM||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width:1536,height:900}});
+  page.setDefaultTimeout(4800);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const at=s=>page.locator(s);
+  await page.goto(pathToFileURL(require('node:path').resolve('build/Papyra.html')).href);
+  await page.evaluate('editorReady');
+  const btn=(root,name)=>at(root).getByRole('button',{name,exact:true}).first();
+  const close=()=>page.keyboard.press('Escape');
+  const fit=async()=>{
+    for(const width of [400,960,1536]){
+      await page.setViewportSize({width,height:820});
+      assert.ok(await at('#dialog').evaluate(el=>el.clientWidth+2>=el.scrollWidth),'Window overflow at '+width);
+    }
+  };
+  await at('.apps257 [data-kind=xlsx]').click();await fit();
+  assert.equal(await at('.library-filters select').inputValue(),'xlsx');
+  assert.equal(await at('.starter-card.word:visible').count(),0);await close();
+  await page.evaluate(()=>{ed.innerHTML='<p>Behåll denna text.</p>';changed()});
+  await at('#tabs [data-tab=insert]').click();await btn('#insert','Fältmallar').click();await fit();
+  await at('.templates257 select').selectOption('new');
+  await page.getByLabel('Mallnamn',{exact:true}).fill('Min egen');
+  await page.getByLabel('Malltext',{exact:true}).fill('# Hej {{Namn}}\nMöte för {{Namn}} den {{Dag}}.');
+  await btn('.templates257','Spara mall').click();
+  assert.equal(await at('.fields257 input').count(),2);
+  assert.ok(await at('.foot256 .primary').isDisabled());
+  await at('.fields257 input').first().fill('Kim <b>');
+  await at('.fields257 input').last().fill('fredag');
+  assert.equal(await at('.paper257 b').count(),0);
+  assert.equal(await at('.paper257 p').textContent(),'Möte för Kim <b> den fredag.');
+  assert.ok(!await page.evaluate(()=>getItem('templates257').includes('Kim')));
+  await at('.foot256 .primary').click();
+  await page.waitForFunction(()=>doc.name==='Hej Kim <b>');
+  assert.equal(await page.evaluate(()=>ed.querySelectorAll('h1').length),1);
+  await page.keyboard.press('Control+k');await at('.cmd-palette input').fill('Fältmallar');await page.keyboard.press('Enter');
+  await at('.templates257 select').selectOption('s0');
+  assert.equal(await at('.fields257 input').first().inputValue(),'');await close();
+  await page.keyboard.press('Control+k');await btn('.recent257','Fältmallar').click();
+  await at('.templates257').waitFor();await close();
+  console.log('Program picker, reusable templates, escaping, required fields and command history passed');
+  await page.evaluate(()=>PapyraSuite.create('xlsx','budget'));
+  const series=async address=>{
+    await at('#cellAddress').fill(address);await at('#cellAddress').press('Enter');
+    await btn('.suite-ribbon .office-menu-tabs','Data').click();
+    await btn('.suite-ribbon','Fyll serie').click();
+  };
+  const submit=at('.foot256 .primary'),type=at('.series257 select').first(),date=at('.series257 input[type=date]');
+  await series('B2:B5');assert.ok(await submit.isDisabled());assert.match(await at('.warning257').textContent(),/B3/);await close();
+  await series('A11:A13');await type.selectOption('months');await date.fill('2028-01-31');await fit();
+  assert.deepEqual(await at('.seriesRow257 b').allTextContents(),['2028-01-31','2028-02-29','2028-03-31']);
+  await submit.click();
+  const values=await page.evaluate(async()=>{
+    const b=await PapyraBook.read(await OfficePackage.load(await PapyraSuite.exportFile()),{});
+    const cells=b.sheets[0].cells;
+    return [cells.A12.value,b.styles[cells.A12.style].num,cells.A13.value,cells.F4.formula];
+  });
+  const serial=s=>(Date.parse(s)-Date.parse('1899-12-30'))/86400000;
+  assert.deepEqual(values,[serial('2028-02-29'),14,serial('2028-03-31'),'SUM(B4:E4)']);
+  await at('#undo').click();
+  assert.ok(await page.evaluate(()=>!OfficeStudio.sheetApi().sheet().cells.A12?.value));
+  await series('A11:C11');await type.selectOption('weekday');await date.fill('2027-01-22');
+  assert.deepEqual(await at('.seriesRow257 b').allTextContents(),['2027-01-22','2027-01-25','2027-01-26']);
+  await type.selectOption('number');
+  await page.getByLabel('Startvärde',{exact:true}).fill('0,3');
+  await page.getByLabel('Steglängd',{exact:true}).fill('-0,15');
+  assert.equal(await at('.seriesRow257 b').last().textContent(),'0');
+  await page.getByLabel('Startvärde',{exact:true}).fill('3,5');await page.getByLabel('Steglängd',{exact:true}).fill('-0,5');
+  await submit.click();assert.equal(await page.evaluate(()=>OfficeStudio.sheetApi().sheet().cells.C11.value),2.5);
+  console.log('Protected data, leap day, XLSX serials and styles, undo, weekdays and decimal step passed');
+  await page.evaluate(()=>PapyraSuite.create('pptx','projektvy'));
+  await page.evaluate(()=>{const d=SlideUI.toolsContext().deck();d.slides[2].hidden=true;d.slides[2].hiddenChanged=true});
+  await btn('.suite-ribbon .office-menu-tabs','Bildspel').click();await btn('.suite-ribbon','Egna bildspel').click();
+  await fit();assert.equal(await at('.pick257').count(),3);
+  await at('.items257 input').last().uncheck();await at('.items257 button').nth(1).click();await btn('.shows257','Upp').click();
+  await at('.shows257 .options256 input').fill('Kortversion');await btn('.shows257','Spara urval').click();
+  const shows=await page.evaluate(async()=>{
+    const next=makeDoc('Kopia');await PapyraSuite.importInto(next,await PapyraSuite.exportFile(),'pptx');await addDoc(next);
+    const d=SlideUI.toolsContext().deck();
+    return [d.slides.length,d.shows257[0].name,d.shows257[0].paths.map(path=>d.slides.findIndex(sl=>sl.path===path))];
+  });
+  assert.deepEqual(shows,[4,'Kortversion',[1,0]]);
+  await page.evaluate(()=>Zagros257.shows());
+  await submit.click();await at('.slide-show').waitFor();
+  const progress=at('.show-controls>span').first();
+  assert.equal(await progress.textContent(),'1 / 2');
+  assert.match(await at('.show-stage-wrap').textContent(),/Mål och syfte/i);
+  await page.keyboard.press('ArrowRight');assert.equal(await progress.textContent(),'2 / 2');
+  assert.ok(await btn('.show-controls','Nästa').isDisabled());
+  await page.evaluate(()=>SlideUI.endShow());
+  await page.evaluate(()=>Zagros257.shows());page.once('dialog',d=>d.accept());await btn('.shows257','Ta bort').click();
+  assert.equal(await page.evaluate(async()=>{const d=await PapyraDeck.read(await OfficePackage.load(await PapyraSuite.exportFile()),{});return d.shows257.length}),0);
+  assert.deepEqual(errors,[]);
+  console.log('Custom PPTX shows, hidden slides, ordering, playback and removal passed');
+ }finally{await browser.close()}
+};
+if(require.main===module)module.exports().catch(e=>{console.error(e);process.exitCode=1});
