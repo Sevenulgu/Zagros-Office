@@ -59,7 +59,10 @@ jobs:
             $file = Join-Path $audit.FullName (Split-Path $source -Leaf)
             Copy-Item -LiteralPath $source -Destination $file
             if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Kopian motsvarar inte originalet' }
-            $result = & $scanner -Scan -ScanType 3 -File $file 2>&1
+            # Same custom scan as the release gate. It includes excluded files on the
+            # disposable hosted VM. Any detection, skipped scan or changed hash stops CI.
+            if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Hosted runner required' }
+            $result = & $scanner -Scan -ScanType 3 -File $file -DisableRemediation 2>&1
             $code = $LASTEXITCODE
             $result | Write-Output
             if ($code -ne 0 -or !($result | Where-Object { "$_".Trim() -eq "Scanning $file found no threats." })) {
