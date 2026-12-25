@@ -25,7 +25,7 @@ jobs:
           $dest=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
           if(Test-Path $dest){throw 'Need clean test profile'}
           $type=[Reflection.Assembly]::LoadFrom((Resolve-Path old.exe).Path).GetType('Skrivrum',$true)
-          $type.GetMethod('InstallFiles','Static,NonPublic').Invoke($null,[string[]]@($dest))
+          $type.GetMethod('InstallFiles',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,[string[]]@($dest))
       - name: Start official updater and install on exit
         shell: powershell
         run: |
