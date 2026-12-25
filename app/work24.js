@@ -253,7 +253,24 @@ const Work24=(()=>{
    sync(row);p.append(row,btn('Kontrollera struktur och innehåll',ZagrosPro.verify));
  }
  function sync(row){const [a,b]=row.querySelectorAll('pre');for(const [x,y] of [[a,b],[b,a]])x.onscroll=()=>{if(x.matches(':hover,:focus'))y.scrollTop=x.scrollTop}}
- async function updateCheck(){
+ function updateCard(){
+   const card=node('div'),copy=node('div'),badge=$('releaseNotice');
+   card.id='updateCard2511';card.dataset.phase=badge.dataset.phase;
+   copy.append(node('strong',badge.title),node('small','Zagros Office  ·  '+PapyraRelease.version));
+   card.append(badge.querySelector('svg').cloneNode(true),copy);
+   return card;
+ }
+ let checking;
+ function updateCheck(){
+   if(checking)return checking;
+   Zagros252.release('','checking');
+   checking=readRelease().catch(error=>{
+     Zagros252.release('','failed',error.message);
+     return error.message;
+   }).finally(()=>{checking=null});
+   return checking;
+ }
+ async function readRelease(){
    const r=await fetch('https://api.github.com/repos/Sevenulgu/Zagros-Office/releases/latest',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
    if(!r.ok)throw Error('Kunde inte läsa den offentliga utgåvan. Ett privat projekt kräver inloggning på GitHub.');
    const release=await r.json();
@@ -288,6 +305,7 @@ const Work24=(()=>{
          if(!p.isConnected||closed)return;
          const [,,on,auth,busy,message]=event.data.split('|');
          enabled.checked=on==='1';
+         check.hidden=!enabled.checked||busy==='1'||event.data.endsWith('|ready');
          enabled.disabled=false;
          forget.hidden=auth!=='1';
          connect.textContent=auth==='1'?'Byt GitHub-token':'Anslut GitHub';
@@ -303,7 +321,7 @@ const Work24=(()=>{
    enabled.onchange=()=>{enabled.disabled=true;send(enabled.checked?'on':'off')};
    const row=div();
    row.append(connect,forget,btn('Skapa token på GitHub',()=>window.open('https://github.com/settings/personal-access-tokens/new','_blank','noopener')));
-   p.append(node('h3','Zagros Office '+PapyraRelease.version),
+   p.append(updateCard(),
      field('Uppdatera automatiskt',enabled),
      note('Windows söker på GitHub vid start och var sjätte timme. Nya publicerade versioner hämtas i bakgrunden och installeras när du stänger programmet. Dina dokument skickas aldrig med.'),
      result,check,node('h3','Åtkomst till GitHub'),connection,row,
@@ -313,8 +331,8 @@ const Work24=(()=>{
  function updates(){
    if(window.chrome?.webview)return nativeUpdates();
    const p=page('Programuppdateringar'),c=input('','checkbox'),result=note('');
-   c.checked=getItem('updates')==='yes';c.onchange=()=>{setItem('updates',c.checked?'yes':'no');if(!c.checked)Zagros252.release('','web')};
-   p.append(note('Installerad version '+PapyraRelease.version+'. Kontrollen kontaktar GitHub utan dokument eller inloggning.'),field('Kontrollera vid start och var sjätte timme',c),
+   c.checked=getItem('updates')==='yes';c.onchange=()=>{setItem('updates',c.checked?'yes':'no');Zagros252.release('',c.checked?'idle':'off')};
+   p.append(updateCard(),note('Kontrollen kontaktar GitHub utan dokument eller inloggning.'),field('Kontrollera vid start och var sjätte timme',c),
     btn('Sök nu',async()=>{result.textContent=await updateCheck()}),result,btn('Öppna utgivningssidan',ZagrosEnhancements.checkUpdates));
  }
  if(!window.chrome?.webview){

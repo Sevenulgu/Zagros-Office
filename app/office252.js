@@ -9,38 +9,55 @@ window.Zagros252=(()=>{
     return b;
   }
 
-  const badge=tool('Programuppdateringar','download',()=>Work24.updates());
+  const tr=(sv,da)=>window.ZagrosDanish?da:sv;
+  const badge=tool('Programuppdateringar','refresh-cw',()=>Work24.updates());
   const caption=node('span'),live=node('span',undefined,'update-announcement');
   live.setAttribute('role','status');live.setAttribute('aria-live','polite');
-  badge.id='releaseNotice';badge.hidden=true;badge.append(caption);
+  badge.id='releaseNotice';badge.append(caption);
+  badge.setAttribute('aria-haspopup','dialog');
   $('more').before(badge,live);
-  function release(tag,phase){
+  root.classList.add('has-release');
+  function release(tag,phase,message=''){
     const newer=/^\d+\.\d+\.\d+$/.test(tag)&&tag.localeCompare(PapyraRelease.version,'en',{numeric:true})>0;
-    const needsAccess=phase==='access';
-    const visible=newer||needsAccess;
-    const label=needsAccess?'Anslut GitHub för att kontrollera uppdateringar':
-      phase==='ready'?'Version '+tag+' är klar. Stäng Zagros Office för att installera.':
-      phase==='checking'?'Hämtar version '+tag:'Ny version tillgänglig · '+tag;
-    badge.hidden=!visible;
-    root.classList.toggle('has-release',visible);
-    const message=visible?label:'';
-    if(live.textContent!==message)live.textContent=message;
-    if(!visible)return;
-    badge.dataset.phase=phase;
-    badge.title=label;badge.setAttribute('aria-label',label);
-    badge.querySelector('svg').replaceWith(icon(needsAccess?'lock':phase==='ready'?'check':'download'));
-    badge.dataset.tag=needsAccess?'GitHub':tag;
-    caption.textContent=needsAccess?'Anslut GitHub':(phase==='ready'?'Uppdatering · ':phase==='checking'?'Hämtar ':'Ny version · ')+tag;
+    const state=phase==='checking'&&newer?'downloading':
+      phase==='web'?(newer?'available':'current'):phase;
+    const states={
+      idle:['refresh-cw',tr('Status','Status'),tr('Kontrollera uppdateringar','Søg efter opdateringer')],
+      off:['refresh-cw',window.chrome?.webview?tr('Av','Fra'):tr('Manuell','Manuel'),tr('Automatiska uppdateringar är avstängda','Automatiske opdateringer er slået fra')],
+      checking:['refresh-cw',tr('Söker','Søger'),tr('Söker efter uppdateringar …','Søger efter opdateringer …')],
+      downloading:['download',tr('Hämtar','Henter'),tr('Hämtar version ','Henter version ')+tag],
+      current:['check',tr('Aktuell','Aktuel'),tr('Du har den senaste versionen.','Du har den nyeste version.')],
+      available:['download',tr('Ny!','Ny!'),tr('Ny version · ','Ny version · ')+tag],
+      access:['lock','GitHub',tr('Anslut GitHub för att kontrollera uppdateringar','Forbind GitHub for at søge efter opdateringer')],
+      ready:['check',tr('Klar','Klar'),tr('Version ','Version ')+tag+tr(' är klar. Stäng Zagros Office för att installera.',' er klar. Luk Zagros Office for at installere.')],
+      failed:['refresh-cw',tr('Försök','Prøv igen'),tr('Kontrollen misslyckades','Kontrollen mislykkedes')]
+    };
+    const [glyph,short,title]=states[state]||states.idle;
+    const label=title+(state==='failed'&&message?' · '+message:'');
+    if(live.textContent!==label)live.textContent=label;
+    badge.dataset.phase=state;
+    badge.title=label;badge.setAttribute('aria-label',tr('Uppdateringar','Opdateringer')+' · '+label);
+    badge.querySelector('svg').replaceWith(icon(glyph));
+    badge.dataset.tag=short;
+    caption.textContent=state==='ready'||state==='available'?short+' · '+tag:short;
+    const card=$('updateCard2511');
+    if(card){
+      card.dataset.phase=state;
+      card.querySelector('svg').replaceWith(icon(glyph));
+      card.querySelector('strong').textContent=title;
+      card.setAttribute('aria-busy',String(['checking','downloading'].includes(state)));
+    }
   }
+  release('',window.chrome?.webview||getItem('updates')==='yes'?'idle':'off');
   window.chrome?.webview?.addEventListener('message',e=>{
     if(typeof e.data!=='string')return;
     const parts=e.data.split('|');
     if(parts[0]==='updateState')parts.shift();
     else if(parts[0]==='updates')parts.splice(0,2);
     else return;
-    const [enabled,,,,tag,phase]=parts;
-    if(enabled==='0')release('','idle');
-    else if(enabled==='1'&&phase)release(tag,phase);
+    const [enabled,,,message,tag,phase]=parts;
+    if(enabled==='0')release('','off');
+    else if(enabled==='1'&&phase)release(tag,phase,message);
   });
 
   // One personal set of shortcuts per editor. Preserve the existing editing selection.

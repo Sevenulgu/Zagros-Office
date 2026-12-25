@@ -18,6 +18,12 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
+### Version 25.11.0
+
+Följ uppdateringar direkt uppe till höger i alla tre programmen. Aktiva flikar och verktygsgrupper är tydligare markerade.
+
+[Nyheter och uppdateringskontroll](docs/Nyheter-25.11.md)
+
 ### Version 25.10.0
 
 - Hitta nio nya tvåspråkiga mallar i galleriet med 36 mallar.
