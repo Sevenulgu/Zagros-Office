@@ -4,6 +4,7 @@ import base64
 import hashlib
 import re
 from PIL import Image
+from localize import Languages
 
 
 def build_html(base=None, force_icons=False):
@@ -17,13 +18,14 @@ def build_html(base=None, force_icons=False):
 
     source = (app / 'index.html').read_text(encoding='utf-8')
     scripts = []
+    languages = Languages(app)
     for path in re.findall(r'<script defer src="([^"]+)"></script>', source):
         script = (app / path).read_text(encoding='utf-8').replace('</script', '<\\/script')
         if path == 'suite-xml.js':
             for ext in ('pptx', 'xlsx'):
                 data = (app / 'templates' / ('blank.' + ext)).read_bytes()
                 script = script.replace('__PAPYRA_' + ext.upper() + '__', base64.b64encode(data).decode('ascii'))
-        scripts.append(script)
+        scripts.append(languages.translate(path, script))
 
     hashes = ' '.join(
         "'sha256-" + base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode('ascii') + "'"

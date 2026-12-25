@@ -26,7 +26,7 @@ internal static class OfficeUpdates {
     static string offered;
     static bool accessDenied;
     static void Publish() { var handler = StateChanged; if (handler != null) handler(); }
-    static string pending, digest, status = "Ingen kontroll har slutförts ännu.";
+    static string pending, digest, status = Skrivrum.Ui("Ingen kontroll har slutförts ännu.","Der er endnu ikke udført en kontrol.");
     static System.Windows.Forms.Timer timer;
     static bool Enabled { get { return !File.Exists(Off); } }
 
@@ -125,11 +125,11 @@ internal static class OfficeUpdates {
             var token = ReadToken();
             Version next;
             var asset = SelectAsset(Download("latest",token,false,2*1024*1024),Current,out next);
-            if (asset == null) return "Ingen nyare publicerad version finns.";
+            if (asset == null) return Skrivrum.Ui("Ingen nyare publicerad version finns.","Der findes ingen nyere udgivet version.");
             lock (Gate) {
                 if (ticket != revision) return "";
                 offered = next.ToString(3);
-                status = "Hämtar version " + offered + " …";
+                status = Skrivrum.Ui("Hämtar version ","Henter version ") + offered + " …";
             }
             Publish();
             byte[] data = Download("assets/" + asset.id,token,true,(int)asset.size);
@@ -146,20 +146,20 @@ internal static class OfficeUpdates {
                 if (ticket != revision || !Enabled) return "";
                 pending = path; digest = asset.digest; path = null;
             }
-            return "Version " + next.ToString(3) + " är verifierad och installeras när du stänger Zagros Office.";
+            return "Version " + next.ToString(3) + Skrivrum.Ui(" är verifierad och installeras när du stänger Zagros Office."," er bekræftet og installeres, når du lukker Zagros Office.");
         } catch (WebException e) {
             var response = e.Response as HttpWebResponse;
             if (response != null) {
                 using (response) {
                     if ((int)response.StatusCode==401 || (int)response.StatusCode==404 || (int)response.StatusCode==403) {
                         lock (Gate) { if (ticket == revision) accessDenied = true; }
-                        return "GitHub nekade åtkomst. Kontrollera läsbehörigheten för Zagros-Office eller försök senare.";
+                        return Skrivrum.Ui("GitHub nekade åtkomst. Kontrollera läsbehörigheten för Zagros-Office eller försök senare.","GitHub afviste adgang. Kontrollér læseadgangen til Zagros-Office, eller prøv igen senere.");
                     }
                 }
             }
-            return "Kunde inte nå GitHub. Försök igen när du är ansluten.";
+            return Skrivrum.Ui("Kunde inte nå GitHub. Försök igen när du är ansluten.","Kunne ikke kontakte GitHub. Prøv igen, når du har forbindelse.");
         } catch (InvalidDataException e) { return e.Message; }
-        catch (Exception) { return "Uppdateringen kunde inte verifieras eller sparas. Den installerade versionen är kvar."; }
+        catch (Exception) { return Skrivrum.Ui("Uppdateringen kunde inte verifieras eller sparas. Den installerade versionen är kvar.","Opdateringen kunne ikke bekræftes eller gemmes. Den installerede version er bevaret."); }
         finally { if (path != null) try { File.Delete(path); } catch {} }
     }
 
@@ -175,7 +175,7 @@ internal static class OfficeUpdates {
             if (busy || pending != null || !Enabled) return;
             int ticket = revision;
             busy = true; offered = null; accessDenied = false;
-            status = "Söker efter nya utgåvor …";
+            status = Skrivrum.Ui("Söker efter nya utgåvor …","Søger efter nye versioner …");
             Task.Run(()=>{
                 var result = Check(ticket);
                 lock (Gate) {
@@ -199,10 +199,10 @@ internal static class OfficeUpdates {
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, MinimizeBox=false,
             AutoScaleMode=AutoScaleMode.Font, ClientSize=new System.Drawing.Size(440,164) }) {
             var box=new TextBox { Left=16,Top=73,Width=408,UseSystemPasswordChar=true,MaxLength=512,AccessibleName="GitHub-token" };
-            var ok=new Button { Left=312,Top=116,Width=112,Text="Anslut",DialogResult=DialogResult.OK };
-            var cancel=new Button { Left=200,Top=116,Width=100,Text="Avbryt",DialogResult=DialogResult.Cancel };
+            var ok=new Button { Left=298,Top=116,Width=126,Text=Skrivrum.Ui("Anslut","Opret forbindelse"),DialogResult=DialogResult.OK };
+            var cancel=new Button { Left=188,Top=116,Width=100,Text=Skrivrum.Ui("Avbryt","Annuller"),DialogResult=DialogResult.Cancel };
             form.Controls.AddRange(new Control[]{new Label{Left=16,Top=14,Width=410,Height=55,
-                Text="Ange en personlig GitHub-token med endast läsrättighet för Contents i Sevenulgu/Zagros-Office. Windows krypterar den för ditt användarkonto."},box,ok,cancel});
+                Text=Skrivrum.Ui("Ange en personlig GitHub-token med endast läsrättighet för Contents i Sevenulgu/Zagros-Office. Windows krypterar den för ditt användarkonto.","Angiv et personligt GitHub-token med læseadgang til Contents i Sevenulgu/Zagros-Office. Windows krypterer det til din brugerkonto.")},box,ok,cancel});
             form.AcceptButton=ok; form.CancelButton=cancel;
             if (form.ShowDialog(owner)!=DialogResult.OK) return false;
             var value=box.Text.Trim();
@@ -218,18 +218,18 @@ internal static class OfficeUpdates {
         string error = null;
         try {
             if (action=="connect" && Connect(owner)) { Reset("Ansluten."); Begin(); }
-            if (action=="forget") { if (File.Exists(Key)) File.Delete(Key); Reset("GitHub-åtkomsten har tagits bort."); }
+            if (action=="forget") { if (File.Exists(Key)) File.Delete(Key); Reset(Skrivrum.Ui("GitHub-åtkomsten har tagits bort.","Adgangen til GitHub er fjernet.")); }
             if (action=="off") {
                 Directory.CreateDirectory(Folder);
                 File.WriteAllText(Off,"off");
-                Reset("Automatiska uppdateringar är avstängda.");
+                Reset(Skrivrum.Ui("Automatiska uppdateringar är avstängda.","Automatiske opdateringer er slået fra."));
             }
             if (action=="on") { if (File.Exists(Off)) File.Delete(Off); Begin(); }
             if (action=="check") Begin();
         } catch (InvalidDataException e) { error=e.Message; }
-        catch { error="Det gick inte att spara inställningen på datorn."; }
+        catch { error=Skrivrum.Ui("Det gick inte att spara inställningen på datorn.","Indstillingen kunne ikke gemmes på computeren."); }
         lock (Gate) return (Enabled?"1":"0")+"|"+(File.Exists(Key)?"1":"0")+"|"+(busy?"1":"0")+"|"+
-            (error ?? (!Enabled ? "Automatiska uppdateringar är avstängda." : status))+"|"+offered+"|"+
+            (error ?? (!Enabled ? Skrivrum.Ui("Automatiska uppdateringar är avstängda.","Automatiske opdateringer er slået fra.") : status))+"|"+offered+"|"+
             (pending != null ? "ready" : accessDenied ? "access" : busy ? "checking" : "idle");
     }
 

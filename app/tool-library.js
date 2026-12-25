@@ -1,7 +1,13 @@
 'use strict';
 const ToolLibrary = (() => {
   function open(title,entries,choose) {
-    section(title);
+    // Older versions use the Swedish title as the persisted key in both lists.
+    const captions={
+      'Produktivitetsverktyg för text':'Produktivitetsværktøjer til tekst',
+      'Produktivitetsverktyg för kalkylblad':'Produktivitetsværktøjer til regneark',
+      'Produktivitetsverktyg för presentation':'Produktivitetsværktøjer til præsentationer'
+    };
+    section(window.ZagrosDanish ? captions[title]||title : title);
     const modern=entries.some(e=>e.release>=16);
     const search=node('input'),filter=Edit.opts([['','Alla kategorier'],...new Set(entries.map(e=>e.group))]);
     search.type='search';search.placeholder='Sök efter ett verktyg';

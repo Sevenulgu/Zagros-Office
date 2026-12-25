@@ -205,7 +205,7 @@ internal sealed class EditorWindow : Form {
                 using(var hold=a.GetDeferral()){
                     Form audience=null;
                     try{
-                        audience=new Form { Text="Zagros Office – Publik", Width=1024, Height=640,
+                        audience=new Form { Text=Skrivrum.Ui("Zagros Office – Publik","Zagros Office – Publikum"), Width=1024, Height=640,
                             StartPosition=FormStartPosition.Manual, BackColor=Color.Black };
                         Screen target=Screen.FromControl(this);
                         foreach(var screen in Screen.AllScreens)if(screen.DeviceName!=target.DeviceName){
@@ -229,15 +229,16 @@ internal sealed class EditorWindow : Form {
                 core.ContextMenuRequested+=SlideContextMenu;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("if(window===top)window.papyraNativeSlideMenu=true");
             }catch(NotImplementedException){} // Older runtimes use the in-page slide menu.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(window===top)window.zagrosLanguage='"+Skrivrum.Language()+"';");
             core.WebMessageReceived+=RequestFile;
             OfficeUpdates.StateChanged += UpdateChanged;
             core.Navigate(new Uri(entry).AbsoluteUri+fragment);
         }catch(WebView2RuntimeNotFoundException){
             if(IsDisposed)return;
-            if(MessageBox.Show(this,"Laddningsfilen fungerar, men Microsoft Edge WebView2 Runtime hittades inte. Vill du öppna Microsofts nedladdningssida? Starta Zagros Office igen efter installationen.","Zagros Office",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
+            if(MessageBox.Show(this,Skrivrum.Ui("Laddningsfilen fungerar, men Microsoft Edge WebView2 Runtime hittades inte. Vill du öppna Microsofts nedladdningssida? Starta Zagros Office igen efter installationen.","Microsoft Edge WebView2 Runtime blev ikke fundet. Vil du åbne Microsofts downloadside? Start Zagros Office igen efter installationen."),"Zagros Office",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
                 External("https://developer.microsoft.com/microsoft-edge/webview2/#download");
             allowClose=true;Close();
-        }catch(Exception ex){if(IsDisposed)return;MessageBox.Show(this,"Zagros Office kunde inte öppna skrivfönstret.\n\n"+ex.Message,"Zagros Office",MessageBoxButtons.OK,MessageBoxIcon.Error);allowClose=true;Close();}
+        }catch(Exception ex){if(IsDisposed)return;MessageBox.Show(this,Skrivrum.Ui("Zagros Office kunde inte öppna skrivfönstret.\n\n","Zagros Office kunne ikke åbne skrivevinduet.\n\n")+ex.Message,"Zagros Office",MessageBoxButtons.OK,MessageBoxIcon.Error);allowClose=true;Close();}
     }
     async void SlideContextMenu(object sender,CoreWebView2ContextMenuRequestedEventArgs e) {
         slideMenuToken=null;
@@ -295,7 +296,7 @@ internal sealed class EditorWindow : Form {
         if(SendInput((uint)keys.Length,keys,Marshal.SizeOf(typeof(SystemInput)))!=keys.Length){
             var release=new SystemInput[]{Key(0x48,true),Key(0x5B,true)};
             SendInput((uint)release.Length,release,Marshal.SizeOf(typeof(SystemInput)));
-            MessageBox.Show(this,"Placera markören i dokumentet och tryck Windows + H för att diktera.","Zagros Office");
+            MessageBox.Show(this,Skrivrum.Ui("Placera markören i dokumentet och tryck Windows + H för att diktera.","Placer markøren i dokumentet, og tryk på Windows + H for at diktere."),"Zagros Office");
         }
     }
     void CopyDocumentFile(string payload) {
@@ -324,6 +325,11 @@ internal sealed class EditorWindow : Form {
         string[] a;try{a=e.TryGetWebMessageAsString().Split(new char[]{'|'},3);}catch{return;}
         Guid id;if(a.Length!=3||!Guid.TryParse(a[1],out id))return;
         string reply="cancel";try{
+            if(a[0]=="language"&&(a[2]=="sv"||a[2]=="da")){
+                Skrivrum.SaveLanguage(a[2]);
+                view.CoreWebView2.PostWebMessageAsString("language|"+a[1]+"|"+Skrivrum.Language());
+                return;
+            }
             if(a[0]=="updates"){
                 var status=OfficeUpdates.Command(this,a[2]);
                 if(!IsDisposed&&view.CoreWebView2!=null&&OwnPage(view.CoreWebView2.Source))
@@ -348,11 +354,11 @@ internal sealed class EditorWindow : Form {
                     var suggested=Path.GetFileName(Uri.UnescapeDataString(a[2]));
                     if(String.IsNullOrEmpty(suggested)||!suggested.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase))suggested="Dokument.pdf";
                     picker.Filter="PDF-dokument (*.pdf)|*.pdf";
-                    picker.Title="Exportera som PDF i Zagros Office";
+                    picker.Title=Skrivrum.Ui("Exportera som PDF i Zagros Office","Eksportér som PDF i Zagros Office");
                     picker.FileName=suggested;picker.AddExtension=true;picker.DefaultExt="pdf";
                     if(picker.ShowDialog(this)==DialogResult.OK){
                         bool ok=await view.CoreWebView2.PrintToPdfAsync(picker.FileName,null);
-                        reply=ok?"pdfsaved|"+Uri.EscapeDataString(Path.GetFileName(picker.FileName)):"error|"+Uri.EscapeDataString("PDF-filen kunde inte skapas.");
+                        reply=ok?"pdfsaved|"+Uri.EscapeDataString(Path.GetFileName(picker.FileName)):"error|"+Uri.EscapeDataString(Skrivrum.Ui("PDF-filen kunde inte skapas.","PDF-filen kunne ikke oprettes."));
                     }
                 }
                 if(!IsDisposed&&view.CoreWebView2!=null&&OwnPage(view.CoreWebView2.Source))view.CoreWebView2.PostWebMessageAsString(id.ToString()+"|"+reply);
@@ -377,7 +383,7 @@ internal sealed class EditorWindow : Form {
                 string ext=Path.GetExtension(suggested).ToLowerInvariant();
                 if(ext!=".txt"&&ext!=".md"&&ext!=".csv"&&ext!=".pptx"&&ext!=".xlsx"&&ext!=".odt"&&ext!=".ods"&&ext!=".odp")ext=".docx";
                 picker.Filter=save?"Zagros Office (*"+ext+")|*"+ext:"Dokument (*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
-                picker.Title=save?"Spara dokument i Zagros Office":"Öppna i Zagros Office";if(save){picker.FileName=suggested;picker.AddExtension=true;picker.DefaultExt=ext.Substring(1);}
+                picker.Title=save?Skrivrum.Ui("Spara dokument i Zagros Office","Gem dokument i Zagros Office"):Skrivrum.Ui("Öppna i Zagros Office","Åbn i Zagros Office");if(save){picker.FileName=suggested;picker.AddExtension=true;picker.DefaultExt=ext.Substring(1);}
                 if(picker.ShowDialog(this)==DialogResult.OK){var session=Serve(picker.FileName,save);reply=session.Fragment+"|"+Uri.EscapeDataString(Path.GetFileName(picker.FileName));}
             }
         }catch(Exception ex){reply="error|"+Uri.EscapeDataString(ex.Message);}
@@ -387,7 +393,7 @@ internal sealed class EditorWindow : Form {
         if(allowClose||view.CoreWebView2==null||e.CloseReason==CloseReason.WindowsShutDown)return;
         e.Cancel=true;if(closing)return;closing=true;
         try {string result=await view.CoreWebView2.ExecuteScriptAsync("typeof writing==='undefined'?0:writing?2:(dirty||!!(doc&&doc.binding&&version!==fileRevision))?1:0");
-            if(result=="2"){MessageBox.Show(this,"Zagros Office sparar filen. Stäng fönstret när sparandet är klart.","Zagros Office");return;}
+            if(result=="2"){MessageBox.Show(this,Skrivrum.Ui("Zagros Office sparar filen. Stäng fönstret när sparandet är klart.","Zagros Office gemmer filen. Luk vinduet, når filen er gemt."),"Zagros Office");return;}
             if(result=="1"){
                 closeTicket=Guid.NewGuid().ToString();closeDraft=new TaskCompletionSource<bool>();
                 string prefix="draftready|"+closeTicket+"|";
@@ -395,11 +401,11 @@ internal sealed class EditorWindow : Form {
                 var completed=await Task.WhenAny(closeDraft.Task,Task.Delay(6000));
                 bool saved=completed==closeDraft.Task&&closeDraft.Task.Result;
                 string pending=await view.CoreWebView2.ExecuteScriptAsync("!!(doc&&doc.binding&&version!==fileRevision)");
-                string notice=!saved?"Utkastet kunde inte sparas. Stäng ändå?":pending=="true"?"Dina ändringar finns i Zagros Offices utkast. Stäng utan att spara dem i originalfilen?":null;
+                string notice=!saved?Skrivrum.Ui("Utkastet kunde inte sparas. Stäng ändå?","Kladden kunne ikke gemmes. Luk alligevel?"):pending=="true"?Skrivrum.Ui("Dina ändringar finns i Zagros Offices utkast. Stäng utan att spara dem i originalfilen?","Dine ændringer er gemt i en kladde i Zagros Office. Luk uden at gemme i den oprindelige fil?"):null;
                 if(notice!=null&&MessageBox.Show(this,notice,"Zagros Office",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
             }
             allowClose=true;BeginInvoke((Action)Close);
-        }catch{allowClose=MessageBox.Show(this,"Vill du stänga Zagros Office?","Zagros Office",MessageBoxButtons.YesNo)==DialogResult.Yes;if(allowClose)BeginInvoke((Action)Close);}
+        }catch{allowClose=MessageBox.Show(this,Skrivrum.Ui("Vill du stänga Zagros Office?","Vil du lukke Zagros Office?"),"Zagros Office",MessageBoxButtons.YesNo)==DialogResult.Yes;if(allowClose)BeginInvoke((Action)Close);}
         finally {closeDraft=null;closing=false;}
     }
     protected override void OnFormClosed(FormClosedEventArgs e){SavePlacement();foreach(var session in sessions)session.Stop();base.OnFormClosed(e);}

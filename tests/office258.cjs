@@ -27,8 +27,8 @@ module.exports=async function verify258(){
     await page.waitForFunction(id=>doc.name===ZagrosLibrary258.catalog.find(t=>t.id===id).name,id);
   };
   await at('#suiteHome').click();await fit();
-  await btn('.filters258','Visa alla 18').click();assert.equal(await at('.tile258').count(),18);
-  await at('.filters258 select').selectOption('Skola');assert.equal(await at('.tile258').count(),7);
+  await btn('.filters258','Visa alla 27').click();assert.equal(await at('.tile258').count(),27);
+  await at('.filters258 select').selectOption('Skola');assert.equal(await at('.tile258').count(),10);
   await at('.find258').fill('Källkritik');await at('.tile258:has([data-template=pptx0]) .star258').click();
   await close();await at('#suiteHome').click();await at('.filters258 select').selectOption('stars');
   assert.equal(await at('.tile258').count(),1);
@@ -38,7 +38,7 @@ module.exports=async function verify258(){
   for(const [id,kind] of [['new-xlsx','xlsx'],['new-pptx','pptx'],['new','word']]){
     await at('#'+id).evaluate(el=>el.click());
     assert.equal(await at('.entry258 .preview258.'+kind).count(),6);
-    await at('.entry258 button').first().click();assert.equal(await at('.tile258').count(),6);
+    await at('.entry258 button').first().click();assert.equal(await at('.tile258').count(),9);
     if(kind!=='word')await close();
   }
   await create('word5');

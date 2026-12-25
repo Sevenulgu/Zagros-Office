@@ -115,7 +115,7 @@ internal static class Skrivrum {
         }
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static void CheckStartup(){MessageBox.Show(EditorWindow.StartupReport(Dest),"Zagros Offices startkontroll",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    static void CheckStartup(){MessageBox.Show(EditorWindow.StartupReport(Dest),Skrivrum.Ui("Zagros Offices startkontroll","Startkontrol af Zagros Office"),MessageBoxButtons.OK,MessageBoxIcon.Information);}
     static void OpenSettings(){Process.Start(new ProcessStartInfo(Settings){UseShellExecute=true});}
     static bool Yes(string s){return MessageBox.Show(s,App,MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;}
     static void Shortcut(string name,string args){
@@ -130,7 +130,7 @@ internal static class Skrivrum {
     }
     static void Register() {
         string icon=Q(Path.Combine(Dest,"Zagros Office.ico"))+",0",command=Q(InstalledExe)+" \"%1\"";
-        Set(Capabilities,"ApplicationName",App);Set(Capabilities,"ApplicationDescription","Svenska redigerare för dokument, presentationer och kalkylblad");Set(Capabilities,"ApplicationIcon",icon);
+        Set(Capabilities,"ApplicationName",App);Set(Capabilities,"ApplicationDescription",Skrivrum.Ui("Svenska redigerare för dokument, presentationer och kalkylblad","Redigeringsværktøjer til dokumenter, præsentationer og regneark"));Set(Capabilities,"ApplicationIcon",icon);
         Set(Classes+AppKey,"FriendlyAppName",App);Set(Classes+AppKey+@"\shell\open\command","",command);
         foreach(string ext in Types){
             string id=Prog(ext),root=Classes+id;
@@ -242,12 +242,55 @@ internal static class Skrivrum {
         }
         return installed;
     }
+    const string LanguageKey = @"Software\Skrivrum\ZagrosOffice";
+    internal static string Language() {
+        return Read(LanguageKey,"Language")=="da" ? "da" : "sv";
+    }
+    internal static void SaveLanguage(string value) {
+        if(value!="da" && value!="sv") throw new ArgumentException("Language");
+        Set(LanguageKey,"Language",value);
+    }
+    internal static string Ui(string sv,string da) { return Language()=="da" ? da : sv; }
+    internal static Form LanguageDialog(string current) {
+        var form = new Form { Text=App+"  ·  __DISPLAY_VERSION__", StartPosition=FormStartPosition.CenterScreen,
+            FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, MinimizeBox=false,
+            AutoScaleMode=AutoScaleMode.Font, BackColor=System.Drawing.Color.White,
+            Font=new System.Drawing.Font("Segoe UI",10), ClientSize=new System.Drawing.Size(486,295) };
+        form.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+        var logo=new PictureBox {Left=29,Top=16,Width=44,Height=44,SizeMode=PictureBoxSizeMode.Zoom};
+        using(var artwork=new System.Drawing.Icon(form.Icon,48,48))logo.Image=artwork.ToBitmap();
+        form.Disposed+=delegate {logo.Image.Dispose();};
+        var title=new Label {Text="Zagros Office", Left=82,Top=17,Width=360,Height=46,
+            Font=new System.Drawing.Font("Segoe UI",19,System.Drawing.FontStyle.Bold),ForeColor=System.Drawing.Color.FromArgb(22,61,125)};
+        var note=new Label {Text="Välj språk  /  Vælg sprog",Left=30,Top=69,Width=426,Height=30};
+        var sv=new RadioButton {Name="sv",Text="Svenska",Left=30,Top=103,Width=196,Height=40};
+        var da=new RadioButton {Name="da",Text="Dansk",Left=240,Top=103,Width=196,Height=40};
+        var details=new Label {Left=30,Top=155,Width=434,Height=60};
+        var cancel=new Button {Left=192,Top=230,Width=120,Height=39,DialogResult=DialogResult.Cancel};
+        var install=new Button {Left=322,Top=230,Width=134,Height=39,DialogResult=DialogResult.OK,
+            FlatStyle=FlatStyle.Flat,BackColor=System.Drawing.Color.FromArgb(19,91,188),ForeColor=System.Drawing.Color.White};
+        form.Controls.AddRange(new Control[]{logo,title,note,sv,da,details,cancel,install});
+        form.AcceptButton=install;form.CancelButton=cancel;
+        EventHandler change=delegate {
+            form.Tag=da.Checked?"da":"sv";
+            install.Text=da.Checked?"Installer":"Installera";
+            cancel.Text=da.Checked?"Annuller":"Avbryt";
+            details.Text=da.Checked?"Installer eller opdater Zagros Office for din Windows-konto. Du kan ændre sproget senere.":"Installera eller uppdatera Zagros Office för ditt Windows-konto. Du kan byta språk senare.";
+        };
+        da.CheckedChanged+=change;sv.CheckedChanged+=change;
+        if(current=="da")da.Checked=true;else sv.Checked=true;
+        return form;
+    }
     static void Install(string parentId=null){
         bool automatic=parentId!=null;
-        if(!automatic&&!Yes("Installera eller uppdatera Zagros Office __DISPLAY_VERSION__ för ditt Windows-konto?"))return;
+        string language=null;
+        if(!automatic)using(var chooser=LanguageDialog(Language())){
+            if(chooser.ShowDialog()!=DialogResult.OK)return;
+            language=(string)chooser.Tag;
+        }
         Directory.CreateDirectory(Menu);
         using(Mutex mutex=new Mutex(false,@"Local\Skrivrum.Install.v2")){
-            bool locked=false;try{try{locked=mutex.WaitOne(5000);}catch(AbandonedMutexException){locked=true;}if(!locked)throw new IOException("En annan installation pågår.");
+            bool locked=false;try{try{locked=mutex.WaitOne(5000);}catch(AbandonedMutexException){locked=true;}if(!locked)throw new IOException(Skrivrum.Ui("En annan installation pågår.","En anden installation er i gang."));
                 if(automatic && !OfficeUpdates.CanInstall(InstalledExe,parentId))return;
                 InstallFiles(Dest);
                 UpgradeLegacyFiles(LegacyFolder,Dest);
@@ -255,6 +298,7 @@ internal static class Skrivrum {
                     Set(UninstallKey,"DisplayVersion","__DISPLAY_VERSION__");
                     return;
                 }
+                SaveLanguage(language);
                 Register();
                 if(Read(Classes+@"Applications\Papyra.exe","FriendlyAppName")=="Papyra"||Read(Classes+@"Applications\Papyra.exe","FriendlyAppName")==App)DeleteKey(Classes+@"Applications\Papyra.exe");
                 if(Read(Registered,"Papyra")==Capabilities)RemoveValue(Registered,"Papyra");
@@ -263,11 +307,11 @@ internal static class Skrivrum {
                 foreach(string oldLink in new[]{"Skrivrum","Skrivrum – standardappar","Papyra","Papyra – standardappar"})File.Delete(Path.Combine(Menu,oldLink+".lnk"));
             }finally{if(locked)mutex.ReleaseMutex();}
         }
-        if(Yes("Zagros Office är installerat. Vill du välja Zagros Office för Office- och OpenDocument-filer i Windows Standardappar nu?"))OpenSettings();
+        if(Yes(Skrivrum.Ui("Zagros Office är installerat. Vill du välja Zagros Office för Office- och OpenDocument-filer i Windows Standardappar nu?","Zagros Office er installeret. Vil du vælge Zagros Office til Office- og OpenDocument-filer i Windows nu?")))OpenSettings();
         else Process.Start(new ProcessStartInfo(InstalledExe){UseShellExecute=true});
     }
     static void Uninstall(){
-        if(!Yes("Avinstallera Zagros Office? Dina utkast och sparade dokument finns kvar."))return;
+        if(!Yes(Skrivrum.Ui("Avinstallera Zagros Office? Dina utkast och sparade dokument finns kvar.","Vil du afinstallere Zagros Office? Dine kladder og gemte dokumenter bevares.")))return;
         OfficeUpdates.Forget();
         foreach(string ext in Types){RemoveValue(Classes+ext+@"\OpenWithProgids",Prog(ext));DeleteKey(Classes+Prog(ext));}
         RemoveValue(Registered,App);DeleteKey(Classes+"papyra-open");DeleteKey(Classes+"zagros-office-open");DeleteKey(Capabilities);DeleteKey(Classes+AppKey);DeleteKey(UninstallKey);
@@ -312,11 +356,11 @@ internal static class Skrivrum {
             if(args.Length==1&&args[0]=="--kontroll"){
                 StringBuilder info=new StringBuilder();
                 foreach(string ext in Types){string result=GetDefault(ext);info.AppendLine(ext+"  ·  "+(String.Equals(result,InstalledExe,StringComparison.OrdinalIgnoreCase)?"Zagros Office":(String.IsNullOrEmpty(result)?"Inget bekräftat program":Path.GetFileName(result))));}
-                MessageBox.Show(info.ToString(),"Valda standardprogram",MessageBoxButtons.OK,MessageBoxIcon.Information);return 0;
+                MessageBox.Show(info.ToString(),Skrivrum.Ui("Valda standardprogram","Valgte standardapps"),MessageBoxButtons.OK,MessageBoxIcon.Information);return 0;
             }
             if(args.Length==1&&args[0]=="--valj-fil"){
                 using (OpenFileDialog pick = new OpenFileDialog()) {
-                    pick.Title = "Öppna dokument i Zagros Office"; pick.Multiselect = true;
+                    pick.Title = Skrivrum.Ui("Öppna dokument i Zagros Office","Åbn dokumenter i Zagros Office"); pick.Multiselect = true;
                     pick.Filter="Dokument (*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp)|*.docx;*.txt;*.md;*.csv;*.pptx;*.xlsx;*.odt;*.ods;*.odp";
                     if(pick.ShowDialog()==DialogResult.OK)Launch(pick.FileNames);
                 }
