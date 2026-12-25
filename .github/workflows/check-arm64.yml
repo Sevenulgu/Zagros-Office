@@ -1,0 +1,67 @@
+name: Kontrollera Zagros Office på Windows 11 ARM64
+on:
+  push:
+    branches: ['checks/windows-arm64-2510']
+    paths: ['.github/workflows/check-arm64.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kontrollera dator, plattform och Defender
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'Arm64') { throw 'Expected an ARM64 Windows runner' }
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
+          if (!(Get-MpComputerStatus).AntivirusEnabled) {throw 'Defender saknas'}
+          Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python -m pip install pillow
+      - run: python build/package.py
+      - name: Kontrollera redigeraren och installationsfilen före körning
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas' }
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          # The hosted runner can exclude its checkout. Scan exact copies in the profile.
+          $audit = New-Item -ItemType Directory -Path (Join-Path $env:LOCALAPPDATA ("ZagrosAudit-" + [guid]::NewGuid()))
+          Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          if ((Get-FileHash -LiteralPath 'build/Papyra.html').Hash -ne 'B76558D58B1CA74B997557D12F69E4589CCB6EE29688B58169E3EC3BFBCAF3B7') { throw 'Unexpected editor hash' }
+          foreach ($item in 'build/Papyra.html','build/Zagros Office.exe') {
+            $source = (Resolve-Path -LiteralPath $item).Path
+            $before = (Get-FileHash -LiteralPath $source).Hash
+            $file = Join-Path $audit.FullName (Split-Path $source -Leaf)
+            Copy-Item -LiteralPath $source -Destination $file
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Kopian motsvarar inte originalet' }
+            # Same custom scan as the release gate. It includes excluded files on the
+            # disposable hosted VM. Any detection, skipped scan or changed hash stops CI.
+            if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Hosted runner required' }
+            $result = & $scanner -Scan -ScanType 3 -File $file -DisableRemediation 2>&1
+            $code = $LASTEXITCODE
+            $result | Write-Output
+            if ($code -ne 0 -or !($result | Where-Object { "$_".Trim() -eq "Scanning $file found no threats." })) {
+              throw "Defender kunde inte bekräfta en hotfri fil för $item"
+            }
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Filen ändrades under kontrollen' }
+            if ((Get-FileHash -LiteralPath $source).Hash -ne $before) { throw 'Byggfilen har ändrats' }
+            Write-Output "Verified $item $before"
+          }
+      - name: Kontrollera redigerarens integritet och språkdialogen
+        shell: powershell
+        run: |
+          ./tests/verify_editor.ps1
+          ./tests/language259.ps1
+      - name: Testa installation och uppgradering
+        shell: powershell
+        run: ./tests/test_upgrade17.ps1
