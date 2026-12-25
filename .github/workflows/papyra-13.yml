@@ -84,9 +84,9 @@ jobs:
         shell: pwsh
         run: |
           $env:ZAGROS_PLAYWRIGHT = python -c "import pathlib,playwright; print(pathlib.Path(playwright.__file__).parent / 'driver' / 'package')"
-          node tests/productivity_ui.cjs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/studio_ui.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/productivity_ui.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/menu_contrast.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

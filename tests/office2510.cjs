@@ -4,11 +4,13 @@ const {chromium}=require(process.env.ZAGROS_PLAYWRIGHT||'playwright');
 const {pathToFileURL}=require('node:url');
 async function run(browser,lang){
  const page=await browser.newPage({viewport:{width:1536,height:900}});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,420))});
+ page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,144))});
  page.setDefaultTimeout(11000);
  await page.addInitScript(v=>window.zagrosLanguage=v,lang);
  await page.goto(pathToFileURL(require('node:path').resolve('build/Papyra.html')).href);
  await page.evaluate('editorReady');
+ if(errors.length)throw Error(errors.slice(0,4).join(' / '));
  const at=s=>page.locator(s);
  const dk=lang==='da';
  const create=async id=>page.evaluate(async id=>{
@@ -59,9 +61,11 @@ async function run(browser,lang){
 async function gallery(browser,language){
  const page=await browser.newPage({viewport:{width:1536,height:900}});
  await page.addInitScript(v=>window.zagrosLanguage=v,language);
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,420))});
+ page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,144))});
  await page.goto(pathToFileURL(require('node:path').resolve('build/Papyra.html')).href);
  await page.evaluate('editorReady');
+ if(errors.length)throw Error(errors.slice(0,4).join(' / '));
  const catalog=await page.evaluate(()=>ZagrosLibrary258.catalog.map(t=>t.id));
  assert.equal(new Set(catalog).size,36);
  for(const id of catalog){
