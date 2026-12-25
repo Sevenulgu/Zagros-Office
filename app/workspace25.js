@@ -160,7 +160,7 @@ window.ZagrosView=(()=>{
     reset.textContent=pct+' %';
     reset.title=slides?'Anpassa bilden till fönstret':'Återgå till bladets sparade zoom';
     reset.setAttribute('aria-label',reset.title);
-    const select=$('suiteWorkspace').querySelector(slides?'select[aria-label="Bildzoom"]':'select[aria-label="Zoom"]');
+    const select=$('suiteWorkspace').querySelector(slides?'select[aria-label="Bildzoom"],select[aria-label="Slidezoom"]':'select[aria-label="Zoom"]');
     if(select){
       select.querySelector('option[data-transient]')?.remove();
       if(![...select.options].some(o=>o.value===String(value))){

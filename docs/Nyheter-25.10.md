@@ -24,6 +24,10 @@ Klasskassan beräknar saldot efter varje aktivitet. Resursplan visar beläggning
 - **Kalkyl → Data → Dubblettkontroll** jämför hela rader eller en kolumn i markeringen. Du kan hoppa över en rubrikrad och jämföra utan hänsyn till stora och små bokstäver. Tomma rader och felvärden hoppas över. Rapporten visar radnumren i ett nytt dokument. Inga celler tas bort.
 - **Presentera → Bildspel → Kapitelbilder** infogar numrerade avdelare före valda bilder. Välj färg och redigera rubrikerna före infogning. En avdelare framför en dold bild döljs också.
 
+## Verktygsbiblioteket
+
+De 600 verktygen per programdel är kvar. I Kalkyl kan du välja **Data → Produktivitetsverktyg → Korstabell** för att sammanställa en tabell efter två kategorier.
+
 ## Dansk
 
 Vælg **Dansk** i installationsprogrammet eller via **SV / DA** i venstre side, og genstart programmet. Vælg **Nye skabeloner** i galleriet. Brug **Læseplan** under **Indsæt**, **Dubletkontrol** under **Data** og **Kapitelslides** under **Slideshow**. Den lokale oplæsning kræver en dansk stemme i Windows. Eksisterende dokumenter og formler ændres ikke ved sprogskift.

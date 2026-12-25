@@ -17,7 +17,7 @@ const SheetRibbon=(()=>{
    function sel(label,opts,v,fn,editing=true){const el=select(label,opts,String(v),fn);el.disabled=editing&&(cmd.viewOnly||s.locked);return el}
    function menu(label,glyph,list,short,edit=false){return btn(label,()=>RibbonTools.choices(label,list),glyph,short,edit)}
    function format(fields){return ()=>a.apply(fields)}
-   const addSheet=()=>document.querySelector('.sheet-tabs [aria-label="Lägg till blad"]')?.click()||undefined;
+   const addSheet=()=>document.querySelector('.sheet-tabs [aria-label="Lägg till blad"],.sheet-tabs [aria-label="Tilføj ark"]')?.click()||undefined;
    const share=()=>RibbonTools.choices('Dela arbetsboken',[['Spara delningskopia …',cmd.share,'copy'],['Skriv ut eller spara som PDF',()=>window.print(),'printer']]);
    const search=()=>a.find(),print=()=>window.print(),redo=()=>undoRedo(false),undo=()=>undoRedo(true);
    const sums=[['SUM','Summa'],['AVERAGE','Medelvärde'],['COUNT','Antal tal'],['MIN','Minsta värde'],['MAX','Största värde']].map(([id,n])=>[n,()=>cmd.calculate(id)]);
