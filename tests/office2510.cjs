@@ -29,10 +29,11 @@ async function run(browser,lang){
  await page.keyboard.press('Escape');
  await create('word9');
  await page.evaluate(()=>Zagros2510.reading());
- await fit();assert.equal(await rows.count(),3);
- await at('.review2510 select').first().selectOption('1');assert.equal(await rows.count(),1);
+ await fit();assert.equal(await rows.count(),4);
+ assert.equal(await rows.first().locator('strong').innerText(),dk?'Indledning':'Inledning');
+ await at('.review2510 select').first().selectOption('1');assert.equal(await rows.count(),2);
  await ok.click();await at('#editor table').waitFor();
- assert.equal(await at('#editor tr').count(),2);
+ assert.equal(await at('#editor tr').count(),3);
  assert.match(await at('#editor').innerText(),dk?/Læseplan/:/Läsplan/);
  await create('xlsx9');await at('#cellAddress').waitFor();
  await at('#cellAddress').fill('C4:C9');await at('#cellAddress').press('Enter');
@@ -112,7 +113,11 @@ async function gallery(browser,language){
 module.exports=async function verify2510(){
  const browser=await chromium.launch({executablePath:process.env.PAPYRA_CHROMIUM||undefined});
  try{
-   for(const lang of ['sv','da']){await run(browser,lang);await gallery(browser,lang)}
+   const issues=[];
+   for(const lang of ['sv','da'])for(const check of [run,gallery]){
+     try{await check(browser,lang)}catch(e){console.error(lang,check.name,e);issues.push(e)}
+   }
+   if(issues.length)throw new AggregateError(issues,'25.10 checks failed');
  }finally{await browser.close()}
 };
 if(require.main===module)module.exports().catch(e=>{console.error(e);process.exitCode=1});
