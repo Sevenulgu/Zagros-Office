@@ -1,0 +1,28 @@
+name: Pausa Windowsutgåva 25.9.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hold-259.yml']
+permissions:
+  contents: write
+jobs:
+  pause:
+    if: github.repository == 'Sevenulgu/Zagros-Office' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Återställ stabil version och kontrollera uppdateringskanalen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          [[ "$latest" == v25.9.0 || "$latest" == v25.8.0 ]]
+          test "$(gh api "repos/$GH_REPO/commits/v25.8.0" --jq .sha)" = '5f6dcd29ee6840f4489cd74e919f8d8061a6f5a3'
+          test "$(gh api "repos/$GH_REPO/commits/v25.9.0" --jq .sha)" = '3fbad9501ef5cd08e28c9e4be596dcea12575178'
+          gh api "repos/$GH_REPO/releases/tags/v25.8.0" | jq -e '(.draft == false) and (.prerelease == false) and any(.assets[]; .name == "Zagros-Office-25.8.0-Installera.exe" and .digest == "sha256:40a99941c5e3fea804e5f5a69db4d5394d0a9783d97015156c73d9a7245fddde")'
+          gh release edit v25.8.0 --latest
+          gh release edit v25.9.0 --prerelease --title "Pausad – installera inte Zagros Office 25.9.0" --notes "Microsoft Defender har varnat för redigerarfilen i Windows-paketet. Orsaken utreds. Hämta eller kör inte 25.9.0. Om Windows har blockerat filen, lämna den i karantän och granska Skyddshistorik. Version 25.8.0 är åter senaste stabila utgåva."
+          test "$(gh api "repos/$GH_REPO/releases/tags/v25.9.0" --jq .prerelease)" = true
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v25.8.0
+          echo "Verified stable v25.8.0 and prerelease v25.9.0"

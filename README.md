@@ -5,8 +5,10 @@
 
 | Version | Status | Nedladdning |
 | --- | --- | --- |
-| **25.9.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
+| **25.8.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
 <!-- /zagros-versions -->
+
+> **Installera inte 25.9.0.** Microsoft Defender har varnat för redigerarfilen. Låt blockerade filer vara i karantän och granska Skyddshistorik. 25.8.0 är åter den senaste stabila utgåvan.
 
 Logga in på GitHub med ett konto som har tillgång till projektet. Välj den publicerade utgåvan för vanlig användning. Testpaket är tillfälliga och innehåller en installationsfil i ett ZIP-arkiv.
 
@@ -16,7 +18,7 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
-### Version 25.9.0
+### Version 25.9.0 (pausad)
 
 - Välj **Svenska** eller **Dansk** under installationen. Byt språk via **SV / DA** i vänsterkanten och starta om.
 - Utforska **27 mallar** med nio nya alternativ för skola, arbete och privat bruk.
@@ -168,11 +170,11 @@ Se även versionshistoriken: [Nyheter i 22.0](docs/Nyheter-22.0.md), [Nyheter i 
 Om en ny version håller på att byggas kan du alltid [hämta den senaste färdiga utgåvan](https://github.com/Sevenulgu/Zagros-Office/releases/latest).
 
 
-- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.9.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.9.0/Zagros-Office-25.9.0-Installera.exe)
-- **ZIP-paket:** [Ladda ner Zagros Office 25.9.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.9.0/Zagros-Office-25.9.0-Windows.zip)
+- **Direkt installationsfil (.exe):** [Ladda ner Zagros-Office-25.8.0-Installera.exe](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.8.0/Zagros-Office-25.8.0-Installera.exe)
+- **ZIP-paket:** [Ladda ner Zagros Office 25.8.0 för Windows](https://github.com/Sevenulgu/Zagros-Office/releases/download/v25.8.0/Zagros-Office-25.8.0-Windows.zip)
 - **Senaste versionen på GitHub:** [https://github.com/Sevenulgu/Zagros-Office/releases/latest](https://github.com/Sevenulgu/Zagros-Office/releases/latest)
 
-Stäng tidigare versioner och kör **Zagros-Office-25.9.0-Installera.exe** direkt (eller extrahera **Zagros-Office-25.9.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
+Stäng tidigare versioner och kör **Zagros-Office-25.8.0-Installera.exe** direkt (eller extrahera **Zagros-Office-25.8.0-Windows.zip**). Programmet använder Microsoft Edge WebView2 och installeras för det aktuella Windows-kontot.
 
 ## Bygg, version och testa
 
