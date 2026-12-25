@@ -21,9 +21,11 @@ jobs:
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'Arm64') { throw 'Expected an ARM64 Windows runner' }
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
           if (!(Get-MpComputerStatus).AntivirusEnabled) {throw 'Defender saknas'}
-          Update-MpSignature -ErrorAction Stop
+          $mp = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          & $mp -SignatureUpdate
           $status = Get-MpComputerStatus
-          $status | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          $status | Format-List AntivirusSignatureVersion,AntivirusSignatureLastUpdated,AntivirusSignatureAge
+          if (!$status.AntivirusSignatureLastUpdated -or $status.AntivirusSignatureLastUpdated -lt (Get-Date).AddHours(-36)) { throw "Signature update not confirmed" }
           if ($status.AntivirusSignatureAge -gt 1) { throw "Outdated security intelligence" }
       - uses: actions/setup-python@v5
         with:
