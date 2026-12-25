@@ -1,0 +1,66 @@
+name: Kontrollera offentlig Windowsuppdatering
+on:
+  push:
+    branches: [verify/automatic-25-11]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - name: Fetch and verify official 25.10.0 and 25.11.0
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          $repo='Sevenulgu/Zagros-Office'
+          $latest=Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
+          if($latest.tag_name -ne 'v25.11.0' -or $latest.draft -or $latest.prerelease){throw 'Wrong latest release'}
+          $latest.assets | Select-Object name,size,digest
+          $expected='FFBCBF9A5A9CDFDE83E50B7D8E0432C9578DCD6D7BB3E5C22554F4B08CECF26B'
+          if(($latest.assets | Where-Object name -eq 'Zagros-Office-25.11.0-Installera.exe').digest -ne "sha256:$expected"){throw 'Unexpected digest'}
+          Invoke-WebRequest -UseBasicParsing "https://github.com/$repo/releases/download/v25.10.0/Zagros-Office-25.10.0-Installera.exe" -OutFile old.exe
+          if((Get-FileHash old.exe).Hash -ne '48FE9C0C4AFFB757D8C3BB54DE855416ABD889F24F9C7363CA913F77395B33F2'){throw 'Old installer mismatch'}
+          $dest=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office'
+          if(Test-Path $dest){throw 'Need clean test profile'}
+          $type=[Reflection.Assembly]::LoadFrom((Resolve-Path old.exe).Path).GetType('Skrivrum',$true)
+          $type.GetMethod('InstallFiles','Static,NonPublic').Invoke($null,[string[]]@($dest))
+      - name: Start official updater and install on exit
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $exe=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office\Zagros Office.exe'
+          if((Get-Item $exe).VersionInfo.FileVersion -ne '25.10.0.0'){throw 'Incorrect start version'}
+          $u=[Reflection.Assembly]::LoadFrom($exe).GetType('OfficeUpdates',$true)
+          $flags=[Reflection.BindingFlags]'Static,NonPublic'
+          $u.GetMethod('Start',$flags).Invoke($null,$null)
+          for($i=0;$i -lt 65;$i++){
+            Start-Sleep 1
+            $state=$u.GetMethod('Command',$flags).Invoke($null,[object[]]@($null,'status'))
+            Write-Output $state
+            if($state.EndsWith('|ready')){break}
+          }
+          if(!$state.EndsWith('|25.11.0|ready')){throw 'Not ready'}
+          $u.GetMethod('OnExit',$flags).Invoke($null,$null)
+      - name: Check installed files and verify no update loop
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $exe=Join-Path $env:LOCALAPPDATA 'Programs\Zagros Office\Zagros Office.exe'
+          for($i=0;$i -lt 35;$i++){
+            Start-Sleep 1
+            if((Get-Item $exe).VersionInfo.FileVersion -eq '25.11.0.0'){break}
+          }
+          if((Get-FileHash $exe).Hash -ne 'FFBCBF9A5A9CDFDE83E50B7D8E0432C9578DCD6D7BB3E5C22554F4B08CECF26B'){throw 'Updated executable mismatch'}
+          Write-Output (Get-Item $exe).VersionInfo.FileVersion
+          $u=[Reflection.Assembly]::LoadFrom($exe).GetType('OfficeUpdates',$true)
+          $flags=[Reflection.BindingFlags]'Static,NonPublic'
+          $u.GetMethod('Start',$flags).Invoke($null,$null)
+          for($i=0;$i -lt 30;$i++){
+            Start-Sleep 1
+            $state=$u.GetMethod('Command',$flags).Invoke($null,[object[]]@($null,'status'))
+            Write-Output $state
+            if($state.EndsWith('|current')){break}
+          }
+          if(!$state.EndsWith('|current')){throw 'Latest version not confirmed'}
