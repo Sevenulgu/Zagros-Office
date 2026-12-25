@@ -6,6 +6,7 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require(process.env.ZAGROS_PLAYWRIGHT || 'playwright');
 
 (async () => {
+  await require('./office2510.cjs')();
   const browser = await chromium.launch({executablePath: process.env.PAPYRA_CHROMIUM || undefined});
   try {
     const page = await browser.newPage({viewport:{width:1536,height:900}});

@@ -1763,30 +1763,30 @@
 @media print{.mac-quick,#releaseNotice,.update-announcement,#reader252{display:none!important}}
 
 @media screen and (min-width:1390px) and (min-height:685px){
-  body #format .rib-group[aria-label="Urklipp"] .rib-items{
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items{
     display:grid;grid-template-columns:1fr 24px 24px;grid-template-rows:repeat(2,27px);gap:1px
   }
-  body #format .rib-group[aria-label="Urklipp"] .rib-items button{min-width:0;width:100%;padding:2px;justify-content:center}
-  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child{
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items button{min-width:0;width:100%;padding:2px;justify-content:center}
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items button:first-child{
     height:54px;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;gap:3px
   }
-  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child::after{content:"Klistra";font-size:11px}
-  body #format .rib-group[aria-label="Urklipp"] .rib-items button:first-child svg{width:28px;height:28px;stroke-width:1.55}
-  body #format .rib-group[aria-label="Urklipp"] .rib-items button:nth-child(2){grid-area:2/3}
-  body #format .rib-group[aria-label="Skrivstöd"] .rib-items{
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items button:first-child::after{content:"Klistra";font-size:11px}
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items button:first-child svg{width:28px;height:28px;stroke-width:1.55}
+  body #format .rib-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"]) .rib-items button:nth-child(2){grid-area:2/3}
+  body #format .rib-group:is([aria-label="Skrivstöd"],[aria-label="Skrivehjælp"]) .rib-items{
     display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:1px;align-content:center;
   }
-  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button{
+  body #format .rib-group:is([aria-label="Skrivstöd"],[aria-label="Skrivehjælp"]) .rib-items button{
     display:flex;flex-direction:column;justify-content:center;height:56px;padding:3px 1px;gap:5px;font-size:11px;min-width:0
   }
-  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button:nth-child(2){font-size:0;gap:0}
-  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button:nth-child(2)::after{content:"Granska";font-size:11px;margin-top:5px}
-  body #format .rib-group[aria-label="Skrivstöd"] .rib-items button svg{width:25px;height:25px;stroke-width:1.65}
-  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"]{
+  body #format .rib-group:is([aria-label="Skrivstöd"],[aria-label="Skrivehjælp"]) .rib-items button:nth-child(2){font-size:0;gap:0}
+  body #format .rib-group:is([aria-label="Skrivstöd"],[aria-label="Skrivehjælp"]) .rib-items button:nth-child(2)::after{content:"Granska";font-size:11px;margin-top:5px}
+  body #format .rib-group:is([aria-label="Skrivstöd"],[aria-label="Skrivehjælp"]) .rib-items button svg{width:25px;height:25px;stroke-width:1.65}
+  body #suiteWorkspace .suite-command-group.sheet-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"])>button:is([aria-label="Klistra in"],[aria-label="Sæt ind"]){
     height:48px;display:flex;flex-direction:column;justify-content:center;gap:2px;width:42px;padding:1px;order:-1
   }
-  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"]::after{content:"Klistra";font-size:11px}
-  body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Urklipp"]>button[aria-label="Klistra in"] svg{width:24px;height:24px}
+  body #suiteWorkspace .suite-command-group.sheet-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"])>button:is([aria-label="Klistra in"],[aria-label="Sæt ind"])::after{content:"Klistra";font-size:11px}
+  body #suiteWorkspace .suite-command-group.sheet-group:is([aria-label="Urklipp"],[aria-label="Udklipsholder"])>button:is([aria-label="Klistra in"],[aria-label="Sæt ind"]) svg{width:24px;height:24px}
 }
 @media screen {
   body[data-theme=light] :is(#format,#suiteWorkspace .suite-command-group) [data-glyph=clipboard-list] rect:first-child{fill:#ffcf77;stroke:#ad6916}
@@ -1847,11 +1847,11 @@
   body[data-office] .topbar .doc-ident #saveStatus{max-width:12px}
 }
 @media screen and (min-width:1390px) and (min-height:685px){
-  body[data-office=xlsx] .suite-command-groups:has([aria-label="Tecken"])>.sheet-group{align-self:stretch}
-  body[data-office=xlsx] #suiteWorkspace .sheet-group:is([aria-label="Bearbeta"],[aria-label="Verktyg"],[aria-label="Celler"]) button.sheet-small svg{width:19px;height:19px}
+  body[data-office=xlsx] .suite-command-groups:has(:is([aria-label="Tecken"],[aria-label="Tegn"]))>.sheet-group{align-self:stretch}
+  body[data-office=xlsx] #suiteWorkspace .sheet-group:is(:is([aria-label="Bearbeta"],[aria-label="Bearbejd"]),:is([aria-label="Verktyg"],[aria-label="Værktøjer"]),[aria-label="Celler"]) button.sheet-small svg{width:19px;height:19px}
 }
 @media screen and (min-width:1530px) and (min-height:685px){
-  body[data-office=xlsx] #suiteWorkspace .sheet-group:is([aria-label="Bearbeta"],[aria-label="Verktyg"],[aria-label="Celler"]) button[data-caption]{
+  body[data-office=xlsx] #suiteWorkspace .sheet-group:is(:is([aria-label="Bearbeta"],[aria-label="Bearbejd"]),:is([aria-label="Verktyg"],[aria-label="Værktøjer"]),[aria-label="Celler"]) button[data-caption]{
     display:flex;flex-direction:column;justify-content:center;align-items:center;width:auto;height:49px;gap:3px;padding:2px 6px;font-size:19px
   }
   body[data-office=xlsx] #suiteWorkspace .sheet-group button[data-caption]::after{content:attr(data-caption);font-size:11px;font-weight:500;line-height:14px}
@@ -2692,4 +2692,54 @@ body .sheet254 .tile254>small{font:10pt Arial,sans-serif;color:#465262}
 }
 @media screen and (max-width:1000px){
   .fresh259 .caption258::after{display:none}
+}
+
+/* 25.10 · Desktop chrome and gallery */
+@media screen {
+  body[data-theme=light][data-office] :is(#rail,#studioPanel,.slide-inspector){
+    background:linear-gradient(150deg,#fafbfd 0%,color-mix(in srgb,var(--studio-soft) 31%,#f2f4f8) 74%);
+    border-color:#dbe0e9
+  }
+  body[data-theme=light][data-office] .topbar{
+    background:linear-gradient(130deg,#f9fafc,color-mix(in srgb,var(--studio-soft) 55%,white),#fafbfd);
+    box-shadow:inset 0 1px #fff
+  }
+  body[data-theme=light][data-office] :is(.topbar input,#tabs button,.office-menu-tabs button,.studio-dock button){border-radius:8px}
+  body[data-theme=light][data-office] :is(#tabs,.suite-ribbon .office-menu-tabs){box-shadow:inset 0 -1px #dce1ea}
+  body[data-theme=light][data-office] :is(#tabs,.suite-ribbon .office-menu-tabs) button.selected{
+    background:#fff;color:var(--studio-strong);box-shadow:0 1px 5px #1f314522,inset 0 -2px var(--studio-accent)
+  }
+  body[data-theme=light] #dialog .gallery254 .w24home{background:linear-gradient(159deg,#ecf2fd,#e8ebf3 60%,#f3f5fa)}
+  body[data-theme=light] #dialog .gallery254 .w24home button{border-radius:9px}
+  .tileText2510{min-width:0;display:grid;gap:2px;line-height:1.28;text-align:left}
+  .tileText2510 small{color:var(--studio-muted);font:500 11px/1.35 system-ui}
+  .tileText2510 span{overflow-wrap:anywhere}
+  body #dialog .tile258 button:first-child{box-shadow:0 1px 2px #0f183610,0 4px 11px #27334e0d;transition:box-shadow .16s ease,border-color .16s ease}
+  body #dialog .tile258 button:first-child:hover{box-shadow:0 0 0 2px var(--studio-accent),0 8px 20px #182f5518}
+  .tile258 .caption258{padding-block:10px;gap:10px}
+  .tile258 .caption258 .emblem253{width:26px;height:26px}
+  .fresh259 .caption258::after{margin-left:auto}
+  body #dialog .tile258 .star258{bottom:13px}
+  .review2510 .surface256{display:flex;flex-direction:column;gap:9px;padding:4px 7px 10px 3px}
+  .review2510 .options256{display:flex;flex-wrap:wrap;gap:9px}
+  .review2510 .item2510{display:flex;gap:15px;align-items:center;padding:13px;border-radius:13px;background:var(--studio-card);border:1px solid var(--studio-line);box-shadow:0 2px 6px #10142b09}
+  .review2510 .badge2510{flex:none;padding:11px 8px;min-width:44px;text-align:center;border-radius:10px;color:var(--studio-strong);background:var(--studio-soft);font-weight:680;font-variant-numeric:tabular-nums}
+  .review2510 .copy2510{flex:1;min-width:0;display:grid;gap:6px;overflow-wrap:anywhere}
+  .review2510 .copy2510 small{color:var(--studio-muted);font-size:13px}
+  .review2510 .copy2510 input{width:100%;min-width:0}
+  .review2510 .item2510 label{flex:none}
+  .review2510 .foot256 span{overflow-wrap:anywhere}
+}
+@media screen and (max-width:640px){
+  .review2510 .item2510{flex-wrap:wrap;gap:8px}
+  .review2510 .copy2510{flex-basis:65%}
+  .review2510 .item2510 label{margin-left:auto}
+  .review2510 .options256 select{width:100%}
+  .tileText2510 small{font-size:10px}
+}
+
+@media screen {
+ html:lang(da) body #format .rib-group[aria-label="Udklipsholder"] .rib-items button:first-child::after,
+ html:lang(da) body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Udklipsholder"]>button[aria-label="Sæt ind"]::after{content:"Sæt ind"}
+ html:lang(da) body #format .rib-group[aria-label="Skrivehjælp"] .rib-items button:nth-child(2)::after{content:"Gennemse"}
 }

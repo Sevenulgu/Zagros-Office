@@ -36,8 +36,8 @@ module.exports=async function verify259(){
   assert.equal(await at('.tool-favorite[aria-pressed=true]').count(),1);
   await close();
   await at('#suiteHome').click();await fit();
-  await btn('.filters258','Vis alle 27').click();assert.equal(await at('.tile258').count(),27);
-  await at('.filters258 select').selectOption({label:'Skole'});assert.equal(await at('.tile258').count(),10);
+  await btn('.filters258','Vis alle 36').click();assert.equal(await at('.tile258').count(),36);
+  await at('.filters258 select').selectOption({label:'Skole'});assert.equal(await at('.tile258').count(),13);
   await at('.find258').fill('Jorden');await at('[data-template=pptx6]').click();
   assert.match(await at('.detail258 .slide-canvas').innerText(),/Jorden fra rummet/);await close();
   await at('#tabs [data-tab=insert]').click();await btn('#insert','Tabel til Regneark').click();await fit();await primary.click();

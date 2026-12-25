@@ -18,6 +18,15 @@ Kommande versioner utvecklas i [Sevenulgu/Zagros-Office](https://github.com/Seve
 
 ## Senaste förbättringar
 
+### Version 25.10.0
+
+- Hitta nio nya tvåspråkiga mallar i galleriet med 36 mallar.
+- Skapa läsplaner i Skriv, hitta dubbletter i Kalkyl och infoga kapitelbilder i Presentera.
+- Fler danska texter och danskt röstval. Tydligare mallkort, sidopaneler och verktygsfält.
+- Kontroll av redigerarfilens integritet vid installation och start.
+
+[Nyheter och säkerhetsinformation](docs/Nyheter-25.10.md)
+
 ### Version 25.9.0 (pausad)
 
 - Välj **Svenska** eller **Dansk** under installationen. Byt språk via **SV / DA** i vänsterkanten och starta om.

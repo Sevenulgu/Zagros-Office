@@ -34,7 +34,7 @@ for name in ['Installera.cmd','Avinstallera.cmd','Kontrollera-standardappar.cmd'
     batch(name,(base/'windows'/name).read_text())
 carrier=(base/'windows'/'carrier.js').read_text().strip()
 from json import dumps
-cs=(base/'windows'/'Skrivrum.cs').read_text().replace('"__CARRIER_CODE__"',dumps(carrier)).replace('__ASSEMBLY_VERSION__',assembly_version).replace('__DISPLAY_VERSION__',version).replace('__PUBLISHER__',publisher)
+cs=(base/'windows'/'Skrivrum.cs').read_text().replace('"__CARRIER_CODE__"',dumps(carrier)).replace('__ASSEMBLY_VERSION__',assembly_version).replace('__DISPLAY_VERSION__',version).replace('__PUBLISHER__',publisher).replace('__EDITOR_SHA256__',hashlib.sha256((base/'build/Papyra.html').read_bytes()).hexdigest())
 (base/'build'/'Papyra.cs').write_text(cs,encoding='utf-8-sig')
 feature_version='.'.join(version.split('.')[:2])
 guide_path=base/'docs'/f'Nyheter-{feature_version}.md'
@@ -48,7 +48,7 @@ guide=re.sub(r'^#+ ', '', guide, flags=re.M).replace('**','')
 # assembly can expose more overloads than the .NET Framework installed on Windows.
 from compile_launcher import compile_launcher
 sdk=base/'windows'/'webview2'
-licenses='JSZip\n'+(app/'vendor'/'jszip-LICENSE.txt').read_text()+'\n\nLucide\n'+(app/'vendor'/'lucide-LICENSE.txt').read_text()+'\n\nMicrosoft WebView2 SDK\n'+(sdk/'LICENSE.txt').read_text()+'\n'+(sdk/'NOTICE.txt').read_text()
+licenses='Formula.js\n'+(app/'vendor'/'formula-LICENSE.txt').read_text(encoding='utf-8')+'\n\nJSZip\n'+(app/'vendor'/'jszip-LICENSE.txt').read_text()+'\n\nLucide\n'+(app/'vendor'/'lucide-LICENSE.txt').read_text()+'\n\nMicrosoft WebView2 SDK\n'+(sdk/'LICENSE.txt').read_text()+'\n'+(sdk/'NOTICE.txt').read_text()
 payload={
     'Zagros Office.html': (base/'build/Papyra.html').read_bytes(),
     'Zagros Office.exe.config': (base/'windows/Papyra.exe.config').read_bytes(),

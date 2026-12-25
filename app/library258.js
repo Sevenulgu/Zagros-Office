@@ -93,9 +93,9 @@ window.ZagrosLibrary258=(()=>{
       ['Så arbetar vi','5 minuter','Skriv tre idéer på egen hand.','10 minuter','Välj en idé tillsammans i par.','15 minuter','Rösta fram ett första försök.'],
       ['Testa redan i dag','Vem leder försöket och när utvärderar vi resultatet?']]
   ];
-  writers.push(...ZagrosThemes259.writers);
-  books.push(...ZagrosThemes259.books);
-  decks.push(...ZagrosThemes259.decks);
+  writers.push(...ZagrosThemes259.writers,...ZagrosThemes2510.writers);
+  books.push(...ZagrosThemes259.books,...ZagrosThemes2510.books);
+  decks.push(...ZagrosThemes259.decks,...ZagrosThemes2510.decks);
   const catalog=[writers,books,decks].flatMap((set,j)=>set.map((data,i)=>{
     const [name,category,palette]=data,kind=['word','xlsx','pptx'][j];
     return {name,category,palette,kind,id:kind+i,i,data};
@@ -107,7 +107,9 @@ window.ZagrosLibrary258=(()=>{
     const row=(cells,i)=>'<tr>'+cells.map(c=>'<td style="background-color:'+(i<0?brand:i%2?'#ffffff':wash)+
       ';padding:8px;border:1px solid #ffffff"><span style="color:'+(i<0?'#ffffff':ink)+'">'+(i<0?'<strong>'+c+'</strong>':c)+'</span></td>').join('')+'</tr>';
     const heading=h=>'<h2 style="margin:18px 0 5px"><span style="font-size:16pt;color:'+brand+'">'+h+'</span></h2>';
-    const band=t.i<6?'<p style="border-top:5px solid '+brand+';padding-top:10px"><strong style="color:'+brand+'">'+name.toUpperCase()+'</strong></p>':
+    const band=t.i>=9?
+      '<table style="width:100%;border-collapse:collapse"><tbody><tr><td style="width:7%;background-color:'+brand+'">&nbsp;</td><td style="width:65%;padding:12px;background-color:'+wash+'"><strong style="color:'+ink+'">'+name.toUpperCase()+'</strong></td><td style="background-color:'+ink+';padding:12px"><strong style="color:white">'+t.category.toUpperCase()+'</strong></td></tr></tbody></table>':
+      t.i<6?'<p style="border-top:5px solid '+brand+';padding-top:10px"><strong style="color:'+brand+'">'+name.toUpperCase()+'</strong></p>':
       '<table style="width:100%;border-collapse:collapse"><tbody><tr><td style="padding:13px;background-color:'+ink+';width:72%"><span style="color:#ffffff"><strong>'+name.toUpperCase()+'</strong></span></td><td style="background-color:'+brand+'">&nbsp;</td><td style="background-color:'+palettes[p][3]+'">&nbsp;</td></tr></tbody></table>';
     return band+
       '<h1 style="margin:10px 0 4px"><span style="color:'+ink+';font-size:28pt">'+title+'</span></h1>'+
@@ -149,6 +151,7 @@ window.ZagrosLibrary258=(()=>{
     const disc=(x,y,r,c)=>rect(x-r,y-r*16/9,r*2,r*32/9,c,'ellipse');
     const art=()=>{
       rect(60,0,40,100,brand);
+      if(t.i>=9)return ZagrosThemes2510.art(t.i,rect,disc,ink,brand,light,wash);
       if(t.i>=6)return ZagrosThemes259.art(t.i,rect,disc,ink,brand,light,wash);
       switch(t.i){
         case 0:
@@ -198,7 +201,7 @@ window.ZagrosLibrary258=(()=>{
         put(steps[2+j*2],x+1.6,65,25,24,17,ink);
       }
     }
-    const notes=['Läs rubriken och be om en första tanke. '+tag,story[1]+' Ge gruppen tid att fundera.',
+    const notes=t.data[8]?.[i]||['Läs rubriken och be om en första tanke. '+tag,story[1]+' Ge gruppen tid att fundera.',
       steps.slice(1).join(' · '),end[1]+' Samla ett svar från varje grupp.'][i];
     return {bg:dark?ink:i===1?wash:'#ffffff',bgChanged:true,objects,notes,notesChanged:true,unsupported:0};
   }

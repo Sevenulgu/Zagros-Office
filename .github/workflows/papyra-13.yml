@@ -41,9 +41,42 @@ jobs:
           $raw = Get-Content -Raw 'app/release.js'
           if ($raw -notmatch "version:\s*'([^']+)'") { throw 'Kunde inte läsa version ur app/release.js' }
           "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - run: python -m pip install pillow playwright openpyxl python-pptx odfpy
+      - run: python -m pip install pillow playwright openpyxl python-docx python-pptx odfpy
       - run: python -m playwright install chromium
       - run: python build/package.py
+      - name: Kontrollera redigeraren och installationsfilen före körning
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas' }
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          # The hosted runner can exclude its checkout. Scan exact copies in the profile.
+          $audit = New-Item -ItemType Directory -Path (Join-Path $env:LOCALAPPDATA ("ZagrosAudit-" + [guid]::NewGuid()))
+          Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          foreach ($item in 'build/Papyra.html','build/Zagros Office.exe') {
+            $source = (Resolve-Path -LiteralPath $item).Path
+            $before = (Get-FileHash -LiteralPath $source).Hash
+            $file = Join-Path $audit.FullName (Split-Path $source -Leaf)
+            Copy-Item -LiteralPath $source -Destination $file
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Kopian motsvarar inte originalet' }
+            # Same custom scan as the release gate. It includes excluded files on the
+            # disposable hosted VM. Any detection, skipped scan or changed hash stops CI.
+            if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Hosted runner required' }
+            $result = & $scanner -Scan -ScanType 3 -File $file -DisableRemediation 2>&1
+            $code = $LASTEXITCODE
+            $result | Write-Output
+            if ($code -ne 0 -or !($result | Where-Object { "$_".Trim() -eq "Scanning $file found no threats." })) {
+              throw "Defender kunde inte bekräfta en hotfri fil för $item"
+            }
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Filen ändrades under kontrollen' }
+            if ((Get-FileHash -LiteralPath $source).Hash -ne $before) { throw 'Byggfilen har ändrats' }
+            Write-Output "Verified $item $before"
+          }
+      - name: Kontrollera redigerarens integritet och språkdialogen
+        shell: powershell
+        run: |
+          ./tests/verify_editor.ps1
+          ./tests/language259.ps1
       - name: Testa installation och uppgradering
         shell: powershell
         run: ./tests/test_upgrade17.ps1
@@ -51,9 +84,9 @@ jobs:
         shell: pwsh
         run: |
           $env:ZAGROS_PLAYWRIGHT = python -c "import pathlib,playwright; print(pathlib.Path(playwright.__file__).parent / 'driver' / 'package')"
-          node tests/productivity_ui.cjs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/studio_ui.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/productivity_ui.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/menu_contrast.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -61,6 +94,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/test_improvements.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - run: python tests/check_gallery2510.py
       - run: python tests/test_document_icons.py
       - run: python tests/test_writer_mouse.py
       - uses: actions/upload-artifact@v4
@@ -112,7 +146,9 @@ jobs:
           }
           if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $digest) { throw 'Filen ändrades under kontrollen.' }
           Write-Output "Defender verifierade SHA256 $digest"
+      # Hold the 25.10.0 installer while the Defender alert is under investigation.
       - uses: actions/upload-artifact@v4
+        if: steps.meta.outputs.version != '25.10.0'
         with:
           name: Zagros-Office-${{ steps.meta.outputs.version }}-Windows
           path: out/Zagros-Office-${{ steps.meta.outputs.version }}-Installera.exe

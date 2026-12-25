@@ -132,7 +132,7 @@ internal sealed class EditorWindow : Form {
         using(Mutex m=new Mutex(false,@"Local\Papyra.WebView2.Migration")) {
             bool held=false;
             try { try {held=m.WaitOne(15000);}catch(AbandonedMutexException){held=true;}
-                if(!held)throw new IOException("En annan Zagros Office-start förbereder utkasten. Försök igen.");
+                if(!held)throw new IOException(Skrivrum.Ui("En annan Zagros Office-start förbereder utkasten. Försök igen.","En anden forekomst af Zagros Office forbereder kladderne. Prøv igen."));
                 if(Directory.Exists(dest))return;
                 string stage=Path.Combine(data,"papyra-import-"+Guid.NewGuid().ToString("N"));
                 try {
@@ -168,10 +168,10 @@ internal sealed class EditorWindow : Form {
         try {
             verified=NativeLoader.Activate(folder);
             CoreWebView2Environment.SetLoaderDllFolderPath(verified);
-            report+="WebView2Loader.dll: laddad från "+(verified==folder?"programmappen":"Zagros Offices reservkopia")+".\n";
-        }catch(Exception ex){return report+"Laddningsfel: "+ex.Message;}
+            report+=Skrivrum.Ui("WebView2Loader.dll: laddad från ","WebView2Loader.dll: indlæst fra ")+(verified==folder?Skrivrum.Ui("programmappen","programmappen"):Skrivrum.Ui("Zagros Offices reservkopia","Zagros Offices sikkerhedskopi"))+".\n";
+        }catch(Exception ex){return report+Skrivrum.Ui("Laddningsfel: ","Indlæsningsfejl: ")+ex.Message;}
         try {return report+"WebView2 Runtime: "+CoreWebView2Environment.GetAvailableBrowserVersionString(null);}
-        catch(WebView2RuntimeNotFoundException){return report+"WebView2 Runtime: hittades inte. Starta Zagros Office för att öppna Microsofts nedladdningssida.";}
+        catch(WebView2RuntimeNotFoundException){return report+Skrivrum.Ui("WebView2 Runtime: hittades inte. Starta Zagros Office för att öppna Microsofts nedladdningssida.","WebView2 Runtime blev ikke fundet. Start Zagros Office for at åbne Microsofts downloadside.");}
         catch(Exception ex){return report+"WebView2 Runtime: "+ex.Message+" (0x"+ex.HResult.ToString("X8")+")";}
     }
     async void StartEditor(object sender,EventArgs e) {
@@ -301,11 +301,11 @@ internal sealed class EditorWindow : Form {
     }
     void CopyDocumentFile(string payload) {
         int cut=payload.IndexOf('|');
-        if(cut<0||cut>650||payload.Length-cut>56*1024*1024)throw new IOException("Dokumentet är för stort att kopiera.");
+        if(cut<0||cut>650||payload.Length-cut>56*1024*1024)throw new IOException(Skrivrum.Ui("Dokumentet är för stort att kopiera.","Dokumentet er for stort til at kopiere."));
         string name=Path.GetFileName(Uri.UnescapeDataString(payload.Substring(0,cut)));
-        if(name.Length<6||name.Length>160||!name.EndsWith(".docx",StringComparison.OrdinalIgnoreCase)||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)throw new IOException("Ogiltigt dokumentnamn.");
+        if(name.Length<6||name.Length>160||!name.EndsWith(".docx",StringComparison.OrdinalIgnoreCase)||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)throw new IOException(Skrivrum.Ui("Ogiltigt dokumentnamn.","Ugyldigt dokumentnavn."));
         byte[] data=Convert.FromBase64String(payload.Substring(cut+1));
-        if(data.Length<4||data[0]!=80||data[1]!=75||data[2]!=3||data[3]!=4)throw new IOException("Ogiltig dokumentkopia.");
+        if(data.Length<4||data[0]!=80||data[1]!=75||data[2]!=3||data[3]!=4)throw new IOException(Skrivrum.Ui("Ogiltig dokumentkopia.","Ugyldig dokumentkopi."));
         var cache=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"Zagros Office-Delning"));
         foreach(var old in cache.GetDirectories()){
             Guid stamp;

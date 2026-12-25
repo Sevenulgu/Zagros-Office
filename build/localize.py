@@ -13,7 +13,7 @@ class Languages:
     def translate(self, path, source):
         if path == 'language259.js':
             return source.replace('/*INITIAL_LABELS*/{}', json.dumps(self.labels, ensure_ascii=False))
-        if path.startswith('vendor/') or path in ('office259.js','themes259.js','icons.js','release.js','suite-xml.js','formulas-13.js','formulas-14.js','sheet-calc.js'):
+        if path.startswith('vendor/') or path in ('office2510.js','themes2510.js','office259.js','themes259.js','icons.js','release.js','suite-xml.js','formulas-13.js','formulas-14.js','sheet-calc.js'):
             return source
         def local(match):
             raw = match.group()
