@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        baseline: ['25.0.0', '25.2.0', '25.3.0', '25.4.0', '25.5.0', '25.6.0', '25.7.0']
+        baseline: ['25.0.0', '25.2.0', '25.3.0', '25.4.0', '25.5.0', '25.6.0', '25.7.0', '25.8.0']
     runs-on: windows-2022
     timeout-minutes: 10
     env:
@@ -56,6 +56,7 @@ jobs:
             '25.5.0' = '2105A404C4F095BDE9C71D823DA10AA006FF3C31E45DBD34CF9C56D16B333C15' # 51640375083
             '25.6.0' = '4276E7E57A9C6B0B16D8C2424F6E4D04AE6555E5286D57F77650256F53C5B521' # 51660632337
             '25.7.0' = '48C024EFFFEADE80A993F018212FB9C798BF3F3C034D5D4FA829C6F6D03CC3F0' # 51671969884
+            '25.8.0' = '40A99941C5E3FEA804E5F5A69DB4D5394D0A9783D97015156C73D9A7245FDDDE' # 51772435680
           }
           $expected = $digests[$env:BASELINE]
           if (!$expected) { throw 'No verified baseline digest' }
