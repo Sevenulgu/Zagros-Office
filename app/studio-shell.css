@@ -2811,3 +2811,11 @@ body .sheet254 .tile254>small{font:10pt Arial,sans-serif;color:#465262}
   #updateCard2511[data-phase=current],#updateCard2511[data-phase=ready]{border-inline-start:4px solid #229b68}
   #updateCard2511[data-phase=failed],#updateCard2511[data-phase=access]{border-inline-start:4px solid #d78016}
 }
+
+@media screen {
+  body[data-theme=light][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected,
+  body[data-theme=light][data-office] .topbar .share-action{
+    --studio-strong:var(--studio-accent);
+    background:var(--studio-accent);color:#fff
+  }
+}
