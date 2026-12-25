@@ -50,7 +50,7 @@
       themeArea.replaceChildren(renderThemes(key,next=>{key=next;render();themeArea.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})},true))
     }
     const left=node('section',undefined,'gallery-left');left.append(node('h3','Välj mall'),list);
-    shell.append(left,right);body.append(shell,controls(button('Avbryt',()=>dialog.close()),create));render()
+    shell.append(left,right);Zagros258.entry('word');body.append(shell,controls(button('Avbryt',()=>dialog.close()),create));render()
   }
   $('new').onclick=()=>gallery(0);$('templates').onclick=()=>gallery(1);$('showGallery').onclick=()=>gallery(1);
   function setOpen(yes){panel.hidden=!yes;$('panelSwitch').setAttribute('aria-pressed',String(yes));$('panelSwitch').setAttribute('aria-expanded',String(yes));if(yes)renderPanel();else $('objectOutline').textContent='';resize()}

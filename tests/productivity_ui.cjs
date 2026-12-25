@@ -103,7 +103,7 @@ async function test() {
     assert.ok(await page.locator('.office-recents button').count()>=3);
     await dialog.getByRole('combobox',{name:'Filtyp'}).selectOption('pptx');
     assert.equal(await page.locator('.office-recents button').count(),1);
-    await dialog.getByRole('searchbox').fill('saknas-helt');
+    await dialog.getByRole('searchbox',{name:'Sök bland dina dokument'}).fill('saknas-helt');
     assert.equal(await page.locator('.office-recents button').count(),0);
     await dialog.getByRole('button',{name:'Stäng',exact:true}).click();
     await page.setViewportSize({width:730,height:650});

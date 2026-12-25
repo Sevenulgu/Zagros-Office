@@ -754,7 +754,7 @@ const SlideUI=(()=>{
        break;
      }
      case 'Infoga':
-       group('Navigering',action('Klickbar agenda',()=>Zagros255.agenda(),'list-tree'));
+       group('Navigering',action('Bilder från mall',()=>Zagros258.insertSlides(),'layout-grid'),action('Klickbar agenda',()=>Zagros255.agenda(),'list-tree'));
        group('Datagrafik',studio('Datagrafik','Datagrafik','chart-no-axes-column'));group('Bild och objekt',add(),picker(false),text(),tableBtn(),picture(),video(),
          select('Figur',[['','Figur'],['rect','Rektangel'],['ellipse','Ellips'],['roundRect','Rundad rektangel'],['rightArrow','Pil'],['diamond','Romb'],['star5','Stjärna'],['triangle','Triangel'],['wedgeRoundRectCallout','Pratbubbla']],'',k=>{if(k)addObject(k)}));break;
      case 'Design':
@@ -859,6 +859,7 @@ const SlideUI=(()=>{
    OfficeStudio.action(toolsBox,showGrid?'Dölj stödrutnät':'Visa stödrutnät','grid',()=>toggleGrid());
    OfficeStudio.action(toolsBox,'Sidmall & bildnummer','tag',masterDialog);
    OfficeStudio.group(toolsBox,'Inför bildspelet');
+   Zagros258.feature(toolsBox,'pptx');
    Zagros257.feature(toolsBox,'pptx');
    Zagros256.feature(toolsBox,'pptx');
    Zagros255.feature(toolsBox,'pptx');
