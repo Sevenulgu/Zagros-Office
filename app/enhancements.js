@@ -493,6 +493,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add(Zagros2510.names.word,'Skriv','file-text',Zagros2510.reading);
       add('Tabell till Kalkyl', 'Skriv', 'table-2', () => Zagros259.toBook());
       add('Fyll i fält', 'Skriv · Infoga', 'fields257', () => Zagros258.fill());
       add('Fältmallar', 'Skriv · Infoga', 'fields257', () => Zagros257.templates());
@@ -510,6 +511,7 @@ const ZagrosEnhancements = (() => {
     } else if (mode === 'xlsx') {
       add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add(Zagros2510.names.xlsx,'Kalkyl','search',()=>Zagros2510.duplicates());
       add('Rapport till Skriv', 'Kalkyl', 'file-text', () => Zagros259.toWriter());
       add('Jämför scenarier', 'Kalkyl · Data', 'chart-no-axes-column', () => Zagros258.scenarios());
       add('Fyll serie', 'Kalkyl · Data · tal och datum', 'series257', () => Zagros257.series());
@@ -545,6 +547,7 @@ const ZagrosEnhancements = (() => {
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
+      add(Zagros2510.names.pptx,'Presentera','layout-grid',Zagros2510.chapters);
       add('Talarkort i Skriv', 'Presentera', 'file-text', () => Zagros259.speaker());
       add('Bilder från mall', 'Presentera · Infoga', 'layout-grid', () => Zagros258.insertSlides());
       add('Egna bildspel', 'Presentera · Bildspel', 'shows257', () => Zagros257.shows());

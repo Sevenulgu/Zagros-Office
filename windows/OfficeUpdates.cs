@@ -49,7 +49,7 @@ internal static class OfficeUpdates {
             release = (Release)new DataContractJsonSerializer(typeof(Release)).ReadObject(stream);
         if (release == null || release.draft || release.prerelease ||
             !Regex.IsMatch(release.tag_name ?? "", @"\Av[0-9]+\.[0-9]+\.[0-9]+\z"))
-            throw new InvalidDataException("Ogiltig utgåva.");
+            throw new InvalidDataException(Skrivrum.Ui("Ogiltig utgåva.","Ugyldig version."));
         var number = release.tag_name.Substring(1);
         version = new Version(number + ".0");
         if (version <= current) return null;
@@ -59,7 +59,7 @@ internal static class OfficeUpdates {
                 asset.size > 0 && asset.size <= MaxPackage &&
                 Regex.IsMatch(asset.digest ?? "", @"\Asha256:[a-f0-9]{64}\z")) return asset;
         }
-        throw new InvalidDataException("Utgåvan saknar ett verifierbart Windows-paket.");
+        throw new InvalidDataException(Skrivrum.Ui("Utgåvan saknar ett verifierbart Windows-paket.","Versionen mangler en Windows-pakke, som kan bekræftes."));
     }
 
     static byte[] Download(string suffix, string token, bool binary, int limit) {
@@ -78,30 +78,30 @@ internal static class OfficeUpdates {
                     var next = new Uri(url,response.Headers["Location"]);
                     if (next.Scheme != "https" || !next.IsDefaultPort || next.UserInfo.Length != 0 ||
                         !next.Host.EndsWith(".githubusercontent.com",StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("Okänd hämtningsadress.");
+                        throw new InvalidDataException(Skrivrum.Ui("Okänd hämtningsadress.","Ukendt downloadadresse."));
                     url = next;
                     continue;
                 }
                 if (response.StatusCode != HttpStatusCode.OK || response.ContentLength > limit)
-                    throw new InvalidDataException("Felaktig paketstorlek.");
+                    throw new InvalidDataException(Skrivrum.Ui("Felaktig paketstorlek.","Forkert pakkestørrelse."));
                 using (var input = response.GetResponseStream())
                 using (var data = new MemoryStream()) {
                     int n; var buf = new byte[65536];
                     while ((n=input.Read(buf,0,buf.Length))>0) {
-                        if (data.Length + n > limit) throw new InvalidDataException("För stort paket.");
+                        if (data.Length + n > limit) throw new InvalidDataException(Skrivrum.Ui("För stort paket.","Pakken er for stor."));
                         data.Write(buf,0,n);
                     }
                     return data.ToArray();
                 }
             }
         }
-        throw new InvalidDataException("För många omdirigeringar.");
+        throw new InvalidDataException(Skrivrum.Ui("För många omdirigeringar.","For mange omdirigeringer."));
     }
 
     static void Verify(Stream stream, string expected) {
         using (var sha = SHA256.Create()) {
             string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
-            if ("sha256:" + hash != expected) throw new InvalidDataException("Kontrollsumman stämmer inte. Installationen har stoppats.");
+            if ("sha256:" + hash != expected) throw new InvalidDataException(Skrivrum.Ui("Kontrollsumman stämmer inte. Installationen har stoppats.","Kontrolsummen stemmer ikke. Installationen er stoppet."));
         }
     }
 
@@ -133,7 +133,7 @@ internal static class OfficeUpdates {
             }
             Publish();
             byte[] data = Download("assets/" + asset.id,token,true,(int)asset.size);
-            if (data.Length != asset.size) throw new InvalidDataException("Ofullständig hämtning.");
+            if (data.Length != asset.size) throw new InvalidDataException(Skrivrum.Ui("Ofullständig hämtning.","Ufuldstændig download."));
             using (var stream = new MemoryStream(data)) Verify(stream,asset.digest);
             Directory.CreateDirectory(Folder);
             path = Path.Combine(Folder,Guid.NewGuid().ToString("N")+".exe");
@@ -141,7 +141,7 @@ internal static class OfficeUpdates {
                 stream.Write(data,0,data.Length);
             var info = FileVersionInfo.GetVersionInfo(path);
             if (info.ProductName != "Zagros Office" || info.FileVersion != next.ToString())
-                throw new InvalidDataException("Installationsfilen har fel produktnamn eller version.");
+                throw new InvalidDataException(Skrivrum.Ui("Installationsfilen har fel produktnamn eller version.","Installationsfilen har et forkert produktnavn eller versionsnummer."));
             lock (Gate) {
                 if (ticket != revision || !Enabled) return "";
                 pending = path; digest = asset.digest; path = null;
@@ -207,7 +207,7 @@ internal static class OfficeUpdates {
             if (form.ShowDialog(owner)!=DialogResult.OK) return false;
             var value=box.Text.Trim();
             if (!Regex.IsMatch(value,@"\Agithub_pat_[a-zA-Z0-9_]{20,490}\z"))
-                throw new InvalidDataException("Ange en finmaskig GitHub-token (github_pat_…).");
+                throw new InvalidDataException(Skrivrum.Ui("Ange en finmaskig GitHub-token (github_pat_…).","Angiv en GitHub-token med detaljerede tilladelser (github_pat_…)."));
             var bytes=ProtectedData.Protect(Encoding.UTF8.GetBytes(value),null,DataProtectionScope.CurrentUser);
             Directory.CreateDirectory(Folder);
             File.WriteAllBytes(Key,bytes);

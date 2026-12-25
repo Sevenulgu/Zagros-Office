@@ -41,9 +41,32 @@ jobs:
           $raw = Get-Content -Raw 'app/release.js'
           if ($raw -notmatch "version:\s*'([^']+)'") { throw 'Kunde inte läsa version ur app/release.js' }
           "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - run: python -m pip install pillow playwright openpyxl python-pptx odfpy
+      - run: python -m pip install pillow playwright openpyxl python-docx python-pptx odfpy
       - run: python -m playwright install chromium
       - run: python build/package.py
+      - name: Kontrollera redigeraren och installationsfilen före körning
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas' }
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          foreach ($item in 'build/Papyra.html','build/Zagros Office.exe') {
+            $file = (Resolve-Path -LiteralPath $item).Path
+            $before = (Get-FileHash -LiteralPath $file).Hash
+            $result = & $scanner -Scan -ScanType 3 -File $file 2>&1
+            $code = $LASTEXITCODE
+            $result | Write-Output
+            if ($code -ne 0 -or !($result | Where-Object { "$_".Trim() -eq "Scanning $file found no threats." })) {
+              throw "Defender kunde inte bekräfta en hotfri fil för $item"
+            }
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Filen ändrades under kontrollen' }
+            Write-Output "Verified $item $before"
+          }
+      - name: Kontrollera redigerarens integritet och språkdialogen
+        shell: powershell
+        run: |
+          ./tests/verify_editor.ps1
+          ./tests/language259.ps1
       - name: Testa installation och uppgradering
         shell: powershell
         run: ./tests/test_upgrade17.ps1
@@ -61,6 +84,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/test_improvements.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - run: python tests/check_gallery2510.py
       - run: python tests/test_document_icons.py
       - run: python tests/test_writer_mouse.py
       - uses: actions/upload-artifact@v4
@@ -112,7 +136,9 @@ jobs:
           }
           if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $digest) { throw 'Filen ändrades under kontrollen.' }
           Write-Output "Defender verifierade SHA256 $digest"
+      # Hold the 25.10.0 installer while the Defender alert is under investigation.
       - uses: actions/upload-artifact@v4
+        if: steps.meta.outputs.version != '25.10.0'
         with:
           name: Zagros-Office-${{ steps.meta.outputs.version }}-Windows
           path: out/Zagros-Office-${{ steps.meta.outputs.version }}-Installera.exe

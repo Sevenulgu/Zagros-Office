@@ -50,7 +50,7 @@ window.Zagros258=(()=>{
   function gallery(root,filter){
     const work=root.querySelector('.home255'),area=div('library258'),bar=div('filters258'),grid=div('grid258');
     const search=input('Sök mallar'),count=node('strong'),all=action('',()=>{expanded=!expanded;draw()}),
-      category=select('Kategori',[['','Alla kategorier'],['Skola','Skola'],['Arbete','Arbete'],['Privat','Privat'],['stars','Favoriter']]);
+      category=select('Kategori',[['','Alla kategorier'],['Skola','Skola'],['Arbete','Arbete'],['Privat','Privat'],['recent',window.ZagrosDanish?'Nye skabeloner':'Nya mallar'],['stars','Favoriter']]);
     search.type='search';search.placeholder='Sök mallar';search.className='find258';
     let expanded=false,stars=[];
     try{const saved=JSON.parse(getItem('stars258'));if(Array.isArray(saved))stars=saved}catch{}
@@ -60,15 +60,16 @@ window.Zagros258=(()=>{
     function draw(){
       const q=search.value.trim().toLocaleLowerCase('sv'),kind=filter.value;
       const list=L.catalog.filter(t=>(!kind||t.kind===kind)&&(!category.value||category.value===t.category||
-        category.value==='stars'&&stars.includes(t.id))&&[names[t.kind],...t.data.flat(2)].join(' ').toLocaleLowerCase('sv').includes(q))
-        .sort((a,b)=>((a.i+3)%9)-((b.i+3)%9));
+        category.value==='recent'&&t.i>=9||category.value==='stars'&&stars.includes(t.id))&&[names[t.kind],...t.data.flat(2)].join(' ').toLocaleLowerCase('sv').includes(q))
+        .sort((a,b)=>((a.i+3)%12)-((b.i+3)%12));
       count.textContent='Mallar · '+list.length;
       grid.replaceChildren();
       for(const t of list.slice(0,kind||expanded||q||category.value?list.length:6)){
         const outer=div('tile258'),b=action('',()=>detail(t)),info=div('caption258');
         b.setAttribute('aria-label','Förhandsvisa '+t.name);b.dataset.template=t.id;
-        if(t.i>=6)outer.classList.add('fresh259');
-        info.append(Zagros253.emblem(t.kind),node('span',t.name));
+        if(t.i>=9)outer.classList.add('fresh259');
+        const caption=div('tileText2510');caption.append(node('span',t.name),node('small',names[t.kind]+'  ·  '+t.category));
+        info.append(Zagros253.emblem(t.kind),caption);
         const star=action('',()=>{
           stars=stars.includes(t.id)?stars.filter(id=>id!==t.id):[...stars,t.id];
           setItem('stars258',JSON.stringify(stars));sync();

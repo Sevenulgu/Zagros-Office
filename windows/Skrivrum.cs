@@ -81,6 +81,7 @@ internal static class Skrivrum {
         if (ForwardToRunningInstance(files)) return;
         ShellIdentity.SetProcess();
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        VerifyEditor(Dest);
         EditorWindow.ConfigureLoader(Dest);
         string first = (files != null && files.Length > 0) ? files[0] : "";
         bool stopPipe = false;
@@ -130,7 +131,7 @@ internal static class Skrivrum {
     }
     static void Register() {
         string icon=Q(Path.Combine(Dest,"Zagros Office.ico"))+",0",command=Q(InstalledExe)+" \"%1\"";
-        Set(Capabilities,"ApplicationName",App);Set(Capabilities,"ApplicationDescription",Skrivrum.Ui("Svenska redigerare för dokument, presentationer och kalkylblad","Redigeringsværktøjer til dokumenter, præsentationer og regneark"));Set(Capabilities,"ApplicationIcon",icon);
+        Set(Capabilities,"ApplicationName",App);Set(Capabilities,"ApplicationDescription",Skrivrum.Ui("Redigerare för dokument, presentationer och kalkylblad","Redigeringsværktøjer til dokumenter, præsentationer og regneark"));Set(Capabilities,"ApplicationIcon",icon);
         Set(Classes+AppKey,"FriendlyAppName",App);Set(Classes+AppKey+@"\shell\open\command","",command);
         foreach(string ext in Types){
             string id=Prog(ext),root=Classes+id;
@@ -140,7 +141,7 @@ internal static class Skrivrum {
             Set(Capabilities+@"\FileAssociations",ext,id);Set(Classes+AppKey+@"\SupportedTypes",ext,"");
             using(RegistryKey k=Registry.CurrentUser.CreateSubKey(Classes+ext+@"\OpenWithProgids"))k.SetValue(id,new byte[0],RegistryValueKind.None);
         }
-        Set(Classes+"zagros-office-open","","URL:Zagros Office – öppna dokument");
+        Set(Classes+"zagros-office-open","",Skrivrum.Ui("URL:Zagros Office – öppna dokument","URL:Zagros Office – åbn dokumenter"));
         Set(Classes+"zagros-office-open","URL Protocol","");
         Set(Classes+@"zagros-office-open\shell\open\command","",Q(InstalledExe)+" --valj-fil");
         if(Read(Classes+"papyra-open","").StartsWith("URL:",StringComparison.OrdinalIgnoreCase))Set(Classes+@"papyra-open\shell\open\command","",Q(InstalledExe)+" --valj-fil");
@@ -148,7 +149,7 @@ internal static class Skrivrum {
         Set(UninstallKey,"Publisher","__PUBLISHER__");Set(UninstallKey,"DisplayName",App);Set(UninstallKey,"DisplayVersion","__DISPLAY_VERSION__");Set(UninstallKey,"DisplayIcon",icon);
         Set(UninstallKey,"InstallLocation",Dest);Set(UninstallKey,"UninstallString",Q(Path.Combine(Environment.SystemDirectory,"cmd.exe"))+" /d /c "+Q(Q(Path.Combine(Dest,"Avinstallera.cmd"))));
         SHChangeNotify(0x08000000,0,IntPtr.Zero,IntPtr.Zero);
-        foreach(string ext in Types)if(Read(Registered,App)!=Capabilities||Read(Capabilities+@"\FileAssociations",ext)!=Prog(ext)||Read(Classes+Prog(ext)+@"\shell\open\command","")!=command||!File.Exists(InstalledExe))throw new IOException("Windows kunde inte verifiera registreringen för "+ext+".");
+        foreach(string ext in Types)if(Read(Registered,App)!=Capabilities||Read(Capabilities+@"\FileAssociations",ext)!=Prog(ext)||Read(Classes+Prog(ext)+@"\shell\open\command","")!=command||!File.Exists(InstalledExe))throw new IOException(Skrivrum.Ui("Windows kunde inte verifiera registreringen för ","Windows kunne ikke bekræfte registreringen af ")+ext+".");
     }
     static void StageFile(string name, string stage, string destination) {
         if(name==NativeLoader.Name){File.Copy(NativeLoader.ForInstall(stage),destination);return;}
@@ -156,12 +157,28 @@ internal static class Skrivrum {
             File.Copy(Assembly.GetExecutingAssembly().Location,destination);return;
         }
         using(var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Papyra.Install."+name)){
-            if(resource==null)throw new InvalidDataException("Installationsfilen saknar "+name+". Hämta Zagros Office på nytt.");
+            if(resource==null)throw new InvalidDataException(Skrivrum.Ui("Installationsfilen saknar ","Installationsfilen mangler ")+name+Skrivrum.Ui(". Hämta Zagros Office på nytt.",". Hent Zagros Office igen."));
             using(var data=new GZipStream(resource,CompressionMode.Decompress))
             using(var output=new FileStream(destination,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
                 data.CopyTo(output);output.Flush(true);
             }
         }
+    }
+    // Do not load an incomplete or modified editor, even after an interrupted upgrade.
+    static void VerifyEditor(string folder) {
+        string path=Path.Combine(folder,"Zagros Office.html");
+        if(File.Exists(path)) {
+            using(var file=File.OpenRead(path))
+            using(var sha=SHA256.Create())
+                if(String.Equals(Hex(sha.ComputeHash(file)),"__EDITOR_SHA256__",StringComparison.OrdinalIgnoreCase))return;
+        }
+        throw new InvalidDataException(Ui("Redigerarfilen saknas eller har ändrats. Kontrollera Skyddshistorik i Windows-säkerhet innan du fortsätter.","Editorfilen mangler eller er ændret. Tjek Beskyttelsesoversigt i Windows Sikkerhed, før du fortsætter."));
+    }
+    static string FailureMessage(Exception ex) {
+        int code=ex.HResult & 65535;
+        if(code!=225 && code!=226)return ex.Message;
+        return Ui("Windows blockerade en programfil. Låt den ligga i karantän. Öppna Windows-säkerhet → Virus- och hotskydd → Skyddshistorik och kontrollera hotnamn och filnamn.",
+                  "Windows blokerede en programfil. Lad den blive i karantæne. Åbn Windows Sikkerhed → Virus- og trusselsbeskyttelse → Beskyttelsesoversigt, og tjek truslens navn og filnavnet.");
     }
     static void InstallFiles(string target) {
         Directory.CreateDirectory(target);
@@ -172,19 +189,21 @@ internal static class Skrivrum {
         Directory.CreateDirectory(stage);
         try {
             for(int i=0;i<files.Count;i++){
-                StageFile(files[i],stage,Path.Combine(stage,"new"+i));
+                StageFile(files[i],stage,Path.Combine(stage,files[i]));
             }
+            VerifyEditor(stage);
             for(int i=0;i<files.Count;i++){
-                string to=Path.Combine(target,files[i]),temp=Path.Combine(stage,"new"+i);
+                string to=Path.Combine(target,files[i]),temp=Path.Combine(stage,files[i]);
                 Directory.CreateDirectory(Path.GetDirectoryName(to));bool existed=File.Exists(to);
                 if(existed)File.Replace(temp,to,Path.Combine(stage,"old"+i));else File.Move(temp,to);
                 previous.Add(existed);
             }
+            VerifyEditor(target);
         }catch{
             try {for(int i=previous.Count-1;i>=0;i--){
                 string to=Path.Combine(target,files[i]);
                 if(previous[i])File.Replace(Path.Combine(stage,"old"+i),to,null);else File.Delete(to);
-            }}catch{cleanup=false;throw new IOException("Uppdateringen avbröts. Tidigare programfiler finns i "+stage+".");}
+            }}catch{cleanup=false;throw new IOException(Skrivrum.Ui("Uppdateringen avbröts. Tidigare programfiler finns i ","Opdateringen blev afbrudt. De tidligere programfiler ligger i ")+stage+".");}
             throw;
         }finally{
             // The runtime can keep the probed WebView2 loader mapped on Windows on ARM.
@@ -228,8 +247,8 @@ internal static class Skrivrum {
             }
         }catch{
             try{for(int i=replaced.Count-1;i>=0;i--)File.Replace(Path.Combine(stage,"old"+i),replaced[i],null);}
-            catch{cleanup=false;throw new IOException("Tidigare programfiler finns i "+stage+".");}
-            throw new IOException("Stäng den tidigare versionen av Zagros Office och kör installationen igen.");
+            catch{cleanup=false;throw new IOException(Skrivrum.Ui("Tidigare programfiler finns i ","De tidligere programfiler ligger i ")+stage+".");}
+            throw new IOException(Skrivrum.Ui("Stäng den tidigare versionen av Zagros Office och kör installationen igen.","Luk den tidligere version af Zagros Office, og kør installationen igen."));
         }finally{if(cleanup)Directory.Delete(stage,true);}
     }
     internal static string EditorEntry(string folder,string oldFolder){
@@ -243,7 +262,9 @@ internal static class Skrivrum {
         return installed;
     }
     const string LanguageKey = @"Software\Skrivrum\ZagrosOffice";
+    static string setupLanguage;
     internal static string Language() {
+        if(setupLanguage!=null)return setupLanguage;
         return Read(LanguageKey,"Language")=="da" ? "da" : "sv";
     }
     internal static void SaveLanguage(string value) {
@@ -286,7 +307,7 @@ internal static class Skrivrum {
         string language=null;
         if(!automatic)using(var chooser=LanguageDialog(Language())){
             if(chooser.ShowDialog()!=DialogResult.OK)return;
-            language=(string)chooser.Tag;
+            language=setupLanguage=(string)chooser.Tag;
         }
         Directory.CreateDirectory(Menu);
         using(Mutex mutex=new Mutex(false,@"Local\Skrivrum.Install.v2")){
@@ -355,7 +376,7 @@ internal static class Skrivrum {
             if(args.Length==1&&args[0]=="--startkontroll"){CheckStartup();return 0;}
             if(args.Length==1&&args[0]=="--kontroll"){
                 StringBuilder info=new StringBuilder();
-                foreach(string ext in Types){string result=GetDefault(ext);info.AppendLine(ext+"  ·  "+(String.Equals(result,InstalledExe,StringComparison.OrdinalIgnoreCase)?"Zagros Office":(String.IsNullOrEmpty(result)?"Inget bekräftat program":Path.GetFileName(result))));}
+                foreach(string ext in Types){string result=GetDefault(ext);info.AppendLine(ext+"  ·  "+(String.Equals(result,InstalledExe,StringComparison.OrdinalIgnoreCase)?"Zagros Office":(String.IsNullOrEmpty(result)?Skrivrum.Ui("Inget bekräftat program","Intet bekræftet program"):Path.GetFileName(result))));}
                 MessageBox.Show(info.ToString(),Skrivrum.Ui("Valda standardprogram","Valgte standardapps"),MessageBoxButtons.OK,MessageBoxIcon.Information);return 0;
             }
             if(args.Length==1&&args[0]=="--valj-fil"){
@@ -371,7 +392,7 @@ internal static class Skrivrum {
             string[] resolved = new string[args.Length];
             for(int i=0;i<args.Length;i++) resolved[i] = Path.GetFullPath(args[i]);
             Launch(resolved);return 0;
-        }catch(Exception ex){MessageBox.Show(ex.Message,App,MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
+        }catch(Exception ex){MessageBox.Show(FailureMessage(ex),App,MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
     }
 }
 

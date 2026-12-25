@@ -31,6 +31,29 @@ jobs:
       - run: python -m pip install pillow playwright
       - run: python -m playwright install chromium
       - run: python build/package.py
+      - name: Kontrollera redigeraren och installationsfilen före körning
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-MpComputerStatus).AntivirusEnabled) { throw 'Defender saknas' }
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          foreach ($item in 'build/Papyra.html','build/Zagros Office.exe') {
+            $file = (Resolve-Path -LiteralPath $item).Path
+            $before = (Get-FileHash -LiteralPath $file).Hash
+            $result = & $scanner -Scan -ScanType 3 -File $file 2>&1
+            $code = $LASTEXITCODE
+            $result | Write-Output
+            if ($code -ne 0 -or !($result | Where-Object { "$_".Trim() -eq "Scanning $file found no threats." })) {
+              throw "Defender kunde inte bekräfta en hotfri fil för $item"
+            }
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $before) { throw 'Filen ändrades under kontrollen' }
+            Write-Output "Verified $item $before"
+          }
+      - name: Kontrollera redigerarens integritet och språkdialogen
+        shell: powershell
+        run: |
+          ./tests/verify_editor.ps1
+          ./tests/language259.ps1
       - name: Verifiera installation och uppgradering
         shell: powershell
         run: ./tests/test_upgrade17.ps1
