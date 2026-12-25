@@ -218,6 +218,7 @@ const OfficeStudio = (() => {
     }
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
+    Zagros258.feature(panel,'word');
     Zagros257.feature(panel,'word');
     Zagros256.feature(panel,'word');
     Zagros255.feature(panel,'word');
@@ -279,6 +280,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    Zagros258.feature(panel,'xlsx');
     Zagros257.feature(panel,'xlsx');
     Zagros256.feature(panel,'xlsx');
     Zagros255.feature(panel,'xlsx');

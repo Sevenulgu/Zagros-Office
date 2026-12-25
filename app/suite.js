@@ -82,6 +82,7 @@ const PapyraSuite=(()=>{
  function chooseNew(kind){
    const presentation=kind==='pptx';
    section('Skapa '+(presentation?'presentation':'kalkylblad'));
+   Zagros258.entry(kind);
    const list=node('div',undefined,presentation?'slide-starters':'dlg-list');
    const start=async choice=>{dialog.close();await create(kind,choice)};
    list.append(action(presentation?'Tom presentation':'Tom arbetsbok',()=>start(false),modes[kind].icon),

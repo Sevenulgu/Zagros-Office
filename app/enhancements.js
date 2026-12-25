@@ -464,6 +464,7 @@ const ZagrosEnhancements = (() => {
     add('Spara som …', 'Arkiv · Ctrl+Shift+S', 'copy', () => saveFile(true));
     add('Öppna fil från datorn', 'Arkiv · Ctrl+O', 'folder-open', () => PapyraFiles.pick());
     add('Nytt textdokument', 'Skriv', 'file-text', () => $('new').click());
+    add('Mallgalleri', 'Zagros Office', 'layout-grid', () => Zagros258.open(fileKind(doc)));
     add('Nytt kalkylblad', 'Kalkyl', 'table-2', () => $('new-xlsx').click());
     add('Ny presentation', 'Presentera', 'panels-top-left', () => $('new-pptx').click());
     add('Öppna dokumentbiblioteket & mallar', 'Bibliotek · Mallar', 'folder-open', () => $('suiteIdentity').click());
@@ -491,6 +492,7 @@ const ZagrosEnhancements = (() => {
       add('Stavningskontroll', 'Skriv · Granska', 'spell-check', () => $('spell').click());
       add('Exportera som Markdown (.md)', 'Skriv · Export', 'file-type', () => Edit.execute('mdExport'));
       add('Dokumentstatistik', 'Skriv · Ord & tecken', 'list', () => $('stats').click());
+      add('Fyll i fält', 'Skriv · Infoga', 'fields257', () => Zagros258.fill());
       add('Fältmallar', 'Skriv · Infoga', 'fields257', () => Zagros257.templates());
       add('Jämför texter', 'Skriv · Granska', 'compare256', () => Zagros256.compare());
       add('Bildspel från text', 'Skriv · Infoga', 'slide-play', () => Zagros255.fromText());
@@ -506,6 +508,7 @@ const ZagrosEnhancements = (() => {
     } else if (mode === 'xlsx') {
       add('Fokuscell', 'Kalkyl · Visa', 'target', () => Zagros252.toggleCell());
       add('Skapa pivottabell (gruppera data)', 'Kalkyl · Data', 'pivot', () => { const api = OfficeStudio.sheetApi?.(); if (api) SheetCommands.create(api).pivotTable(); });
+      add('Jämför scenarier', 'Kalkyl · Data', 'chart-no-axes-column', () => Zagros258.scenarios());
       add('Fyll serie', 'Kalkyl · Data · tal och datum', 'series257', () => Zagros257.series());
       add('Kolumnöversikt', 'Kalkyl · Data', 'chart-no-axes-column', () => Zagros256.profile());
       add('Tabellstilar', 'Kalkyl · Data', 'table-2', () => Zagros255.table());
@@ -539,6 +542,7 @@ const ZagrosEnhancements = (() => {
       add('Bildsorterare (Light Table / Rutnätsvy)', 'Presentera · Visa', 'layout-grid', () => SlideUI.toggleLightTable());
       add('Sidmall & bildnummer (sidfot)', 'Presentera · Design', 'tag', () => SlideUI.masterDialog());
       add('Kontrollera presentationen', 'Presentera · Visa', 'check-square', () => SlideUI.reviewDeck());
+      add('Bilder från mall', 'Presentera · Infoga', 'layout-grid', () => Zagros258.insertSlides());
       add('Egna bildspel', 'Presentera · Bildspel', 'shows257', () => Zagros257.shows());
       add('Nedräkning', 'Presentera · Bildspel', 'timer256', () => Zagros256.timerSetup());
       add('Klickbar agenda', 'Presentera · Infoga', 'list-tree', () => Zagros255.agenda());

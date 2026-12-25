@@ -71,7 +71,7 @@ window.Zagros252=(()=>{
       xlsx:['Datakort','table-2',()=>Zagros254.records()],
       pptx:['Åhörarkopior','printer',Zagros254.handouts]
     };
-    const choices={main:primary[mode()],extra:extra[mode()],tool254:tools254[mode()],tool255:Zagros255.tools[mode()],tool256:Zagros256.tools[mode()],tool257:Zagros257.tools[mode()],...shared};
+    const choices={main:primary[mode()],extra:extra[mode()],tool254:tools254[mode()],tool255:Zagros255.tools[mode()],tool256:Zagros256.tools[mode()],tool257:Zagros257.tools[mode()],tool258:Zagros258.tools[mode()],...shared};
     const key='quick252-'+mode();
     const picked=(getItem(key)??'main,open').split(',').filter(k=>Object.hasOwn(choices,k)).slice(0,3);
     const settings=tool('Anpassa snabbåtkomst','chevron-down',()=>{
