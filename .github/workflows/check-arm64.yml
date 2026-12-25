@@ -21,7 +21,10 @@ jobs:
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'Arm64') { throw 'Expected an ARM64 Windows runner' }
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
           if (!(Get-MpComputerStatus).AntivirusEnabled) {throw 'Defender saknas'}
-          Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          Update-MpSignature -ErrorAction Stop
+          $status = Get-MpComputerStatus
+          $status | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          if ($status.AntivirusSignatureAge -gt 1) { throw "Outdated security intelligence" }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
