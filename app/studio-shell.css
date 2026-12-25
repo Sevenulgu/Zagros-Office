@@ -2743,3 +2743,79 @@ body .sheet254 .tile254>small{font:10pt Arial,sans-serif;color:#465262}
  html:lang(da) body #suiteWorkspace .suite-command-group.sheet-group[aria-label="Udklipsholder"]>button[aria-label="Sæt ind"]::after{content:"Sæt ind"}
  html:lang(da) body #format .rib-group[aria-label="Skrivehjælp"] .rib-items button:nth-child(2)::after{content:"Gennemse"}
 }
+
+/* 25.11 – shared window controls and document tabs */
+@media screen {
+  body[data-theme=light][data-office] .topbar{
+    background:linear-gradient(112deg,color-mix(in srgb,var(--studio-soft) 67%,white),#fafbfd 49%,var(--studio-soft));
+    box-shadow:inset 0 1px #fffe;
+  }
+  body[data-office] .topbar .doc-ident{
+    border-radius:12px;background:color-mix(in srgb,var(--studio-card) 84%,transparent);
+    box-shadow:0 1px 3px #16244812,0 0 0 1px var(--studio-line);
+  }
+  body[data-office] .topbar #workspaceSearch{border-radius:16px;box-shadow:inset 0 1px 3px #15294b16}
+  body[data-office] .topbar .mac-quick{border-radius:16px}
+  body[data-office] .topbar .share-action{border-radius:18px;background:var(--studio-strong);box-shadow:none}
+  body[data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button:not(.selected):hover{
+    background:var(--studio-hover);border-radius:9px
+  }
+  body[data-theme][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected:not(:hover):not(:focus-visible){
+    background:var(--studio-strong);color:white;border-radius:9px;box-shadow:inset 0 1px #ffffff38,0 1px 3px #142c5120
+  }
+  body[data-theme][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected::after{display:none}
+  body[data-office] :is(#format .rib-group,.suite-command-group):focus-within{
+    background:var(--studio-soft);border-radius:10px
+  }
+  body[data-theme=light][data-office] .studio-dock .apps257{
+    border-radius:15px;box-shadow:0 3px 8px #162c4c13,0 0 0 1px var(--studio-line)
+  }
+  body[data-office] .studio-dock .apps257 button:is(:hover,:focus-visible),
+  body[data-office=word] .apps257 button[data-kind=word],
+  body[data-office=xlsx] .apps257 button[data-kind=xlsx],
+  body[data-office=pptx] .apps257 button[data-kind=pptx]{background:var(--studio-soft);box-shadow:inset 0 0 0 1px var(--studio-accent)}
+  body[data-office] .topbar button#releaseNotice[data-phase]:not([hidden]){
+    background:var(--studio-card);color:var(--studio-accent);border-color:var(--studio-line);box-shadow:0 1px 3px #18293c13
+  }
+  body .topbar #releaseNotice[data-phase]::after{display:none}
+  body[data-office] .topbar button#releaseNotice:is([data-phase=current],[data-phase=ready]):not([hidden]){
+    color:#08643e;background:#def7ea;border-color:#a6dbc0
+  }
+  body[data-office] .topbar button#releaseNotice:is([data-phase=failed],[data-phase=access]):not([hidden]){
+    background:#fff0d6;color:#894109;border-color:#edcea0
+  }
+  body[data-office] .topbar button#releaseNotice:is([data-phase=available],[data-phase=downloading]):not([hidden]){
+    background:#165dc7;color:white
+  }
+  body[data-office] .topbar button#releaseNotice[data-phase=off]:not([hidden]){color:var(--studio-muted)}
+  body[data-office] .topbar #releaseNotice:is(:focus-visible,:hover){outline:2px solid var(--studio-accent);outline-offset:1px}
+  #updateCard2511{display:flex;align-items:center;gap:14px;padding:17px;border-radius:15px;background:var(--studio-soft);color:var(--studio-text);margin:8px 0 14px}
+  #updateCard2511 .ico{width:26px;height:26px;color:var(--studio-accent);flex:none}
+  #updateCard2511 strong{display:block;font:600 16px/1.35 system-ui}
+  #updateCard2511 small{color:var(--studio-muted);font-size:12px}
+  #updateCard2511[aria-busy=true]{box-shadow:inset 0 -3px var(--studio-accent)}
+}
+@keyframes check2511{to{transform:rotate(360deg)}}
+@media screen and (prefers-reduced-motion:no-preference){
+  :is(#releaseNotice,#updateCard2511)[data-phase=checking] svg{animation:check2511 1.15s linear infinite}
+}
+
+@media screen and (min-width:1440px) and (max-width:1510px){
+  body.has-release[data-office=word] .topbar #workspaceSearch{width:116px;gap:6px;padding:0 6px;font-size:12px}
+  body.has-release[data-office=word] .topbar #workspaceSearch span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media screen {
+  body[data-office] .topbar #releaseNotice[data-phase]{transition:box-shadow .16s}
+  body[data-theme][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected{transition:none}
+  body[data-office] .topbar .share-action{transition:box-shadow .16s}
+  #updateCard2511[data-phase=current],#updateCard2511[data-phase=ready]{border-inline-start:4px solid #229b68}
+  #updateCard2511[data-phase=failed],#updateCard2511[data-phase=access]{border-inline-start:4px solid #d78016}
+}
+
+@media screen {
+  body[data-theme=light][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected,
+  body[data-theme=light][data-office] .topbar .share-action{
+    --studio-strong:var(--studio-accent);
+    background:var(--studio-accent);color:#fff
+  }
+}

@@ -24,10 +24,15 @@ module.exports=async function verify252(){
   await page.evaluate('editorReady');
   const notice=at('#releaseNotice');
   const signal=s=>page.evaluate(s=>window.signalUpdate(s),s);
-  assert.ok(await notice.isHidden());
-  await signal('1|1|0|Inget nytt|25.1.0|idle');assert.ok(await notice.isHidden());
+  assert.ok(await notice.isVisible());
+  await signal('1|1|0|Inget nytt|25.1.0|idle');assert.ok(await notice.isVisible());
   const version=await page.evaluate(()=>PapyraRelease.version);
-  await signal('1|1|0|Inget nytt|'+version+'|idle');assert.ok(await notice.isHidden());
+  await signal('1|1|0|Inget nytt|'+version+'|idle');assert.ok(await notice.isVisible());
+  for(const [phase,label] of [['checking','Söker'],['current','senaste'],['failed','misslyckades']]){
+    await signal('1|1|0|Test||'+phase);
+    assert.equal(await notice.getAttribute('data-phase'),phase);
+    assert.ok((await notice.getAttribute('title')).includes(label));
+  }
   await signal('1|0|0|Nekad||access');assert.match(await notice.getAttribute('title'),/Anslut GitHub/);
   await signal('1|1|1|Hämtar|999.1.0|checking');assert.match(await notice.getAttribute('title'),/Hämtar/);
   await signal('1|1|0|Klar|999.1.0|ready');assert.match(await notice.getAttribute('title'),/999.1.0/);
@@ -46,8 +51,8 @@ module.exports=async function verify252(){
     }
   }
   await checkNotice();
-  await notice.click();await at('#dialog input[type=checkbox]').click();
-  assert.ok(await notice.isHidden());await page.keyboard.press('Escape');
+  await notice.click();await at('#updateCard2511').waitFor();await at('#dialog input[type=checkbox]').click();
+  assert.equal(await notice.getAttribute('data-phase'),'off');await page.keyboard.press('Escape');
   await at('.mac-quick button:last-child').click();
   await at('.quick-list input[value=theme]').check();
   await at('.quick-list input[value=open]').uncheck();

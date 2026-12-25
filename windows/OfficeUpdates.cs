@@ -21,6 +21,7 @@ internal static class OfficeUpdates {
     static readonly Version Current = Assembly.GetExecutingAssembly().GetName().Version;
     static readonly object Gate = new object();
     static bool busy;
+    static string outcome = "idle";
     static int revision;
     internal static event Action StateChanged;
     static string offered;
@@ -119,13 +120,15 @@ internal static class OfficeUpdates {
             }
     }
 
-    static string Check(int ticket) {
+    static string Check(int ticket, out bool current) {
+        current = false;
         string path = null;
         try {
             var token = ReadToken();
             Version next;
             var asset = SelectAsset(Download("latest",token,false,2*1024*1024),Current,out next);
-            if (asset == null) return Skrivrum.Ui("Ingen nyare publicerad version finns.","Der findes ingen nyere udgivet version.");
+            current = asset == null;
+            if (current) return Skrivrum.Ui("Ingen nyare publicerad version finns.","Der findes ingen nyere udgivet version.");
             lock (Gate) {
                 if (ticket != revision) return "";
                 offered = next.ToString(3);
@@ -176,11 +179,13 @@ internal static class OfficeUpdates {
             int ticket = revision;
             busy = true; offered = null; accessDenied = false;
             status = Skrivrum.Ui("Söker efter nya utgåvor …","Søger efter nye versioner …");
+            Publish();
             Task.Run(()=>{
-                var result = Check(ticket);
+                bool current;
+                var result = Check(ticket, out current);
                 lock (Gate) {
                     busy = false;
-                    if (ticket == revision) status = result;
+                    if (ticket == revision) { status = result; outcome = current ? "current" : pending != null ? "ready" : "failed"; }
                     else if (Enabled && File.Exists(Key)) Begin();
                 }
                 Publish();
@@ -190,6 +195,7 @@ internal static class OfficeUpdates {
     static void Reset(string message) {
         lock (Gate) {
             revision++;
+            outcome = "idle";
             pending = digest = offered = null; accessDenied = false;
             status = message;
         }
@@ -230,7 +236,7 @@ internal static class OfficeUpdates {
         catch { error=Skrivrum.Ui("Det gick inte att spara inställningen på datorn.","Indstillingen kunne ikke gemmes på computeren."); }
         lock (Gate) return (Enabled?"1":"0")+"|"+(File.Exists(Key)?"1":"0")+"|"+(busy?"1":"0")+"|"+
             (error ?? (!Enabled ? Skrivrum.Ui("Automatiska uppdateringar är avstängda.","Automatiske opdateringer er slået fra.") : status))+"|"+offered+"|"+
-            (pending != null ? "ready" : accessDenied ? "access" : busy ? "checking" : "idle");
+            (pending != null ? "ready" : accessDenied ? "access" : busy ? "checking" : outcome);
     }
 
     // Only the in-memory result of this session's trusted API response may be launched.
