@@ -93,6 +93,9 @@ window.ZagrosLibrary258=(()=>{
       ['Så arbetar vi','5 minuter','Skriv tre idéer på egen hand.','10 minuter','Välj en idé tillsammans i par.','15 minuter','Rösta fram ett första försök.'],
       ['Testa redan i dag','Vem leder försöket och när utvärderar vi resultatet?']]
   ];
+  writers.push(...ZagrosThemes259.writers);
+  books.push(...ZagrosThemes259.books);
+  decks.push(...ZagrosThemes259.decks);
   const catalog=[writers,books,decks].flatMap((set,j)=>set.map((data,i)=>{
     const [name,category,palette]=data,kind=['word','xlsx','pptx'][j];
     return {name,category,palette,kind,id:kind+i,i,data};
@@ -104,7 +107,9 @@ window.ZagrosLibrary258=(()=>{
     const row=(cells,i)=>'<tr>'+cells.map(c=>'<td style="background-color:'+(i<0?brand:i%2?'#ffffff':wash)+
       ';padding:8px;border:1px solid #ffffff"><span style="color:'+(i<0?'#ffffff':ink)+'">'+(i<0?'<strong>'+c+'</strong>':c)+'</span></td>').join('')+'</tr>';
     const heading=h=>'<h2 style="margin:18px 0 5px"><span style="font-size:16pt;color:'+brand+'">'+h+'</span></h2>';
-    return '<p style="border-top:5px solid '+brand+';padding-top:10px"><strong style="color:'+brand+'">'+name.toUpperCase()+'</strong></p>'+
+    const band=t.i<6?'<p style="border-top:5px solid '+brand+';padding-top:10px"><strong style="color:'+brand+'">'+name.toUpperCase()+'</strong></p>':
+      '<table style="width:100%;border-collapse:collapse"><tbody><tr><td style="padding:13px;background-color:'+ink+';width:72%"><span style="color:#ffffff"><strong>'+name.toUpperCase()+'</strong></span></td><td style="background-color:'+brand+'">&nbsp;</td><td style="background-color:'+palettes[p][3]+'">&nbsp;</td></tr></tbody></table>';
+    return band+
       '<h1 style="margin:10px 0 4px"><span style="color:'+ink+';font-size:28pt">'+title+'</span></h1>'+
       '<p><strong style="color:'+brand+'">'+meta+'</strong></p><p>'+intro+'</p>'+
       '<table style="width:100%;border-collapse:collapse"><tbody>'+row(columns,-1)+lines.map(row).join('')+'</tbody></table>'+
@@ -144,6 +149,7 @@ window.ZagrosLibrary258=(()=>{
     const disc=(x,y,r,c)=>rect(x-r,y-r*16/9,r*2,r*32/9,c,'ellipse');
     const art=()=>{
       rect(60,0,40,100,brand);
+      if(t.i>=6)return ZagrosThemes259.art(t.i,rect,disc,ink,brand,light,wash);
       switch(t.i){
         case 0:
           for(let k=0;k<5;k++)disc(80,50,18-k*3.4,[light,brand,ink,light,wash][k]);

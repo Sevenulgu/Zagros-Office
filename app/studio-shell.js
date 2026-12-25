@@ -37,6 +37,8 @@ const OfficeStudio = (() => {
   $('suiteHome').replaceChildren(badge);
   root.append(dock, panel);
   Zagros257.workspace(dock);
+  const language=dockButton('Språk / Sprog','',Zagros259.language);
+  language.replaceChildren(window.ZagrosDanish?'DA':'SV');language.classList.add('lang259');
   const mode = () => root.dataset.office || 'word';
   function dockButton(label, glyph, run) {
     const b = button('', run, 'studio-dock-button', glyph);
@@ -218,6 +220,7 @@ const OfficeStudio = (() => {
     }
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
+    action(panel,'Tabell till Kalkyl','table-2',()=>Zagros259.toBook());
     Zagros258.feature(panel,'word');
     Zagros257.feature(panel,'word');
     Zagros256.feature(panel,'word');
@@ -280,6 +283,7 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    action(panel,'Rapport till Skriv','file-text',()=>Zagros259.toWriter());
     Zagros258.feature(panel,'xlsx');
     Zagros257.feature(panel,'xlsx');
     Zagros256.feature(panel,'xlsx');

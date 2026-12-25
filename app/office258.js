@@ -41,7 +41,7 @@ window.Zagros258=(()=>{
   function entry(kind){
     const strip=div('entry258');
     strip.append(action('Fler mallar i '+names[kind],()=>open(kind),'layout-grid'));
-    for(const t of L.catalog.filter(t=>t.kind===kind)){
+    for(const t of L.catalog.filter(t=>t.kind===kind).slice(-6).reverse()){
       const b=action('',()=>detail(t));b.title=t.name;b.setAttribute('aria-label','Förhandsvisa '+t.name);
       b.append(preview(t));strip.append(b);
     }
@@ -56,16 +56,18 @@ window.Zagros258=(()=>{
     try{const saved=JSON.parse(getItem('stars258'));if(Array.isArray(saved))stars=saved}catch{}
     const recents=action('Mina dokument',()=>{root.querySelector('.library-filters input').focus();root.querySelector('.office-home-heading').scrollIntoView({block:'start'})},'folder-open');
     root.querySelector('.w24home').prepend(recents);
+    root.querySelector('.w24home').append(action('Språk / Sprog',Zagros259.language,'type'));
     function draw(){
       const q=search.value.trim().toLocaleLowerCase('sv'),kind=filter.value;
       const list=L.catalog.filter(t=>(!kind||t.kind===kind)&&(!category.value||category.value===t.category||
         category.value==='stars'&&stars.includes(t.id))&&[names[t.kind],...t.data.flat(2)].join(' ').toLocaleLowerCase('sv').includes(q))
-        .sort((a,b)=>a.i-b.i);
+        .sort((a,b)=>((a.i+3)%9)-((b.i+3)%9));
       count.textContent='Mallar · '+list.length;
       grid.replaceChildren();
-      for(const t of list.slice(0,expanded||q||category.value?list.length:6)){
+      for(const t of list.slice(0,kind||expanded||q||category.value?list.length:6)){
         const outer=div('tile258'),b=action('',()=>detail(t)),info=div('caption258');
         b.setAttribute('aria-label','Förhandsvisa '+t.name);b.dataset.template=t.id;
+        if(t.i>=6)outer.classList.add('fresh259');
         info.append(Zagros253.emblem(t.kind),node('span',t.name));
         const star=action('',()=>{
           stars=stars.includes(t.id)?stars.filter(id=>id!==t.id):[...stars,t.id];
@@ -79,7 +81,7 @@ window.Zagros258=(()=>{
         sync();b.append(preview(t),info);outer.append(b,star);grid.append(outer);
       }
       if(!list.length)grid.append(node('p',category.value==='stars'?'Markera stjärnan vid en mall för att spara den här.':'Inga mallar matchar sökningen.'));
-      all.hidden=list.length<=6||!!q||!!category.value;
+      all.hidden=!!kind||list.length<=6||!!q||!!category.value;
       all.textContent=expanded?'Visa färre':'Visa alla '+list.length;
     }
     filter.addEventListener('change',()=>{expanded=false;draw();work.scrollTop=0});

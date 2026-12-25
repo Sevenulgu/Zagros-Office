@@ -760,7 +760,7 @@ const SlideUI=(()=>{
      case 'Design':
        group('Placering',studio('Objektplacering','Objektplacering','layout-template'));group('Bilddesign',picker(true),picker(false),color('Bakgrund',slide().bg,v=>change({...slide(),bg:v,bgChanged:true})),action('Sidmall & bildnummer',masterDialog,'tag'));break;
      case 'Bildspel':
-       group('Urval',action('Egna bildspel',()=>Zagros257.shows(),'shows257'));
+       group('Urval',action('Talarkort i Skriv',Zagros259.speaker,'file-text'),action('Egna bildspel',()=>Zagros257.shows(),'shows257'));
        group('Tid',action('Nedräkning',()=>Zagros256.timerSetup(),'timer256'));
        group('Manus',action('Åhörarkopior',()=>Zagros254.handouts(),'printer'),studio('Talarstöd','Talarstöd','notebook-pen'));group('Visning',action('Starta med bildöversikt',()=>presentFrom(0,{overview:true}),'layout-grid'),action('Starta från början',()=>presentFrom(0),'slide-play'),action('Starta från aktuell bild',present,'play'),action('Föredragshållarvy',()=>presentFrom(current,{presenter:true,curtain:true,jump:true}),'monitor'),transition());break;
      case 'Visa':
@@ -859,6 +859,7 @@ const SlideUI=(()=>{
    OfficeStudio.action(toolsBox,showGrid?'Dölj stödrutnät':'Visa stödrutnät','grid',()=>toggleGrid());
    OfficeStudio.action(toolsBox,'Sidmall & bildnummer','tag',masterDialog);
    OfficeStudio.group(toolsBox,'Inför bildspelet');
+   OfficeStudio.action(toolsBox,'Talarkort i Skriv','file-text',Zagros259.speaker);
    Zagros258.feature(toolsBox,'pptx');
    Zagros257.feature(toolsBox,'pptx');
    Zagros256.feature(toolsBox,'pptx');

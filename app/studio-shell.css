@@ -2639,3 +2639,57 @@ body .sheet254 .tile254>small{font:10pt Arial,sans-serif;color:#465262}
   body[data-office] #docTabs .doc-tab.active{border-radius:8px;box-shadow:0 0 0 1px var(--studio-line),0 2px 4px #14244118,inset 0 -2px var(--studio-accent)}
   body[data-theme=light][data-office] #desk,body[data-theme=light][data-office] .slide-stage{background:radial-gradient(ellipse at 50% 30%,#f6f7fb,#e1e5eb)}
 }
+
+/* 25.9 · bilingual workspace and transfer previews */
+@media screen{
+  body[data-office] .studio-dock .lang259{
+    font:650 11px/1 system-ui;letter-spacing:.03em;min-height:26px;height:26px;
+    color:var(--studio-accent);background:var(--studio-soft);border-radius:8px;
+    box-shadow:inset 0 0 0 1px var(--studio-line)
+  }
+  body[data-office] .studio-dock .lang259:hover{background:var(--studio-strong);color:white}
+  html:lang(da) .home255::before{content:'Opret ny'}
+  body[data-theme=light] #dialog[open]:has(.library258) .source255{
+    background:linear-gradient(160deg,#e1e9fa,#edf1f8 65%,#e0e8f4)
+  }
+  body[data-theme=light] #dialog[open] .home255:has(.library258){background:linear-gradient(130deg,#fff,#f8f9fc 75%)}
+  body #dialog[open] .home255:has(.library258)::before{font:670 25px/1.1 -apple-system,"Segoe UI",sans-serif;letter-spacing:-.04em}
+  body #dialog .source255 .gallery254 button[aria-pressed=true]{background:var(--studio-strong);color:white;box-shadow:0 2px 6px #23467428}
+  body #dialog .source255 .w24home button:hover{background:var(--studio-hover)}
+  body #dialog .tile258 button:first-child{border-radius:13px;box-shadow:0 1px 3px #16244b10,0 6px 12px #17213909}
+  .tile258 .caption258{background:var(--studio-card);padding-block:11px}
+  .fresh259 .caption258::after{content:'Ny';color:var(--studio-accent);background:var(--studio-soft);border-radius:6px;padding:1px 6px;font:620 11px/16px system-ui}
+  .tile258 .preview258{border-bottom:1px solid var(--studio-line)}
+  .preview258 .page258 table:first-child{table-layout:fixed}
+  body #dialog .preview258 .page258 table:first-child td{border:0;padding:1.55cqw!important;letter-spacing:.12em}
+  .preview258 .page258 table:first-child td:first-child{width:72%}
+  .language259 .surface256{padding:24px}
+  .language259 .surface256 select{width:min(380px,100%);font-size:16px}
+  body #dialog[open]:has(.language259){width:min(500px,96vw)}
+  .convert259 .surface256{max-height:53vh;overflow:auto;scrollbar-width:thin}
+  .data259{border-spacing:0;border-collapse:separate;width:100%;font-size:14px;line-height:1.45;text-align:left}
+  .data259 :is(td,th){padding:12px 15px;min-width:90px;white-space:pre-line;overflow-wrap:anywhere;vertical-align:top}
+  .data259 th{background:var(--studio-strong);color:white;position:sticky;top:0;z-index:1}
+  .data259 tr:nth-child(odd) td{background:var(--studio-panel)}
+  .data259 td{border-bottom:1px solid var(--studio-line);color:var(--studio-text)}
+  .convert259 .options256>select{min-width:0}
+  body[data-theme=light][data-office] .topbar,
+  body[data-theme=light][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs){
+    background:linear-gradient(118deg,#fafbfe 5%,color-mix(in srgb,var(--studio-soft) 64%,#f2f4f8),#f6f7fb 90%)
+  }
+  body[data-theme=light][data-office] .topbar .doc-ident{border-radius:11px;box-shadow:inset 0 1px 2px #1622360a;background:#ffffff90}
+  body[data-theme=light][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button.selected:not(:hover):not(:focus-visible){
+    color:var(--studio-accent);background:white;box-shadow:0 1px 5px #0f24451c,inset 0 -2px var(--studio-accent);border-radius:7px
+  }
+  body[data-theme=light][data-office] .studio-dock{background:linear-gradient(#fbfbfd,#eff2f8);border-right:1px solid #dfe3eb}
+  body[data-theme=light][data-office] .studio-dock .apps257{border-radius:12px;box-shadow:0 2px 7px #1227431a}
+  body[data-theme=light][data-office] :is(#studioPanel,.slide-inspector,#rail){background:linear-gradient(#f6f8fc,#edf0f5)}
+  body[data-office] :is(#studioPanel,.slide-inspector) .segment256{padding:3px;border-radius:10px}
+  body[data-office] :is(#studioPanel,.slide-inspector) .segment256 button{border-radius:8px}
+}
+@media screen and (min-width:1180px){
+  html:lang(da) body[data-office] .topbar #save{margin-left:135px}
+}
+@media screen and (max-width:1000px){
+  .fresh259 .caption258::after{display:none}
+}
