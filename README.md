@@ -5,7 +5,7 @@
 
 | Version | Status | Nedladdning |
 | --- | --- | --- |
-| **25.10.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
+| **25.11.0** | Senaste publicerade utgåvan | [Installation och ZIP](https://github.com/Sevenulgu/Zagros-Office/releases/latest) |
 <!-- /zagros-versions -->
 
 > **Installera inte 25.9.0.** Microsoft Defender har varnat för redigerarfilen. Låt blockerade filer vara i karantän och granska Skyddshistorik.
