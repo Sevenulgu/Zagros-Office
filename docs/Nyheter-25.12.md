@@ -29,3 +29,12 @@ Version 25.12.0 lyfter både känslan och funktionerna i **Skriv**, **Kalkyl** o
 - **Objektanimationer med klicksteg:** Välj ingångseffekt (*Tona in*, *Flyg in*, *Zooma in*, *Svep in*, *Studsa*), ordning, start (*Vid klick* eller *Med föregående*) och hastighet. I bildspelet visas klickanimerade objekt steg för steg innan nästa bild öppnas.
 - **Bildkommentarer:** Lägg till, lös och hantera granskningskommentarer per bild.
 - **Formatpensel, Fördela objekt & Repetera tider:** Kopiera objektstil mellan bildobjekt, fördela flera objekt jämnt vågrätt/lodrätt och öva presentationens tider per bild i **Bildspel → Repetera tider**.
+
+## Verktygsbiblioteket
+
+Varje programdel har 600 produktivitetsverktyg. Tryck **Ctrl+K** och sök efter ett verktyg. Om du till exempel vill sammanställa en översikt i Kalkyl, markera tabellen och välj **Data → Produktivitetsverktyg → Korstabell** för att gruppera rader och kolumner automatiskt.
+
+## Dansk
+
+Vælg **Dansk** i installationsprogrammet eller via **SV / DA** i venstre side, og genstart programmet. Version 25.12.0 giver **Filer-visning (Backstage)** med `Alt+Skift+F`, Microsoft Office-farver og visningsknapper i statuslinjen samt **Gennemgangsrude**, **Gå til (`Ctrl+G`)**, **Målsøgning**, **Formelrevision**, **SmartArt-grafik** og **Animationer**.
+
