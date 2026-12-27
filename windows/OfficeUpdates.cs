@@ -63,22 +63,41 @@ internal static class OfficeUpdates {
         throw new InvalidDataException(Skrivrum.Ui("Utgåvan saknar ett verifierbart Windows-paket.","Versionen mangler en Windows-pakke, som kan bekræftes."));
     }
 
+    static void EnsureTls() {
+        try {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12 | (SecurityProtocolType)12288;
+        } catch {
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch {}
+        }
+    }
+
+    static bool IsRedirect(HttpStatusCode code) {
+        int n = (int)code;
+        return n == 301 || n == 302 || n == 303 || n == 307 || n == 308;
+    }
+
     static byte[] Download(string suffix, string token, bool binary, int limit) {
+        EnsureTls();
         var url = new Uri(Api + suffix);
-        for (int i=0; i<4; i++) {
+        for (int i=0; i<5; i++) {
             var req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "GET";
             req.UserAgent = "ZagrosOffice/" + Current;
             req.Accept = binary ? "application/octet-stream" : "application/vnd.github+json";
+            if (!binary && i == 0) req.Headers["X-GitHub-Api-Version"] = "2022-11-28";
             req.AllowAutoRedirect = false;
-            req.Timeout = req.ReadWriteTimeout = 20000;
+            req.Timeout = 30000;
+            req.ReadWriteTimeout = 60000;
             // Redirects use a signed download URL and never receive the GitHub credential.
             if (i == 0 && token.Length > 0) req.Headers["Authorization"] = "Bearer " + token;
             using (var response = (HttpWebResponse)req.GetResponse()) {
-                if (binary && (int)response.StatusCode == 302) {
+                if (IsRedirect(response.StatusCode) && !string.IsNullOrEmpty(response.Headers["Location"])) {
                     var next = new Uri(url,response.Headers["Location"]);
-                    if (next.Scheme != "https" || !next.IsDefaultPort || next.UserInfo.Length != 0 ||
-                        !next.Host.EndsWith(".githubusercontent.com",StringComparison.OrdinalIgnoreCase))
+                    bool trustedHost = binary
+                        ? (next.Host.EndsWith(".githubusercontent.com",StringComparison.OrdinalIgnoreCase) ||
+                           next.Host.Equals("github.com",StringComparison.OrdinalIgnoreCase))
+                        : next.Host.Equals("api.github.com",StringComparison.OrdinalIgnoreCase);
+                    if (next.Scheme != "https" || !next.IsDefaultPort || next.UserInfo.Length != 0 || !trustedHost)
                         throw new InvalidDataException(Skrivrum.Ui("Okänd hämtningsadress.","Ukendt downloadadresse."));
                     url = next;
                     continue;
@@ -99,6 +118,21 @@ internal static class OfficeUpdates {
         throw new InvalidDataException(Skrivrum.Ui("För många omdirigeringar.","For mange omdirigeringer."));
     }
 
+    static byte[] DownloadWithPublicFallback(string suffix, ref string token, bool binary, int limit) {
+        try {
+            return Download(suffix, token, binary, limit);
+        } catch (WebException e) {
+            var response = e.Response as HttpWebResponse;
+            if (token.Length > 0 && response != null && ((int)response.StatusCode == 401 || (int)response.StatusCode == 403)) {
+                try { response.Dispose(); } catch {}
+                // Saved token may be expired or revoked while the public repository is readable without auth.
+                token = "";
+                return Download(suffix, "", binary, limit);
+            }
+            throw;
+        }
+    }
+
     static void Verify(Stream stream, string expected) {
         using (var sha = SHA256.Create()) {
             string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
@@ -108,7 +142,12 @@ internal static class OfficeUpdates {
 
     static string ReadToken() {
         if (!File.Exists(Key)) return "";
-        return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Key),null,DataProtectionScope.CurrentUser));
+        try {
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Key),null,DataProtectionScope.CurrentUser)).Trim();
+        } catch {
+            try { File.Delete(Key); } catch {}
+            return "";
+        }
     }
 
     static void Clean() {
@@ -120,13 +159,28 @@ internal static class OfficeUpdates {
             }
     }
 
+    static FileVersionInfo ReadVersionInfoRetry(string path) {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            try {
+                return FileVersionInfo.GetVersionInfo(path);
+            } catch (IOException) {
+                if (attempt == 3) throw;
+                System.Threading.Thread.Sleep(250);
+            } catch (UnauthorizedAccessException) {
+                if (attempt == 3) throw;
+                System.Threading.Thread.Sleep(250);
+            }
+        }
+        return FileVersionInfo.GetVersionInfo(path);
+    }
+
     static string Check(int ticket, out bool current) {
         current = false;
         string path = null;
         try {
             var token = ReadToken();
             Version next;
-            var asset = SelectAsset(Download("latest",token,false,2*1024*1024),Current,out next);
+            var asset = SelectAsset(DownloadWithPublicFallback("latest",ref token,false,2*1024*1024),Current,out next);
             current = asset == null;
             if (current) return Skrivrum.Ui("Ingen nyare publicerad version finns.","Der findes ingen nyere udgivet version.");
             lock (Gate) {
@@ -135,14 +189,14 @@ internal static class OfficeUpdates {
                 status = Skrivrum.Ui("Hämtar version ","Henter version ") + offered + " …";
             }
             Publish();
-            byte[] data = Download("assets/" + asset.id,token,true,(int)asset.size);
+            byte[] data = DownloadWithPublicFallback("assets/" + asset.id,ref token,true,(int)asset.size);
             if (data.Length != asset.size) throw new InvalidDataException(Skrivrum.Ui("Ofullständig hämtning.","Ufuldstændig download."));
             using (var stream = new MemoryStream(data)) Verify(stream,asset.digest);
             Directory.CreateDirectory(Folder);
             path = Path.Combine(Folder,Guid.NewGuid().ToString("N")+".exe");
             using (var stream = new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 stream.Write(data,0,data.Length);
-            var info = FileVersionInfo.GetVersionInfo(path);
+            var info = ReadVersionInfoRetry(path);
             if (info.ProductName != "Zagros Office" || info.FileVersion != next.ToString())
                 throw new InvalidDataException(Skrivrum.Ui("Installationsfilen har fel produktnamn eller version.","Installationsfilen har et forkert produktnavn eller versionsnummer."));
             lock (Gate) {
@@ -154,15 +208,21 @@ internal static class OfficeUpdates {
             var response = e.Response as HttpWebResponse;
             if (response != null) {
                 using (response) {
-                    if ((int)response.StatusCode==401 || (int)response.StatusCode==404 || (int)response.StatusCode==403) {
+                    int code = (int)response.StatusCode;
+                    if (code == 403 && response.Headers["X-RateLimit-Remaining"] == "0") {
                         lock (Gate) { if (ticket == revision) accessDenied = true; }
-                        return Skrivrum.Ui("GitHub nekade åtkomst. Kontrollera läsbehörigheten för Zagros-Office eller försök senare.","GitHub afviste adgang. Kontrollér læseadgangen til Zagros-Office, eller prøv igen senere.");
+                        return Skrivrum.Ui("GitHubs tillfälliga anropsgräns är nådd. Försök igen om en stund eller anslut GitHub.","GitHubs midlertidige forespørgselsgrænse er nået. Prøv igen lidt senere, eller forbind GitHub.");
                     }
+                    if (code==401 || code==404 || code==403) {
+                        lock (Gate) { if (ticket == revision) accessDenied = true; }
+                        return Skrivrum.Ui("GitHub nekade åtkomst (HTTP "+code+"). Kontrollera läsbehörigheten för Zagros-Office eller försök senare.","GitHub afviste adgang (HTTP "+code+"). Kontrollér læseadgangen til Zagros-Office, eller prøv igen senere.");
+                    }
+                    return Skrivrum.Ui("GitHub svarade med felkod HTTP "+code+". Försök igen om en stund.","GitHub svarede med fejlkode HTTP "+code+". Prøv igen lidt senere.");
                 }
             }
-            return Skrivrum.Ui("Kunde inte nå GitHub. Försök igen när du är ansluten.","Kunne ikke kontakte GitHub. Prøv igen, når du har forbindelse.");
+            return Skrivrum.Ui("Kunde inte nå GitHub ("+e.Status+"). Försök igen när du är ansluten.","Kunne ikke kontakte GitHub ("+e.Status+"). Prøv igen, når du har forbindelse.");
         } catch (InvalidDataException e) { return e.Message; }
-        catch (Exception) { return Skrivrum.Ui("Uppdateringen kunde inte verifieras eller sparas. Den installerade versionen är kvar.","Opdateringen kunne ikke bekræftes eller gemmes. Den installerede version er bevaret."); }
+        catch (Exception e) { return Skrivrum.Ui("Uppdateringen kunde inte verifieras eller sparas ("+e.GetType().Name+"). Den installerade versionen är kvar.","Opdateringen kunne ikke bekræftes eller gemmes ("+e.GetType().Name+"). Den installerede version er bevaret."); }
         finally { if (path != null) try { File.Delete(path); } catch {} }
     }
 

@@ -45,6 +45,8 @@ window.Zagros252=(()=>{
       card.dataset.phase=state;
       card.querySelector('svg').replaceWith(icon(glyph));
       card.querySelector('strong').textContent=title;
+      const detail=card.querySelector('small');
+      if(detail)detail.textContent='Zagros Office  ·  '+PapyraRelease.version+((state==='failed'||state==='access')&&message?'  ·  '+message:'');
       card.setAttribute('aria-busy',String(['checking','downloading'].includes(state)));
     }
   }
