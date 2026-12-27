@@ -221,6 +221,8 @@ const OfficeStudio = (() => {
     panel.append(metrics);updateWordMetrics();
     window.WriterPro?.renderWordGoal?.(panel);
     action(panel,Zagros2510.names.word,'file-text',Zagros2510.reading);
+    action(panel,Zagros2512.names.reviewPane,'list-tree',Zagros2512.reviewPane);
+    action(panel,Zagros2512.names.goTo,'arrow-right',Zagros2512.goTo);
     action(panel,'Tabell till Kalkyl','table-2',()=>Zagros259.toBook());
     Zagros258.feature(panel,'word');
     Zagros257.feature(panel,'word');
@@ -235,6 +237,8 @@ const OfficeStudio = (() => {
     action(panel,'Sätt ordmål','target',()=>window.WriterPro?.setWordGoal());
     group(panel,'Infoga & design');
     action(panel,'Försättsblad','file-text',()=>Zagros253.cover());
+    action(panel,Zagros2512.names.dropCap,'dropcap2512',Zagros2512.dropCap);
+    action(panel,Zagros2512.names.signature,'signature2512',Zagros2512.insertSignatureLine);
     action(panel,'Symboler & emoji','smile',()=>window.WriterPro?.openSymbolPicker());
     action(panel,'Vattenstämpel','shield-check',()=>window.WriterPro?.openWatermarkDialog());
     action(panel,'Öppna formpanelen','palette',()=>$('panelSwitch').click());
@@ -284,6 +288,9 @@ const OfficeStudio = (() => {
     const minMax=node('p','','studio-hint');minMax.id='studioSheetMinMax';minMax.style.margin='0 0 8px';
     panel.append(metrics,minMax);
     selection(api.start(),api.end());
+    action(panel,Zagros2512.names.goalSeek,'goalseek2512',()=>Zagros2512.goalSeek(api));
+    action(panel,Zagros2512.names.multiSort,'list-ordered',()=>Zagros2512.multiSort(api));
+    action(panel,Zagros2512.names.subtotals,'subtotal2512',()=>Zagros2512.subtotals(api));
     action(panel,Zagros2510.names.xlsx,'search',()=>Zagros2510.duplicates());
     action(panel,'Rapport till Skriv','file-text',()=>Zagros259.toWriter());
     Zagros258.feature(panel,'xlsx');
@@ -299,6 +306,8 @@ const OfficeStudio = (() => {
     action(panel,'Skapa diagram','chart-no-axes-column',api.charts);
     action(panel,'Minidiagram (Sparkline)','activity',commands.sparkline);
     action(panel,'Datavalidering','shield-check',commands.validation);
+    action(panel,Zagros2512.names.tracePrec,'trace2512',()=>Zagros2512.tracePrecedents(api));
+    action(panel,Zagros2512.names.showFormulas,'code',()=>Zagros2512.toggleFormulas());
     action(panel,'Kontrollera formler','check',commands.checks);
     const sh=api.sheet(),chart=sh.charts?.[0];
     if(chart){

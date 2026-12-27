@@ -168,6 +168,7 @@ window.ZagrosView=(()=>{
       }
       select.value=value;
     }
+    window.Zagros2512?.syncStatusViews?.();
   }
   let wheel=0,last=0;
   document.addEventListener('wheel',e=>{

@@ -2819,3 +2819,206 @@ body .sheet254 .tile254>small{font:10pt Arial,sans-serif;color:#465262}
     background:var(--studio-accent);color:#fff
   }
 }
+
+/* 25.12 – Microsoft Office 365 Fluent UI, Backstage View & Pro Tools */
+@media screen {
+  /* Authentic Microsoft Office 365 app palettes (WCAG AA >= 4.5:1 with white text) */
+  body[data-theme=light][data-office=word]{
+    --studio-accent:#185abd;--studio-strong:#124899;--studio-soft:#eaf2fc;--studio-hover:#dce9fa;
+  }
+  body[data-theme=light][data-office=xlsx]{
+    --studio-accent:#107c41;--studio-strong:#0c6233;--studio-soft:#e8f5ee;--studio-hover:#d7eee0;
+  }
+  body[data-theme=light][data-office=pptx]{
+    --studio-accent:#c43e1c;--studio-strong:#a33215;--studio-soft:#fdefeb;--studio-hover:#fbe0d8;
+  }
+
+  /* Fluent Floating Ribbon surface */
+  body[data-theme=light][data-office] :is(#workspace > .toolwrap > .toolbar:not([hidden]), #suiteWorkspace .suite-ribbon .suite-command-row){
+    background:linear-gradient(180deg,#ffffff 0%,#fafbfc 100%);
+    border-top:1px solid #e1e5ec;
+    border-bottom:1px solid #d5dbe4;
+    box-shadow:0 2px 6px rgba(15,23,42,.04);
+  }
+  body[data-theme=light][data-office] :is(#format .rib-group,.suite-command-group){
+    border-inline-end:1px solid #e3e7ee;
+  }
+  body[data-theme=light][data-office] :is(#format .rib-group:last-child,.suite-command-group:last-child){
+    border-inline-end:none;
+  }
+  body[data-theme=light][data-office] :is(#tabs,#suiteWorkspace .suite-ribbon .office-menu-tabs) button:first-child:not(.selected){
+    color:var(--studio-accent);font-weight:600;
+  }
+
+  /* Microsoft Office Backstage View (Arkiv-vy) */
+  dialog#backstage2512{
+    padding:0;border:none;width:min(1120px,96vw);height:min(760px,92vh);max-width:none;max-height:none;
+    border-radius:14px;overflow:hidden;background:var(--studio-bg,#f5f7fa);color:var(--studio-text,#1e293b);
+    box-shadow:0 24px 70px rgba(15,23,42,.36);
+  }
+  dialog#backstage2512::backdrop{background:rgba(15,23,42,.52);backdrop-filter:blur(4px)}
+  .bs-shell{display:grid;grid-template-columns:232px 1fr;height:100%}
+  .bs-nav{
+    display:flex;flex-direction:column;gap:4px;padding:18px 12px;color:#fff;
+    background:#185abd;
+  }
+  dialog#backstage2512[data-office=xlsx] .bs-nav{background:#107c41}
+  dialog#backstage2512[data-office=pptx] .bs-nav{background:#c43e1c}
+  .bs-back{
+    display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.28);
+    background:rgba(255,255,255,.1);color:#fff;font-weight:600;cursor:pointer;margin-bottom:8px;
+  }
+  .bs-back:hover,.bs-back:focus-visible{background:rgba(255,255,255,.22)}
+  .bs-brand{font:600 12px/1.3 system-ui;letter-spacing:.04em;text-transform:uppercase;opacity:.85;padding:6px 12px 12px}
+  .bs-nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:none;
+    background:transparent;color:#fff;font:500 14px/1.3 system-ui;cursor:pointer;text-align:left;
+  }
+  .bs-nav-item:hover,.bs-nav-item:focus-visible{background:rgba(255,255,255,.16)}
+  .bs-nav-item.active{background:rgba(255,255,255,.26);font-weight:650;box-shadow:inset 3px 0 0 #fff}
+  .bs-nav svg{width:17px;height:17px;flex:none}
+  .bs-content{padding:26px 30px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+  .bs-content h2{margin:0;font:650 22px/1.25 system-ui;color:var(--studio-text)}
+  .bs-content h3{margin:6px 0 4px;font:600 14px/1.3 system-ui;color:var(--studio-muted);text-transform:uppercase;letter-spacing:.03em}
+  .bs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .bs-card{
+    display:flex;align-items:flex-start;gap:12px;padding:15px;border-radius:11px;text-align:left;cursor:pointer;
+    border:1px solid var(--studio-line,#d8dee9);background:var(--studio-card,#fff);color:var(--studio-text);
+    transition:border-color .15s,box-shadow .15s,transform .12s;
+  }
+  .bs-card:hover,.bs-card:focus-visible{border-color:var(--studio-accent);box-shadow:0 4px 14px rgba(15,23,42,.08);transform:translateY(-1px)}
+  .bs-card.primary{background:var(--studio-accent);color:#fff;border-color:var(--studio-accent)}
+  .bs-card.primary small{color:rgba(255,255,255,.88)}
+  .bs-card svg{width:22px;height:22px;flex:none;margin-top:2px}
+  .bs-card-copy{display:grid;gap:3px}
+  .bs-card-copy strong{font:600 14px/1.3 system-ui}
+  .bs-card-copy small{font:400 12px/1.35 system-ui;color:var(--studio-muted)}
+  .bs-recent{display:grid;gap:6px}
+  .bs-recent-row{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;
+    border:1px solid var(--studio-line,#e2e8f0);background:var(--studio-card,#fff);color:var(--studio-text);cursor:pointer;text-align:left;
+  }
+  .bs-recent-row:hover{border-color:var(--studio-accent);background:var(--studio-soft)}
+  .bs-recent-info{flex:1;min-width:0;display:grid;gap:2px}
+  .bs-recent-info strong{font:600 13.5px/1.3 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bs-recent-info small{font-size:12px;color:var(--studio-muted)}
+  .bs-pill{font:600 11px/1 system-ui;padding:4px 8px;border-radius:99px;background:var(--studio-soft);color:var(--studio-accent)}
+  .bs-info-split{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  .bs-info-actions{display:grid;gap:10px}
+  .bs-info-props{display:grid;gap:16px}
+  .bs-stats,.bs-props-form{
+    padding:16px;border-radius:11px;border:1px solid var(--studio-line,#dce2ec);background:var(--studio-card,#fff);
+    display:grid;gap:10px;
+  }
+  .bs-stats dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;margin:0;font-size:13px}
+  .bs-stats dt{color:var(--studio-muted)}
+  .bs-stats dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .bs-field{display:grid;gap:4px;font-size:12.5px;color:var(--studio-muted)}
+  .bs-field input{padding:7px 10px;border-radius:7px;border:1px solid var(--studio-line,#cbd5e1);background:var(--studio-bg,#fff);color:var(--studio-text);font:400 13.5px system-ui}
+  dialog#backstage2512 button.primary{background:var(--studio-accent);border-color:var(--studio-accent);color:#fff}
+  dialog#backstage2512 button.primary:hover{background:var(--studio-strong);border-color:var(--studio-strong)}
+
+  /* Microsoft Office Status Bar View Switchers */
+  .office-status-views{display:inline-flex;align-items:center;gap:2px;margin-inline-end:6px;padding-inline-end:6px;border-inline-end:1px solid var(--studio-line,#d8dee9);flex-shrink:0}
+  body .desktop-status > .office-status-views{margin-left:auto;margin-inline-end:0}
+  body .desktop-status > .office-status-views + .suite-view-tools{margin-left:0}
+  .office-view-btn{
+    display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;padding:0;
+    border:none;border-radius:5px;background:transparent;color:var(--studio-text);cursor:pointer;position:relative;
+  }
+  .office-view-btn svg{width:14px;height:14px}
+  .office-view-btn:hover,.office-view-btn:focus-visible{background:var(--studio-hover)}
+  .office-view-btn[aria-pressed=true]{background:var(--studio-soft);color:var(--studio-accent);box-shadow:inset 0 -2px 0 var(--studio-accent)}
+  .office-lang-status{
+    border:none;background:transparent;color:inherit;font:inherit;padding:1px 6px;border-radius:5px;cursor:pointer;
+  }
+  .office-lang-status:hover{background:var(--studio-hover);color:var(--studio-accent)}
+
+  /* Word Web Layout */
+  body.word-view-web #desk{background:var(--studio-card,#fff)}
+  body.word-view-web #paperFrame{max-width:none;width:100%;margin:0;padding:0}
+  body.word-view-web #ruler{display:none}
+  body.word-view-web #paper{
+    width:100%!important;min-height:calc(100vh - 180px)!important;margin:0!important;
+    border-radius:0!important;box-shadow:none!important;border:none!important;
+    padding:24px clamp(24px,5vw,72px)!important;
+  }
+
+  /* Word Drop Cap & Signature Line */
+  #editor .doc-dropcap{
+    float:left;font-size:3.3em;line-height:.84;padding:4px 9px 0 0;font-weight:700;
+    color:var(--studio-accent,#185abd);font-family:Georgia,serif;
+  }
+  #editor .doc-signature{margin:20px 0;padding:12px 0;max-width:340px;break-inside:avoid}
+  #editor .doc-signature .sig-rule{margin:0 0 4px;color:#64748b;letter-spacing:-1px}
+  #editor .doc-signature .sig-name{margin:0;font-weight:700}
+  #editor .doc-signature .sig-role,#editor .doc-signature .sig-place{margin:2px 0 0;font-size:.92em;color:#475569}
+
+  /* Excel Name Box Dropdown, Show Formulas, Audit Arrows, Page Layout & Page Breaks */
+  .namebox-drop2512{
+    display:inline-flex;align-items:center;justify-content:center;width:22px;height:28px;padding:0;
+    border:1px solid var(--studio-line,#cbd5e1);border-inline-start:none;border-radius:0 6px 6px 0;
+    background:var(--studio-card,#fff);color:var(--studio-text);cursor:pointer;margin-inline-start:-1px;
+  }
+  .namebox-drop2512:hover{background:var(--studio-soft);color:var(--studio-accent)}
+  .namebox-drop2512 svg{width:13px;height:13px}
+  #suiteScroll{position:relative}
+  .audit-svg2512{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:visible}
+  #suiteGrid td.audit-ref2512{outline:2px solid #185abd!important;outline-offset:-2px;background-color:rgba(24,90,189,.08)!important}
+  #suiteGrid td.audit-origin2512{outline:2px solid #0c6233!important;outline-offset:-2px}
+  #suiteGrid td.showing-formula2512{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;font-size:12px!important;
+    text-align:left!important;color:#124899!important;background-color:#f0f6ff!important;
+  }
+  body.sheet-view-page #suiteScroll{background:#dfe5ee;padding:18px}
+  body.sheet-view-page #suiteGrid{background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.14);border-radius:4px}
+  body.sheet-view-breaks #suiteGrid tr:nth-child(31n) td{border-bottom:2px dashed #185abd!important}
+  body.sheet-view-breaks #suiteGrid td:nth-child(9n){border-right:2px dashed #185abd!important}
+
+  /* PowerPoint Animations & SmartArt */
+  .anim-badge2512{
+    position:absolute;top:-10px;left:-10px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;
+    background:#c43e1c;color:#fff;font:700 11px/20px system-ui;text-align:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.28);pointer-events:none;z-index:6;
+  }
+  .slide-show .anim-pending2512{opacity:0!important;visibility:hidden!important}
+
+  /* Shared 25.12 Dialog Layouts */
+  .review2512 .surface256,.goto2512 .surface256,.sort2512 .surface256,.anim2512 .surface256,.scomments2512 .surface256,.rehearse2512 .surface256{
+    display:flex;flex-direction:column;gap:8px;max-height:54vh;overflow:auto;padding:4px 2px;
+  }
+  .rev-item2512,.sort-level2512,.anim-row2512{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+    background:var(--studio-card);border:1px solid var(--studio-line);
+  }
+  .rev-copy{flex:1;min-width:0;display:grid;gap:2px}
+  .rev-copy strong{font-size:13.5px;overflow-wrap:anywhere}
+  .rev-copy small{font-size:12px;color:var(--studio-muted)}
+  .rev-acts{display:flex;gap:6px;flex:none}
+  .rev-badge{font:700 11px/1 system-ui;padding:5px 8px;border-radius:7px;flex:none}
+  .rev-badge.ins{background:#def7ea;color:#0c6233}
+  .rev-badge.del{background:#fee2e2;color:#991b1b}
+  .rev-badge.note{background:#dbeafe;color:#1e40af}
+  .rev-badge.done{background:#e2e8f0;color:#475569}
+  .goto-row2512{
+    display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;text-align:left;cursor:pointer;
+    border:1px solid var(--studio-line);background:var(--studio-card);color:var(--studio-text);
+  }
+  .goto-row2512:hover{border-color:var(--studio-accent);background:var(--studio-soft)}
+  .goalseek-card2512{
+    padding:14px 16px;border-radius:10px;background:var(--studio-soft);border:1px solid var(--studio-line);
+    display:grid;gap:6px;font:600 14px/1.4 system-ui;
+  }
+  .goalseek-card2512 p{margin:0}
+  .sa-split2512{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:start}
+  .sa-edit2512{display:grid;gap:6px}
+  .sa-edit2512 textarea{width:100%;min-height:170px;font:400 13.5px/1.45 system-ui;padding:10px;border-radius:8px;border:1px solid var(--studio-line)}
+  .sa-preview2512 .slide-canvas{width:100%;border-radius:8px;box-shadow:0 4px 16px rgba(15,23,42,.15)}
+  .anim-lbl2512{flex:1;min-width:90px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media screen and (max-width:780px){
+  .bs-shell{grid-template-columns:1fr}
+  .bs-nav{flex-direction:row;flex-wrap:wrap;padding:10px}
+  .bs-info-split,.sa-split2512{grid-template-columns:1fr}
+}
+
