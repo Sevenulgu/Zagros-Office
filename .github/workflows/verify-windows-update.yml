@@ -155,7 +155,9 @@ jobs:
           Write-Host "Installed $version with matching EXE and HTML. Draft preserved."
           $client = [Reflection.Assembly]::LoadFrom($installed).GetType('OfficeUpdates',$true)
           $flags = [Reflection.BindingFlags]'Static,NonPublic'
-          $result = $client.GetMethod('Check',$flags).Invoke($null,[object[]]@(0))
+          $checkMethod = $client.GetMethod('Check',$flags)
+          $checkArgs = if ($checkMethod.GetParameters().Length -eq 2) { [object[]]@(0, $false) } else { [object[]]@(0) }
+          $result = $checkMethod.Invoke($null,$checkArgs)
           if ($result -notlike 'Ingen nyare publicerad version*' -or $client.GetField('pending',$flags).GetValue($null)) { throw "Unexpected result after update: $result" }
           Write-Host 'Second check passed. No repeated installation.'
       - name: Radera tillfällig GitHub-åtkomst
