@@ -7455,6 +7455,15 @@
   "RENSA(text)": "RENSA(tekst)",
   "SWITCH(expr, val1, res1, ..., [default])": "SWITCH(expr, valg1, resultat1, ..., [default])",
   "Ange en adress som börjar med https://, http:// eller mailto:.": "Angiv en adresse, der starter med https://, http:// eller mailto:.",
-  ". Varje kolumn behöver en egen textrubrik.": ". Hver kolonne skal have sin egen tekstoverskrift."
+  ". Varje kolumn behöver en egen textrubrik.": ". Hver kolonne skal have sin egen tekstoverskrift.",
+  "Arkiv-vy": "Filer-visning",
+  "Arkiv · Alt+Skift+F": "Fil · Alt+Skift+F",
+  "Övre och nedre kantlinje": "Øverste og nederste kant",
+  "Formelgranskning": "Formelrevision",
+  "Fördela X": "Fordel X",
+  "Fördela Y": "Fordel Y",
+  "Webblayout": "Weblayout",
+  "Utskriftslayout": "Udskriftslayout",
+  "Skriv · Navigering": "Skriv · Navigation"
  }
 }

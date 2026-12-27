@@ -88,7 +88,7 @@ const SheetUI=(()=>{
    for(const td of document.querySelectorAll('#suiteGrid td[data-cell]'))if(!inline||!td.contains(inline))paintCell(td,td.dataset.cell,s,calc);
    repaintSelection?.();
  }
- function paintCell(td,k,s,calc){const c=s.cells[k],val=calc(s,k);const text=node('span',display(val,c),'sheet-cell-text');td.replaceChildren(text);td.title=val.error&&val.value!=null?'Senast beräknat värde från filen':raw(c);
+ function paintCell(td,k,s,calc){const c=s.cells[k],val=calc(s,k),showF=!!(window.Zagros2512?.showFormulas&&c?.formula);const text=node('span',showF?('='+c.formula):display(val,c),'sheet-cell-text');td.replaceChildren(text);td.classList.toggle('showing-formula2512',showF);td.title=val.error&&val.value!=null?'Senast beräknat värde från filen':raw(c);
     const f=style(c),table=s.tables?.find(t=>SheetCommands.inRange(t.ref,k));
     let ruleBg='',barImg='';
     for(const r of s.rules||[]){
@@ -563,6 +563,8 @@ const SheetUI=(()=>{
    for(const b of [...bar.children].slice(-4)){b.title=b.textContent;b.setAttribute('aria-label',b.textContent);b.classList.add('grid-page')}
    view.append(bar);
    OfficeStudio.sheetPanel(api,bar,addSheet);
+   window.Zagros2512?.enhanceNameBox?.();
+   requestAnimationFrame(()=>{window.Zagros2512?.paintAuditArrows?.();window.Zagros2512?.syncStatusViews?.()});
  }
  function printView(host){const s=sheet(),keys=Object.keys(s.cells).filter(k=>raw(s.cells[k])!==''||s.cells[k].fmt);
    for(const ink of s.ink||[])keys.push(ink.key);

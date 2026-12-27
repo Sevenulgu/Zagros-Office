@@ -52,4 +52,16 @@ glyphs.repeat=[['path',{d:'m17 2 4 4-4 4'}],['path',{d:'M3 11v-1a4 4 0 0 1 4-4h1
 glyphs.pivot=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M3 9h18M9 3v18M13 15h4v-4M13 15l4-4'}]];
 glyphs.wand=[['path',{d:'m15 4-1 2 2 1-2 1 1 2-2-1-1 2-1-2-2 1 1-2-2-1 2-1-1-2 2 1 1-2 1 2 2-1Z'}],['path',{d:'M3 21l9-9'}]];
 glyphs.save=[['path',{d:'M4 3h12l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z'}],['path',{d:'M7 3v6h9V3M7 21v-8h10v8M13 5v2'}]];
+glyphs['arrow-right']=[['path',{d:'M5 12h14m-6-6 6 6-6 6'}]];
+glyphs.backstage2512=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M9 3v18M5.5 8h1M5.5 12h1M5.5 16h1M12.5 9h5M12.5 13h5'}]];
+glyphs.smartart2512=[['rect',{x:2.5,y:5,width:5,height:14,rx:1.2}],['rect',{x:9.5,y:5,width:5,height:14,rx:1.2}],['rect',{x:16.5,y:5,width:5,height:14,rx:1.2}],['path',{d:'M7.5 12h2M14.5 12h2'}]];
+glyphs.animate2512=[['path',{d:'m12 3 2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2Z'}],['path',{d:'M5 19h5M16 19h3'}]];
+glyphs.trace2512=[['circle',{cx:5,cy:6,r:2}],['circle',{cx:5,cy:18,r:2}],['circle',{cx:19,cy:12,r:2.2}],['path',{d:'M7 7l10 4.2M7 17l10-4.2'}]];
+glyphs.goalseek2512=[['circle',{cx:12,cy:12,r:8}],['circle',{cx:12,cy:12,r:4}],['path',{d:'M12 2v3M12 19v3M2 12h3M19 12h3'}]];
+glyphs.webView2512=[['circle',{cx:12,cy:12,r:9}],['path',{d:'M3.5 9h17M3.5 15h17M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18'}]];
+glyphs.pageBreaks2512=[['rect',{x:3,y:3,width:18,height:18,rx:2}],['path',{d:'M3 12h4m3 0h4m3 0h4M12 3v4m0 3v4m0 3v4'}]];
+glyphs.dropcap2512=[['path',{d:'M4 17V7h4a3 3 0 0 1 0 6H4M14 8h6M14 12h6M4 20h16'}]];
+glyphs.signature2512=[['path',{d:'M3 19h18M5 15c2-4 4-6 5-3s2 3 4-2c1-2 2 1 4 3'}]];
+glyphs.subtotal2512=[['path',{d:'M4 6h16M4 11h12M4 16h16M16 11l3 3-3 3'}]];
+glyphs.rehearse2512=[['circle',{cx:12,cy:13,r:7}],['path',{d:'M9 3h6M12 3v3M12 13l3-2.5'}]];
 function icon(name){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round',class:'ico','aria-hidden':'true'}))s.setAttribute(k,v);s.dataset.glyph=name;for(const [tag,attrs] of glyphs[name]||[]){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);s.append(e)}return s}
